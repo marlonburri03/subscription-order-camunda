@@ -122,5 +122,6 @@ __Sprint Retrospective:__
 # 8 Schlusswort
 
 ## 8.2 Quellenverzeichnis
+* Microsoft Copilot (2025, Oktober 31). *Prompt: Create a image of the order process for Azure subscriptions.* Microsoft Copilot: https://copilot.microsoft.com/
 
 ## 8.1 Glossar
