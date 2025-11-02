@@ -1,6 +1,6 @@
 # Azure Subscription Provisioning with Camunda
 
-![Titelbild](./img/image.png)
+![Titelbild](./img/Titelbild.png)
 *Das Image wurde mit Microsoft Copilot erstellt.*
 
 # Inhaltsverzeichnis
@@ -83,16 +83,28 @@ Im Jira-Projekt ist eine Automation Rule hinterlegt, die beim Anlegen neuer User
 
 ## 3.3 Projekt Sprints
 
-### 3.3.1 Sprint 1
+### 3.3.1 Sprint 0
 
+Der Sprint 0 bildet den Startpunkt für das gesamte Projekt. In dieser Phase werden die grundlegenden Strukturen, Tools und Rahmenbedingungen geschaffen, damit in den folgenden Sprints effizient gearbeitet werden kann. Neben den technischen Setups werden auch organisatorische und formelle Grundlagen gelegt. Dazu zählen die Erstellung der Projektorganisation, die Einleitung mit Zieldefinition sowie die Risikoanalyse mit entsprechenden Gegenmassnahmen. Diese Elemente bilden das methodische Fundament, um das Projekt nachvollziehbar zu strukturieren und mögliche Herausforderungen frühzeitig zu erkennen. Ziel dieses Sprints ist es, am Ende alle notwendigen Vorbereitungen abgeschlossen zu haben, damit die eigentliche Arbeit, das modelieren und automatisieren des Subscription Bestellprozesses ab Sprint 1 reibungslos starten kann.
 
 __Sprint Planning:__  
+
+Bevor das eigentliche Sprint Planning starten konnte, mussten zuerst die grundlegenden Tools eingerichtet werden. Dazu gehörten insbesondere Jira für die Sprintplanung und das Task-Management sowie GitLab für die Versionsverwaltung und Dokumentation. Erst nachdem diese Basis geschaffen war, konnte mit der eigentlichen Planung des Sprints begonnen werden.
+
+Im nächsten Schritt wurden die Sprints im Jira-Board definiert und das Product Backlog mit den erstellten User Storys befüllt. Einige dieser Stories – wie beispielsweise “Jira Project Setup” – wurden direkt auf Done gesetzt, da sie bereits vor Beginn des Sprint Plannings abgeschlossen waren.
+
+Da im Rahmen dieser Semesterarbeit nur eine Person das gesamte Scrum-Team bildet, entfällt ein separates Backlog Refinement. Stattdessen erfolgt die Schätzung der Story Points direkt im Sprint Planning. Zur Aufwandschätzung wurde die Fibonacci-Sequenz verwendet, um die Komplexität der einzelnen User Storys besser vergleichbar zu machen. Dies ist das erste Mal, dass ich diese Methode anwende, da ich im beruflichen Umfeld bisher mit Stundenschätzungen gearbeitet habe.
+
+Der Sprint 0 wurde bewusst als kürzerer Sprint geplant und dauert eine Woche, vom __31. Oktober__ bis __6. November 2025__. In dieser Zeit werden sämtliche organisatorischen und technischen Vorbereitungen getroffen, damit in den folgenden zweiwöchigen Sprints nahtlos mit der eigentlichen Umsetzung des Projekts gestartet werden kann.
+
+![Sprint0Planning](./img/Sprint0Planning.png)
+*Screenshot von meinem Sprint 0 Backlog in Jira.*
 
 __Sprint Review:__ 
 
 __Sprint Retrospective:__ 
 
-### 3.3.2 Sprint 2
+### 3.3.2 Sprint 1
 
 __Sprint Planning:__
 
@@ -100,7 +112,7 @@ __Sprint Review:__
 
 __Sprint Retrospective:__ 
 
-### 3.3.3 Sprint 3
+### 3.3.3 Sprint 2
 
 __Sprint Planning:__
 
@@ -108,7 +120,7 @@ __Sprint Review:__
 
 __Sprint Retrospective:__ 
 
-### 3.3.4 Sprint 4
+### 3.3.4 Sprint 3
 
 __Sprint Planning:__
 
@@ -116,7 +128,7 @@ __Sprint Review:__
 
 __Sprint Retrospective:__ 
 
-### 3.3.5 Sprint 5
+### 3.3.5 Sprint 4
 
 __Sprint Planning:__
 
