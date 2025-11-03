@@ -18,8 +18,31 @@ Die Arbeit stützt sich auf das im zweiten Semester des Lehrgangs zum dipl. Info
 
 ## 1.1 Behandelte Module
 
+- Geschäftsprozesse (BPMN)
+- Microsoft Azure Cloud
+- Projektmanagement
 
 # 2 Projektorganisation
+
+```mermaid
+
+flowchart LR
+  subgraph Projekthierarchie
+    direction TB
+    subgraph Studierender
+
+        Stud[Marlon Burri]
+    end
+    subgraph Dozenten
+        direction LR
+        Fachdozent[Fachdozent] --- Projektleiter[Projektleiter]
+        Projektleiter --- Lehrgangsleiter[Lehrgangsleiter]
+    end
+  end
+  Studierender --- Dozenten
+
+```
+
 
 
 ## 2.1 Problemstellung
