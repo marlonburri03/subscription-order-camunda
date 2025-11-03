@@ -12,6 +12,9 @@
 
 ## 1 Einleitung
 
+In dieser Arbeit wird ein Bestellprozess für Azure Subscriptions entwickelt, der die automatisierte und konsistente Bereitstellung von Subscriptions in Microsoft Azure mithilfe des BPMN-Tools Camunda abbildet. Es handelt sich dabei um den ersten von mir modellierten Prozess dieser Art, der sofern sich das Konzept bewährt, direkt im Betrieb eingesetzt werden soll.
+
+Die Arbeit stützt sich auf das im zweiten Semester des Lehrgangs zum dipl. Informatiker HF mit Vertiefung in Cloud Native erarbeitete Fachwissen und wurde von Marlon Burri als Einzelarbeit konzipiert und umgesetzt.
 
 ## 1.1 Behandelte Module
 
