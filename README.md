@@ -124,9 +124,9 @@ Im Rahmen dieses Projekts wurde eine Risikoanalyse durchgeführt und in der folg
 Das Risikolevel wird durch die Bewertung der Eintrittswahrscheinlichkeit und der Auswirkung eines Risikos auf einer Skala von 1 bis 5 definiert und anschliessend zusammengerechnet. Die Eintrittswahrscheinlichkeit gibt an, wie wahrscheinlich es ist, dass ein bestimmtes Risiko tatsächlich eintritt. Sie wird auf einer Skala von 1 (niedrig) bis 5 (sehr hoch) bewertet. Die Auswirkung beschreibt, wie gravierend die Folgen sind, wenn das Risiko tatsächlich eintritt. Sie wird ebenfalls auf einer Skala von 1 (niedrig) bis 5 (sehr hoch) bewertet. *(Dieser Text wurde mithilfe von ChatGPT geschrieben, 2025).*
 
 Das Risiko-Level wird in folgende Gruppen eingestuft:
-* 🔴 __Sehr hoch__ (Risiko-Level 15–25)
-* 🟠 __Hoch__ (Risiko-Level 10–14)
-* 🟡 __Mittel__ (Risiko-Level 5–9)
+* 🔴 __Sehr hoch__ (15–25)
+* 🟠 __Hoch__ (10–14)
+* 🟡 __Mittel__ (5–9)
 * 🟢 __Niedrig__ (1–4)
 
 ![RisikoMatrix](img/RisikoAnalyse.png)
@@ -137,14 +137,13 @@ Das Risiko-Level wird in folgende Gruppen eingestuft:
 
 | Risiko-ID | Beschreibung                                                                                  | Wahrscheinlichkeit | Auswirkung   | Risiko-Level | Farbe            | Massnahmen                                                                                 |
 |-----------|-----------------------------------------------------------------------------------------------|--------------------|--------------|--------------|------------------|--------------------------------------------------------------------------------------------|
-| R1        | Fehlerhafte Modellierung oder Automatisierung im Camunda-Prozess führt zu falscher Ausführung | 2 (niedrig)         | 4 (hoch)     | 8           | 🟠 Hoch          | Sorgfältige Modellierung, Peer-Review, Tests und Simulationen vor Produktivsetzung         |
+| R1        | Fehlerhafte Modellierung oder Automatisierung im Camunda-Prozess führt zu falscher Ausführung | 1 (niedrig)         | 4 (hoch)     | 4           | 🟡 Mittel          | Sorgfältige Modellierung, Peer-Review, Tests und Simulationen vor Produktivsetzung         |
 | R2        | Fehlende oder fehlerhafte Authentifizierung gegenüber Azure                                   | 2 (niedrig)        | 5 (sehr hoch)| 10           | 🟠 Hoch          | Einsatz von Service Principals, Secrets sicher speichern, Authentifizierung testen         |
 | R3        | Unsichere Speicherung von Zugangsdaten oder Secrets                                           | 2 (niedrig)        | 5 (sehr hoch)| 10           | 🟠 Hoch          | Verwendung von Azure Key Vault, keine Klartext-Speicherung, Zugriffsbeschränkungen         |
-| R4        | Unerwartete Kosten durch fehlerhafte oder unkontrollierte Ressourcenerstellung                | 2 (niedrig)        | 4 (hoch)     | 8            | 🟡 Mittel        | Ressourcen mit Tags versehen, Budget-Alerts setzen, Testumgebung nutzen                   |
+| R4        | Unerwartete Kosten durch fehlerhafte oder unkontrollierte Ressourcenerstellung                | 2 (niedrig)        | 3 (mittel)     | 6            | 🟡 Mittel        | Ressourcen mit Tags versehen, Budget-Alerts setzen, Testumgebung nutzen                   |
 | R5        | Zeitverzug durch technische Komplexität oder externe Abhängigkeiten                           | 3 (mittel)         | 3 (mittel)   | 9            | 🟡 Mittel        | Realistische Planung, Pufferzeiten einbauen, regelmässige Status-Checks                   |
 | R6        | Fehlende Akzeptanz oder mangelnde Dokumentation                                               | 2 (niedrig)        | 3 (mittel)   | 6            | 🟡 Mittel        | Frühzeitige Einbindung der Stakeholder, ausführliche Dokumentation, Feedback einholen      |
 
-__Risikoanalyse:__0
 
 
 # 3 Projektplan
