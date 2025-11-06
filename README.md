@@ -142,9 +142,6 @@ Das Risiko-Level wird in folgende Gruppen eingestuft:
 | R3        | Unsichere Speicherung von Zugangsdaten oder Secrets                                           | 2 (niedrig)        | 5 (sehr hoch)| 10           | 🟠 Hoch          | Verwendung von Azure Key Vault, keine Klartext-Speicherung, Zugriffsbeschränkungen         |
 | R4        | Unerwartete Kosten durch fehlerhafte oder unkontrollierte Ressourcenerstellung                | 2 (niedrig)        | 3 (mittel)     | 6            | 🟡 Mittel        | Ressourcen mit Tags versehen, Budget-Alerts setzen, Testumgebung nutzen                   |
 | R5        | Zeitverzug durch technische Komplexität oder externe Abhängigkeiten                           | 3 (mittel)         | 3 (mittel)   | 9            | 🟡 Mittel        | Realistische Planung, Pufferzeiten einbauen, regelmässige Status-Checks                   |
-| R6        | Fehlende Akzeptanz oder mangelnde Dokumentation                                               | 2 (niedrig)        | 3 (mittel)   | 6            | 🟡 Mittel        | Frühzeitige Einbindung der Stakeholder, ausführliche Dokumentation, Feedback einholen      |
-
-
 
 # 3 Projektplan
 
