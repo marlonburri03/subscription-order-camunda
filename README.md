@@ -22,6 +22,8 @@ Die Arbeit stützt sich auf das im zweiten Semester des Lehrgangs zum dipl. Info
 - Microsoft Azure Cloud
 - Projektmanagement
 
+---
+
 # 2 Projektorganisation
 
 ```mermaid
@@ -72,8 +74,6 @@ Zur Planung des Projektablaufs wird in Jira ein Gantt-Chart verwendet. Dieses di
 | Sprint 2 | Azure Integration                 | 28.11.2025 – 18.12.2025 | Technische Integration zwischen Camunda und Azure (REST API / CLI / IaC), Test der Subscription-Erstellung            |
 | Sprint 3 | End-to-End Workflow               | 19.12.2025 – 08.01.2025 | Vollständiger End-to-End-Durchlauf des Prozesses, Logging, Fehlerbehandlung, Stabilisierung                           |
 | Sprint 4 | Finalisierung und Nachbearbeitung | 09.01.2025 – 28.01.2025 | Abschlussarbeiten, Dokumentation, Präsentationsvorbereitung, Lessons Learned                                          |
-
-&nbsp;
 
 ## 2.5 Sachmittel
 
@@ -142,6 +142,8 @@ Das Risiko-Level wird in folgende Gruppen eingestuft:
 | R3        | Unsichere Speicherung von Zugangsdaten oder Secrets                                           | 2 (niedrig)        | 5 (sehr hoch)| 10           | 🟠 Hoch          | Verwendung von Azure Key Vault, keine Klartext-Speicherung, Zugriffsbeschränkungen         |
 | R4        | Unerwartete Kosten durch fehlerhafte oder unkontrollierte Ressourcenerstellung                | 2 (niedrig)        | 3 (mittel)     | 6            | 🟡 Mittel        | Ressourcen mit Tags versehen, Budget-Alerts setzen, Testumgebung nutzen                   |
 | R5        | Zeitverzug durch technische Komplexität oder externe Abhängigkeiten                           | 3 (mittel)         | 3 (mittel)   | 9            | 🟡 Mittel        | Realistische Planung, Pufferzeiten einbauen, regelmässige Status-Checks                   |
+
+---
 
 # 3 Projektplan
 
@@ -241,6 +243,8 @@ __Sprint Planning:__
 __Sprint Review:__
 
 __Sprint Retrospective:__ 
+
+---
 
 # 4 Lösungsdesign
 
