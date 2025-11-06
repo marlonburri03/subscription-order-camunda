@@ -148,11 +148,7 @@ Das Risiko-Level wird in folgende Gruppen eingestuft:
 Für die Semesterarbeit wurde bewusst kein traditioneller Gantt-Projektplan verwendet, da die Umsetzung vollständig nach dem SCRUM-Framework erfolgt. Dieses Vorgehen ermöglicht eine iterative und flexible Arbeitsweise, wodurch sich der Projektplan im Verlauf der Arbeit dynamisch anpassen kann. Die einzelnen Aufgaben wurden als User Stories definiert und in fünf Sprints gegliedert, wobei jeder Sprint ein klar formuliertes Ziel verfolgt.
 Zur visuellen Darstellung des zeitlichen Ablaufs wird anstelle eines Gantt-Diagramms die Jira Timeline genutzt, die einen transparenten Überblick über die Sprintstruktur und den Projektfortschritt bietet.
 
-Diese kann über folgenden Link aufgerufen werden: [Jira Timeline](https://marlon-burri.atlassian.net/jira/software/projects/SCRUM/boards/1/timeline)
-
-![JiraTimline](img/JiraTimeline.png)
-*Screenshot der Timeline in Jira.*
-
+Diese kann über folgenden Link aufgerufen werden: [Jira Timeline](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67/timeline)
 
 ![JiraTimline](img/JiraTimeline.png)
 *Screenshot der Timeline in Jira.*
