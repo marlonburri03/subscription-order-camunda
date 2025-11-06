@@ -226,7 +226,7 @@ Abgeschlossene User Storys:
 * [S2M-40, Project Introduction and Organizational Setup](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-40)✅-DONE
 * [S2M-41, Risk Assessment and Mitigation Planning](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-41)✅-DONE
 
-![Sprint1Review](img/Sprint1Review.png)
+![Sprint0Review](img/Sprint0Review.png)
 *Screenshot von meiner Timeline nach dem ersten Sprint.*
 
 __Sprint Retrospective:__ 
