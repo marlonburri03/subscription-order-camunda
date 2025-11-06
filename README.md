@@ -145,6 +145,20 @@ Das Risiko-Level wird in folgende Gruppen eingestuft:
 
 # 3 Projektplan
 
+Für die Semesterarbeit wurde bewusst kein traditioneller Gantt-Projektplan verwendet, da die Umsetzung vollständig nach dem SCRUM-Framework erfolgt. Dieses Vorgehen ermöglicht eine iterative und flexible Arbeitsweise, wodurch sich der Projektplan im Verlauf der Arbeit dynamisch anpassen kann. Die einzelnen Aufgaben wurden als User Stories definiert und in fünf Sprints gegliedert, wobei jeder Sprint ein klar formuliertes Ziel verfolgt.
+Zur visuellen Darstellung des zeitlichen Ablaufs wird anstelle eines Gantt-Diagramms die Jira Timeline genutzt, die einen transparenten Überblick über die Sprintstruktur und den Projektfortschritt bietet.
+
+Diese kann über folgenden Link aufgerufen werden: [Jira Timeline](https://marlon-burri.atlassian.net/jira/software/projects/SCRUM/boards/1/timeline)
+
+![JiraTimline](img/JiraTimeline.png)
+*Screenshot der Timeline in Jira.*
+
+
+![JiraTimline](img/JiraTimeline.png)
+*Screenshot der Timeline in Jira.*
+
+Die Timeline bietet einen strukturierten Überblick über alle geplanten Sprints. Änderungen an Tasks oder User Stories werden in Echtzeit sichtbar, was die Visualisierung der Projektumsetzung erleichtert.
+
 
 ## 3.1 Definition of Ready (DoR)
 
