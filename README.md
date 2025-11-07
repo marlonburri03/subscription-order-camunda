@@ -234,7 +234,7 @@ Abgeschlossene User Storys:
 
 __Sprint Retrospective:__ 
 
-![Sprint0Retro](img//Sprint0Retro.png)
+![Sprint0Retro](img/Sprint0Retro.png)
 *Screenshot vom Miro Board für die Retrospektive.*
 
 
