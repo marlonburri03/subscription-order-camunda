@@ -79,6 +79,7 @@ Zur Planung des Projektablaufs wird in Jira ein Gantt-Chart verwendet. Dieses di
 - GitLab (Repository & Wiki) 
 - Jira (SCRUM-Board) 
 - Visual Studio Code 
+- Miro Board
 - AI-Tools (Chatgpt, Gemini, Copilot etc.) 
 - Python / OpenTofu (optional) 
 
@@ -233,6 +234,10 @@ Abgeschlossene User Storys:
 
 __Sprint Retrospective:__ 
 
+![Sprint0Retro](img//Sprint0Retro.png)
+*Screenshot vom Miro Board für die Retrospektive.*
+
+
 ### 3.3.2 Sprint 1
 
 __Sprint Planning:__
@@ -291,5 +296,6 @@ __Sprint Retrospective:__
 ## 8.2 Quellenverzeichnis
 * Microsoft Copilot (2025, Oktober 31). *Prompt: Create a image of the order process for Azure subscriptions.* Microsoft Copilot: https://copilot.microsoft.com/
 * ChatGPT (2025, November 06). *Antwort von ChatGPT auf die Frage: Wir wird das Risiko-Level Berechnet?* ChatGPT: https://chatgpt.com
+* Miro Board Template (2025, November 07). *Mad Sad Glad Retrospektive* Miro: https://miro.com/de/templates/mad-sad-glad-retrospective/
 
 ## 8.1 Glossar
