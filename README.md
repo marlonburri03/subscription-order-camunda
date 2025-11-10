@@ -141,7 +141,15 @@ Das Risiko-Level wird in folgende Gruppen eingestuft:
 | R4        | Unerwartete Kosten durch fehlerhafte oder unkontrollierte Ressourcenerstellung                | 2 (niedrig)        | 3 (mittel)     | 6            | 🟡 Mittel        | Ressourcen mit Tags versehen, Budget-Alerts setzen, Testumgebung nutzen                   |
 | R5        | Zeitverzug durch technische Komplexität oder externe Abhängigkeiten                           | 3 (mittel)         | 3 (mittel)   | 9            | 🟡 Mittel        | Realistische Planung, Pufferzeiten einbauen, regelmässige Status-Checks                   |
 
-&nbsp;  
+&nbsp; 
+
+__SWOT-Analyse:__
+
+Im Rahmen der Konzeptionsphase wurde eine SWOT-Analyse durchgeführt, um die Stärken, Schwächen, Chancen und Risiken des Projekts systematisch zu erfassen. Diese Analyse dient als Grundlage für strategische Entscheidungen im weiteren Verlauf der Arbeit.
+
+![SWOTAnalyse](img/SWOTAnalyse.png)
+*Screenshot von meiner SWOT-Analyse aus data/SWOT_Analyse.xlsx.*
+
 
 # 3 Projektplan
 
