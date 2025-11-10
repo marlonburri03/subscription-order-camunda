@@ -154,6 +154,9 @@ Im Rahmen der Konzeptionsphase wurde eine SWOT-Analyse durchgeführt, um die St�
 # 3 Projektplan
 
 Für die Semesterarbeit wurde bewusst kein traditioneller Gantt-Projektplan verwendet, da die Umsetzung vollständig nach dem SCRUM-Framework erfolgt. Dieses Vorgehen ermöglicht eine iterative und flexible Arbeitsweise, wodurch sich der Projektplan im Verlauf der Arbeit dynamisch anpassen kann. Die einzelnen Aufgaben wurden als User Stories definiert und in fünf Sprints gegliedert, wobei jeder Sprint ein klar formuliertes Ziel verfolgt.
+
+Die Release-Planung orientiert sich dabei an den definierten Epics und den jeweiligen Sprints. Von Sprint 1 bis 3 werden die Releases schrittweise entwickelt. Beginnend mit dem Minimum Viable Product (MVP), gefolgt vom Minimum Lovable Product (MLP) und abschliessend dem Minimum Marketable Product (MMP). Diese stufenweise Umsetzung stellt sicher, dass das Projekt kontinuierlich lauffähige Ergebnisse liefert, die schrittweise erweitert und optimiert werden können.
+
 Zur visuellen Darstellung des zeitlichen Ablaufs wird anstelle eines Gantt-Diagramms die Jira Timeline genutzt, die einen transparenten Überblick über die Sprintstruktur und den Projektfortschritt bietet.
 
 Diese kann über folgenden Link aufgerufen werden: [Jira Timeline](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67/timeline)
@@ -161,7 +164,7 @@ Diese kann über folgenden Link aufgerufen werden: [Jira Timeline](https://marlo
 ![JiraTimline](img/JiraTimeline.png)
 *Screenshot der Timeline in Jira.*
 
-Die Timeline bietet einen strukturierten Überblick über alle geplanten Sprints. Änderungen an Tasks oder User Stories werden in Echtzeit sichtbar, was die Visualisierung der Projektumsetzung erleichtert.
+Die Timeline bietet einen strukturierten Überblick über alle geplanten Sprints. Änderungen an Tasks oder User Stories werden in Echtzeit sichtbar, was die Visualisierung des Projektfortschritts vereinfacht und die agile Planung transparent macht.
 
 &nbsp;  
 
