@@ -168,7 +168,21 @@ Die Timeline bietet einen strukturierten Überblick über alle geplanten Sprints
 
 &nbsp;  
 
-## 3.1 Definition of Ready (DoR)
+## 3.2 Product Roadmap
+
+Die Product Roadmap zeigt die übergeordnete Planung und Entwicklungsrichtung des Projekts über die gesamte Dauer der Semesterarbeit hinweg.
+Sie dient als Leitfaden für die Umsetzung der definierten Releases (MVP, MLP, MMP) und ist eng an die Sprint-Struktur des SCRUM-Frameworks angelehnt.
+Da das Projekt iterativ aufgebaut ist, können Anpassungen während der Umsetzung jederzeit vorgenommen werden, um flexibel auf neue Erkenntnisse und Herausforderungen zu reagieren.
+
+__Übersicht der Releases:__
+
+| Release                          | Zeitraum (Sprint) | Ziel / Inhalt                | Hauptfokus                                                                                                                  |
+|----------------------------------|-------------------|------------------------------|-----------------------------------------------------------------------------------------------------------------------|
+| MVP (Minimum Viable Product)     | Sprint 1          | Grundlegende Architektur und Funktionsfähigkeit des automatisierten Bestellprozesses mit Camunda. Einrichtung der Entwicklungsumgebung, Definition der Systemarchitektur und Umsetzung eines lauffähigen Prototyps zur automatisierten Erstellung von Azure Subscriptions. | Funktionsfähigkeit, Architektur, Basisprozess |
+| MLP (Minimum Lovable Product)    | Sprint 2          | Erweiterung des MVP um zusätzliche Funktionalitäten, wie erweiterte Governance-Tags, Prozessoptimierungen und Benutzerfreundlichkeit. Der Prozess soll robust und nachvollziehbar sein und sich leicht erweitern lassen. | Nutzerfreundlichkeit, Stabilität, Governance |
+| MMP (Minimum Marketable Product) | Sprint 3          | Fertigstellung des Projekts mit Fokus auf Einsatzfähigkeit im Betrieb. Finalisierung der Dokumentation, Tests, Optimierungen und Präsentation der Endlösung. | Produktionsreife, Präsentation, Abschluss           |
+
+## 3.2 Definition of Ready (DoR)
 
 Die Definition of Ready legt fest, welche Voraussetzungen eine User Story erfüllen muss, damit sie ins Sprint Backlog aufgenommen werden kann. Die DoR Kriterien stellen sicher, dass die User Story technisch planbar, fachlich verstanden und innerhalb des Sprint-Zeitrahmens realistisch Umsetzbar ist. Im Rahmen der Semesterarbeit dient die DoR zudem als Qualitätssicherung für die korrekte Vorbereitung jeder User Story.
 
@@ -182,7 +196,7 @@ Die Definition of Ready gilt einheitlich für alle User Storys im Projekt und wi
 
 &nbsp;
 
-## 3.2 Definition of Done (DoD)
+## 3.3 Definition of Done (DoD)
 
 Die Definition of Done beschreibt die Kriterien, die erfüllt sein müssen, damit eine User Story als vollständig abgeschlossen gilt. Sie stellt sicher, dass alle fachlichen, technischen und dokumentarischen Anforderungen erfüllt sind.
 
@@ -199,9 +213,9 @@ Im Jira-Projekt ist eine Automation Rule hinterlegt, die beim Anlegen neuer User
 
 &nbsp;
 
-## 3.3 Projekt Sprints
+## 3.4 Projekt Sprints
 
-### 3.3.1 Sprint 0
+### 3.4.1 Sprint 0
 
 Der Sprint 0 bildet den Startpunkt für das gesamte Projekt. In dieser Phase werden die grundlegenden Strukturen, Tools und Rahmenbedingungen geschaffen, damit in den folgenden Sprints effizient gearbeitet werden kann. Neben den technischen Setups werden auch organisatorische und formelle Grundlagen gelegt. Dazu zählen die Erstellung der Projektorganisation, die Einleitung mit Zieldefinition sowie die Risikoanalyse mit entsprechenden Gegenmassnahmen. Diese Elemente bilden das methodische Fundament, um das Projekt nachvollziehbar zu strukturieren und mögliche Herausforderungen frühzeitig zu erkennen. Ziel dieses Sprints ist es, am Ende alle notwendigen Vorbereitungen abgeschlossen zu haben, damit die eigentliche Arbeit, das modelieren und automatisieren des Subscription Bestellprozesses ab Sprint 1 reibungslos starten kann.
 
@@ -249,7 +263,7 @@ __Sprint Retrospective:__
 *Screenshot vom Miro Board für die Retrospektive.*
 
 
-### 3.3.2 Sprint 1
+### 3.4.2 Sprint 1
 
 __Sprint Planning:__
 
@@ -257,7 +271,7 @@ __Sprint Review:__
 
 __Sprint Retrospective:__ 
 
-### 3.3.3 Sprint 2
+### 3.4.3 Sprint 2
 
 __Sprint Planning:__
 
@@ -265,7 +279,7 @@ __Sprint Review:__
 
 __Sprint Retrospective:__ 
 
-### 3.3.4 Sprint 3
+### 3.4.4 Sprint 3
 
 __Sprint Planning:__
 
@@ -273,7 +287,7 @@ __Sprint Review:__
 
 __Sprint Retrospective:__ 
 
-### 3.3.5 Sprint 4
+### 3.4.5 Sprint 4
 
 __Sprint Planning:__
 
