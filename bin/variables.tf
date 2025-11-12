@@ -78,3 +78,28 @@ variable "aci_identity_name" {
   type        = string
   description = "The name of the user assigned identity for ACI"
 }
+
+variable "role_assignments" {
+  description = "List of role assignments for the ACI identity."
+  type = list(object({
+    role_definition_name = string
+    scope                = string
+  }))
+  default = []
+}
+
+variable "container_port" {
+  description = "Port exposed by the container and on the container group IP."
+  type        = number
+}
+
+variable "container_image" {
+  description = "The container image to deploy."
+  type        = string
+}
+
+variable "container_ip_address_type" {
+  description = "The type of IP address to assign to the container group (e.g., Public, Private)."
+  type        = string
+  default     = "Public"
+}

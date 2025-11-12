@@ -1,43 +1,43 @@
 // create container registry
 resource "azurerm_container_registry" "camunda" {
   name                = var.container_registry_name
-  resource_group_name = azurerm_resource_group.camunda.name
+  resource_group_name = var.camunda_resource_group_name
   location            = var.default_location
   sku                 = var.container_registry_sku
   admin_enabled       = true
-
-  tags = var.tags
+  tags                = var.tags
 }
 
-// create container instance
+// create container group
 resource "azurerm_container_group" "camunda" {
   name                = var.container_name
   location            = var.default_location
-  resource_group_name = azurerm_resource_group.camunda.name
+  resource_group_name = var.camunda_resource_group_name
   os_type             = var.container_os_type
-  ip_address_type     = var.ip_address_type
+  ip_address_type     = var.container_ip_address_type
   dns_name_label      = var.dns_name_label
-
-  identity {
-    type = "SystemAssigned"
-  }
-
-  container {
-    name   = var.container_name
-    image  = "${azurerm_container_registry.camunda.login_server}/camunda-bpm-platform:latest"
-    cpu    = 0.5
-    memory = 1.5
-
-    ports {
-      port     = 8080
-      protocol = "TCP"
-    }
-  }
 
   image_registry_credential {
     server   = azurerm_container_registry.camunda.login_server
     username = azurerm_container_registry.camunda.admin_username
     password = azurerm_container_registry.camunda.admin_password
+  }
+
+  container {
+    name   = var.container_name
+    image  = "${azurerm_container_registry.camunda.login_server}/${var.container_image}"
+    cpu    = "1.0"
+    memory = "1.5"
+
+    ports {
+      port     = var.container_port
+      protocol = "TCP"
+    }
+  }
+
+  exposed_port {
+    port     = var.container_port
+    protocol = "TCP"
   }
 
   tags = var.tags
