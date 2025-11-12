@@ -1,0 +1,80 @@
+// global vars
+variable "tenant_id" {
+  type        = string
+  description = "The tenant ID for the Azure Active Directory"
+}
+
+variable "subscription_id" {
+  type        = string
+  description = "The subscription ID where resources will be created"
+}
+
+variable "default_location" {
+  type        = string
+  description = "The Azure location where resources will be created"
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "A map of tags to assign to the resource"
+}
+
+// resource group
+variable "camunda_resource_group_name" {
+  type        = string
+  description = "The name of the resource group"
+}
+
+
+// container instance
+variable "container_name" {
+  type        = string
+  description = "The name of the container instance"
+}
+
+variable "container_os_type" {
+  type        = string
+  description = "The OS type of the container instance"
+}
+
+variable "container_sku" {
+  type        = string
+  description = "The SKU of the container instance"
+}
+
+variable "container_availability_zone" {
+  type        = string
+  description = "The availability zone for the container instance"
+}
+
+variable "container_image_type" {
+  type        = string
+  description = "The image type for the container instance"
+}
+
+variable "dns_name_label" {
+  type        = string
+  description = "The DNS name label for the container instance"
+}
+
+// container registry
+variable "container_registry_name" {
+  type        = string
+  description = "The name of the container registry"
+}
+
+variable "container_registry_sku" {
+  type        = string
+  description = "The SKU of the container registry"
+}
+
+variable "ip_address_type" {
+  type        = string
+  description = "The IP address type for the container instance"
+}
+
+// user assigned identity for ACI
+variable "aci_identity_name" {
+  type        = string
+  description = "The name of the user assigned identity for ACI"
+}

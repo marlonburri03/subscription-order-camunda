@@ -1,0 +1,34 @@
+# Local .terraform directories
+.terraform/
+**/.terraform/*
+
+# Terraform lock files
+.terraform.lock.hcl
+**/.terraform.lock.hcl
+
+# Terraform state files
+*.tfstate
+*.tfstate.*
+crash.log
+
+# local Terraform tfvars files
+*.tfvars_backup
+*.tfvars_backup.json
+*secrets.tfvars
+
+# Terraform plan files
+*.tfplan
+
+# Override files
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Output files
+*.out
+
+# Local editor settings
+.vscode/
+.idea/
+*.swp
