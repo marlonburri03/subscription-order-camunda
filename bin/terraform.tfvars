@@ -5,8 +5,10 @@ subscription_id             = "00000000-0000-0000-0000-000000000012"
 default_location            = "northeurope"
 tags = {
   orgunit                   = "it"
-  owner                     = "marlob"
-  kostenstelle              = "-"
+  responsible               = "marlob"
+  initial_costcenter        = "921282504"
+  category                  = "infrastructure"
+  environment               = "dev"
 }
 
 // resource group
