@@ -32,3 +32,6 @@ override.tf.json
 .vscode/
 .idea/
 *.swp
+
+# Backup files
+*.bkp
