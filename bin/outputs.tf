@@ -47,3 +47,19 @@ output "container_ip_type" {
   description = "Der IP-Adress-Typ der Container Instance"
   value       = var.container_ip_address_type
 }
+
+// Private DNS Outputs (only when Private IP is used)
+output "private_dns_zone_name" {
+  description = "Der Name der Private DNS Zone"
+  value       = var.container_ip_address_type == "Private" ? module.private_dns[0].private_dns_zone_name : null
+}
+
+output "container_fqdn_internal" {
+  description = "Der interne FQDN für das Application Gateway Backend Pool (z.B. app.camunda.internal)"
+  value       = var.container_ip_address_type == "Private" ? module.private_dns[0].container_fqdn : module.container.container_fqdn
+}
+
+output "container_ip_address" {
+  description = "Die IP-Adresse der Container Instance"
+  value       = module.container.container_ip_address
+}

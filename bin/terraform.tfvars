@@ -25,8 +25,11 @@ container_os_type         = "Linux"
 dns_name_label            = "camunda-dev-marlob"
 container_image           = "camunda-bpm-platform:latest"
 container_port            = 8080
-container_ip_address_type = "Public"
-// container_ip_address_type = "Private"
+container_ip_address_type = "Private"
+
+// private DNS zone
+private_dns_zone_name = "camunda.internal"
+dns_record_name       = "app"
 
 // virtual network
 vnet_name                    = "vnet-camunda-dev-ne-01"

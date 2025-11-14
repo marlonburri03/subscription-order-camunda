@@ -37,21 +37,6 @@ variable "container_os_type" {
   description = "The OS type of the container instance"
 }
 
-variable "container_sku" {
-  type        = string
-  description = "The SKU of the container instance"
-}
-
-variable "container_availability_zone" {
-  type        = string
-  description = "The availability zone for the container instance"
-}
-
-variable "container_image_type" {
-  type        = string
-  description = "The image type for the container instance"
-}
-
 variable "dns_name_label" {
   type        = string
   description = "The DNS name label for the container instance"
@@ -66,11 +51,6 @@ variable "container_registry_name" {
 variable "container_registry_sku" {
   type        = string
   description = "The SKU of the container registry"
-}
-
-variable "ip_address_type" {
-  type        = string
-  description = "The IP address type for the container instance"
 }
 
 variable "container_port" {
@@ -138,4 +118,17 @@ variable "default_subnet_address_prefix" {
   type        = list(string)
   description = "The address prefix for the default subnet"
   default     = ["10.20.7.64/26"]
+}
+
+// private DNS zone
+variable "private_dns_zone_name" {
+  type        = string
+  description = "The name of the private DNS zone"
+  default     = "camunda.internal"
+}
+
+variable "dns_record_name" {
+  type        = string
+  description = "The DNS A record name for the container"
+  default     = "app"
 }

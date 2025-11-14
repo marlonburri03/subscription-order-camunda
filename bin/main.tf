@@ -43,12 +43,29 @@ module "container" {
   container_ip_address_type   = var.container_ip_address_type
   container_port              = var.container_port
   container_image             = var.container_image
+  // Pass user-assigned identity ID for ACI authentication
   aci_identity_id             = azurerm_user_assigned_identity.aci.id
-  // subnet_ids                  = var.container_ip_address_type == "Private" ? [module.vnet.aci_subnet_id] : []
-  subnet_ids                  = []
+  // Enable VNet integration for Private IP
+  subnet_ids                  = var.container_ip_address_type == "Private" ? [module.vnet.aci_subnet_id] : []
   tags                        = var.tags
   
   depends_on = [module.vnet]
+}
+
+// create private DNS zone and A record for container (only for Private IP)
+module "private_dns" {
+  count = var.container_ip_address_type == "Private" ? 1 : 0
+  
+  source                = "./modules/private_dns"
+  private_dns_zone_name = var.private_dns_zone_name
+  resource_group_name   = var.camunda_resource_group_name
+  vnet_name             = var.vnet_name
+  vnet_id               = module.vnet.vnet_id
+  dns_record_name       = var.dns_record_name
+  container_ip_address  = module.container.container_ip_address
+  tags                  = var.tags
+  
+  depends_on = [module.container, module.vnet]
 }
 
 // create role assignments
