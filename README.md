@@ -225,7 +225,7 @@ __Sprint Planning:__
 
 Bevor das eigentliche Sprint Planning starten konnte, mussten zuerst die grundlegenden Tools eingerichtet werden. Dazu gehörten insbesondere Jira für die Sprintplanung und das Task-Management sowie GitLab für die Versionsverwaltung und Dokumentation. Erst nachdem diese Basis geschaffen war, konnte mit der eigentlichen Planung des Sprints begonnen werden.
 
-Im nächsten Schritt wurden die Sprints im Jira-Board definiert und das Product Backlog mit den erstellten User Storys befüllt. Einige dieser Stories – wie beispielsweise [Jira Project Setup](https://marlon-burri.atlassian.net/issues?filter=-7&jql=status%20%3D%20Done%20ORDER%20BY%20updated%20DESC&selectedIssue=S2M-12) wurden direkt auf Done gesetzt, da sie bereits vor Beginn des Sprint Plannings abgeschlossen waren.
+Im nächsten Schritt wurden die Sprints im Jira-Board definiert und das Product Backlog mit den erstellten User Storys befüllt. Einige dieser Stories wie beispielsweise [Jira Project Setup](https://marlon-burri.atlassian.net/issues?filter=-7&jql=status%20%3D%20Done%20ORDER%20BY%20updated%20DESC&selectedIssue=S2M-12) wurden direkt auf Done gesetzt, da sie bereits vor Beginn des Sprint Plannings abgeschlossen waren.
 
 Da im Rahmen dieser Semesterarbeit nur eine Person das gesamte Scrum-Team bildet, entfällt ein separates Backlog Refinement. Stattdessen erfolgt die Schätzung der Story Points direkt im Sprint Planning. Zur Aufwandschätzung wurde die Fibonacci-Sequenz verwendet, um die Komplexität der einzelnen User Storys besser vergleichbar zu machen. Dies ist das erste Mal, dass ich diese Methode anwende, da ich im beruflichen Umfeld bisher mit Stundenschätzungen gearbeitet habe.
 
@@ -257,12 +257,12 @@ Abgeschlossene User Storys:
 * [S2M-41, Risk Assessment and Mitigation Planning](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-41)✅-DONE
 
 ![Sprint0Review](img/Sprint0Review.png)
-*Screenshot von meiner Timeline nach dem ersten Sprint.*
+*Screenshot von meiner Timeline nach dem Sprint 0.*
 
 __Sprint Retrospective:__ 
 
 ![Sprint0Retro](img/Sprint0Retro.png)
-*Screenshot vom Miro Board für die Retrospektive.*
+*Screenshot vom Miro Board für die Retrospektive des Sprint 0.*
 
 
 ### 3.4.2 Sprint 1
@@ -314,6 +314,21 @@ __Sprint Retrospective:__
 
 # 4 Lösungsdesign
 
+## 4.1 Technische Umsetzung der Architektur
+
+Die Infrastruktur für die Camunda-Anwendung wird vollständig mit OpenTofu (Terraform) automatisiert aufgebaut und in Microsoft Azure bereitgestellt. Der gesamte Code ist modular aufgebaut und in diesem GitLab-Repository versioniert. Das Terraform State File wird zentral in einem Azure Blob Storage Container gespeichert, um eine konsistente und nachvollziehbare Verwaltung der Infrastruktur zu gewährleisten.
+
+Die Camunda Container Instance läuft in einem isolierten Virtual Network (VNet) mit dem Adressbereich `10.20.7.0/24`. Innerhalb dieses VNets gibt es zwei Subnets: Ein Subnet (`10.20.7.0/26`) ist speziell für die Container Instance reserviert und mit einer Delegation für Azure Container Instances konfiguriert. Das zweite Subnet (`10.20.7.64/26`) steht für zukünftige Erweiterungen zur Verfügung. Der Container erhält keine öffentliche IP-Adresse und ist somit von extern nicht direkt erreichbar. Stattdessen wird eine Private DNS Zone (`camunda.internal`) verwendet, die einen A-Record für `app.camunda.internal` enthält und auf die private IP-Adresse des Containers zeigt. Dadurch bleibt der Name auch bei einem Neustart des Containers stabil, selbst wenn sich die IP ändert.
+
+Für den Zugriff auf die Camunda-Anwendung wird ein Application Gateway eingesetzt, das in einem separaten VNet (Connectivity-VNet) betrieben wird. Dieses VNet wird über VNet-Peering mit dem Camunda-VNet verbunden, sodass das Application Gateway über die Private DNS Zone den internen FQDN `app.camunda.internal` auflösen und auf den Container zugreifen kann. Die Authentifizierung der Container Instance gegenüber der Azure Container Registry erfolgt über eine Managed Identity mit der Rolle `AcrPull`, wodurch keine Passwörter oder Secrets im Code hinterlegt werden müssen. Diese Architektur stellt sicher, dass die Camunda-Anwendung sicher und hochverfügbar betrieben werden kann, ohne direkt aus dem Internet erreichbar zu sein.
+
+Eine detaillierte Dokumentation der Infrastruktur, einschliesslich Code-Struktur, Deployment-Ablauf und Konfigurationsoptionen, befindet sich in `bin/INFRASTRUCTURE.md`.
+
+![Big_Picture](./img/Big_Picture.png)
+*Architekturübersicht der Camunda-Infrastruktur in Azure.*
+
+Die Abbildung zeigt den Aufbau der Infrastruktur: Links ist das Connectivity-VNet mit dem Application Gateway zu sehen, das als Einstiegspunkt für externe Anfragen dient. Über VNet-Peering ist es mit dem rechts dargestellten Camunda-VNet verbunden, in dem die Container Instance mit der Camunda-Anwendung läuft. Die Private DNS Zone sorgt für die interne Namensauflösung, sodass das Application Gateway den Container über den stabilen FQDN `app.camunda.internal` erreichen kann. Die Container Registry (ACR) speichert das Docker-Image, auf das die Container Instance über die Managed Identity zugreift. Diese Architektur kombiniert Sicherheit, Modularität und Skalierbarkeit und bildet die Grundlage für den automatisierten Subscription-Bestellprozess.
+
 
 # 5 Umsetzung
 
@@ -339,3 +354,18 @@ __Sprint Retrospective:__
 * Miro Board Template (2025, November 07). *Mad Sad Glad Retrospektive* Miro: https://miro.com/de/templates/mad-sad-glad-retrospective/
 
 ## 8.1 Glossar
+
+Der Sporintrint 1 ist der erste zproduktieve Sprint welcher einen Release ()MVP am ende des Sprints erwartet. IM erm ersIn diesem Spritnt wird mit der effektiven Arbeoittit begonnen und es werden erste schritte der bereitstellung des Proroduktes getätigt. Eineige dinge wie dasie SWOTR-Analyse sowiuee dasas Gantt diDieagreamm msusttsten noch nachgeholt werden, da die notwendigkeit esrst nach dem Sprint 0 mir bekannt wurde. Ziel des Sprints ist es ist es das Camunde Environment bereitzustellen und ein erster Draft des Bestellprozesses zu machen.
+
+
+![Sprint0Planning](./img/Sprint0Planning.png)
+*Screenshot von meinem Sprint 0 Backlog in Jira.*11/Sprint1Planning.png1Der Sprint 1 ist der erste produktive Sprint des Projekts, in dem am Ende ein erster Release in Form des MVP erwartet wird. In diesem Sprint beginnt die eigentliche Umsetzung, und es werden die ersten Schritte zur Bereitstellung des Produktes vorgenommen. Einige Aufgaben wie die SWOT-Analyse oder das Gantt-Diagramm mussten noch nachträglich ergänzt werden, da deren Notwendigkeit erst nach Abschluss des Sprint 0 für mich klar wurde.
+
+Das Hauptziel dieses Sprints besteht darin, die Camunda-Umgebung erfolgreich bereitzustellen und einen ersten Entwurf des Bestellprozesses zu erstellen. Damit wird die Grundlage für die weitere Ausarbeitung des Systems und die kommenden Sprints gelegt.
+Wie in jedem Sprintvor jedem Sprint mussten zuerst mal diuee SuUser Story s aufbereitet werden, damit sie den DoD Kriieterien erfüllen und in den Sprint AuaAufgenommen werden dürfen. Dazu gehört auch das Schie aAufwandschätSchätzund g der Storypoints anhand der Fibonacci Zahlen. Dieses mal wurde eineDas Gantie Gannttt-Chart User Story als mittelmässige User Srtotory definiert und mit zwei Story Points versehen. Anderst wie beim letzten Sprint vergebe ich nun 2 anstatt 5 Story Points für eine Mimittelmaässige Story, da im letzten Sprint die gesamte Zahöl von Story Points meiner Mmeinung nach sehr hoch war und das etwas uznnreakllisitisch ist. Schli8ssussendlich wierden die Sttory Points nur everwendet um die Velocity trakccken zu können, dies bedeutet wie viele Story Ps bzw Story èPPPoints bekommt das timTeam im durchschnitt erledigt. Für meine Semesterarbeit ist solch eine anpüasassung jedpococh nicht schlimm und ich denke fü r den lerneffekt ist das sogar sehr gut, wenn man sich ein wenig ausprobiert. Der Sprint 1 geht vom 7. BVNovember ____ bis 27. November 2025==____ und ist somit eine Woche ölänger asöls der erste Sprint. Das Ziel des Sprints ist wie oben erwähnt mein Minimum Viable Product ()MVP  zu entwickeln und einen ersten welchesr den Entwurf des Bestellprozesses zu erstellen.ersten beinhaltetWie vor jedem Sprint mussten zunächst die User Storys aufbereitet werden, damit sie die DoR- und DoD-Kriterien erfüllen und offiziell in den Sprint aufgenommen werden dürfen. Dazu gehört auch die Schätzung der Story Points anhand der Fibonacci-Zahlen. Dieses Mal wurde die User Story Gantt-Chart als mittelmässig eingestuft und mit zwei Story Points bewertet. Im Gegensatz zum vorherigen Sprint vergebe ich nun 2 statt 5 Story Points für eine mittelgrosse Story, da mir die Gesamtzahl der Story Points im Sprint 0 rückblickend etwas zu hoch und dadurch unrealistisch erschien.
+
+Letztlich werden Story Points hauptsächlich dazu genutzt, um die Velocity zu messen – also wie viele Story Pointeam dur 0chschnittlich pro Sprint bewältigt. Für meine Semesterarbeit ist eine Anpassung dieses Wertes nicht kritisch, sondern eher  des Sprint 0ein hilfreicher Lernprozess, da ich mich dadurch schrittweise an realistiscderSSemesterarbeithoden im agilen Arbeiten herantaste.
+
+Der Spr Minimum Viable Producti(nt )1 erstreckt sich vom 7. November bis zum 27. November 2025 und dauert damit eine Woche länger als Sprint 0. Das Ziel des Sprints besteht, wie zuvor beschrieben, darin, ein Minimum Viable Product (MVP) zu entwickeln, welches den ersten funktionsfähigen Entwurf des Bestellprozesses enthält.[]()https://marlon-burri.atlassian.net/browse/S2M-53 , ________
+
+[^1]: __AWS CLI__ ist ein Kommandozeilentool zur Verwaltung von AWS-Ressourcen. Es erlaubt das Ausführen von Befehlen zur Automatisierung von Aufgaben in der AWS-Cloud.  
