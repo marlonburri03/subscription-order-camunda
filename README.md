@@ -149,7 +149,7 @@ __SWOT-Analyse:__
 
 Im Rahmen der Konzeptionsphase wurde eine SWOT-Analyse durchgeführt, um die Stärken, Schwächen, Chancen und Risiken des Projekts systematisch zu erfassen. Diese Analyse dient als Grundlage für strategische Entscheidungen im weiteren Verlauf der Arbeit.
 
-![SWOTAnalyse](img/SWOTAnalyse.png)
+![SWOTAnalyse](img/SWOTAnalyse.png)  
 *Screenshot von meiner SWOT-Analyse aus data/SWOT_Analyse.xlsx.*
 
 
