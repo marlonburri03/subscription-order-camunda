@@ -256,7 +256,7 @@ Abgeschlossene User Storys:
 * [S2M-40, Project Introduction and Organizational Setup](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-40)✅-DONE
 * [S2M-41, Risk Assessment and Mitigation Planning](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-41)✅-DONE
 
-![Sprint0Review](img/Sprint0Review.png)
+![Sprint0Review](img/Sprint0Review.png)  
 *Screenshot von meiner Timeline nach dem Sprint 0.*
 
 __Sprint Retrospective:__ 
@@ -354,18 +354,3 @@ Die Abbildung zeigt den Aufbau der Infrastruktur: Links ist das Connectivity-VNe
 * Miro Board Template (2025, November 07). *Mad Sad Glad Retrospektive* Miro: https://miro.com/de/templates/mad-sad-glad-retrospective/
 
 ## 8.1 Glossar
-
-Der Sporintrint 1 ist der erste zproduktieve Sprint welcher einen Release ()MVP am ende des Sprints erwartet. IM erm ersIn diesem Spritnt wird mit der effektiven Arbeoittit begonnen und es werden erste schritte der bereitstellung des Proroduktes getätigt. Eineige dinge wie dasie SWOTR-Analyse sowiuee dasas Gantt diDieagreamm msusttsten noch nachgeholt werden, da die notwendigkeit esrst nach dem Sprint 0 mir bekannt wurde. Ziel des Sprints ist es ist es das Camunde Environment bereitzustellen und ein erster Draft des Bestellprozesses zu machen.
-
-
-![Sprint0Planning](./img/Sprint0Planning.png)
-*Screenshot von meinem Sprint 0 Backlog in Jira.*11/Sprint1Planning.png1Der Sprint 1 ist der erste produktive Sprint des Projekts, in dem am Ende ein erster Release in Form des MVP erwartet wird. In diesem Sprint beginnt die eigentliche Umsetzung, und es werden die ersten Schritte zur Bereitstellung des Produktes vorgenommen. Einige Aufgaben wie die SWOT-Analyse oder das Gantt-Diagramm mussten noch nachträglich ergänzt werden, da deren Notwendigkeit erst nach Abschluss des Sprint 0 für mich klar wurde.
-
-Das Hauptziel dieses Sprints besteht darin, die Camunda-Umgebung erfolgreich bereitzustellen und einen ersten Entwurf des Bestellprozesses zu erstellen. Damit wird die Grundlage für die weitere Ausarbeitung des Systems und die kommenden Sprints gelegt.
-Wie in jedem Sprintvor jedem Sprint mussten zuerst mal diuee SuUser Story s aufbereitet werden, damit sie den DoD Kriieterien erfüllen und in den Sprint AuaAufgenommen werden dürfen. Dazu gehört auch das Schie aAufwandschätSchätzund g der Storypoints anhand der Fibonacci Zahlen. Dieses mal wurde eineDas Gantie Gannttt-Chart User Story als mittelmässige User Srtotory definiert und mit zwei Story Points versehen. Anderst wie beim letzten Sprint vergebe ich nun 2 anstatt 5 Story Points für eine Mimittelmaässige Story, da im letzten Sprint die gesamte Zahöl von Story Points meiner Mmeinung nach sehr hoch war und das etwas uznnreakllisitisch ist. Schli8ssussendlich wierden die Sttory Points nur everwendet um die Velocity trakccken zu können, dies bedeutet wie viele Story Ps bzw Story èPPPoints bekommt das timTeam im durchschnitt erledigt. Für meine Semesterarbeit ist solch eine anpüasassung jedpococh nicht schlimm und ich denke fü r den lerneffekt ist das sogar sehr gut, wenn man sich ein wenig ausprobiert. Der Sprint 1 geht vom 7. BVNovember ____ bis 27. November 2025==____ und ist somit eine Woche ölänger asöls der erste Sprint. Das Ziel des Sprints ist wie oben erwähnt mein Minimum Viable Product ()MVP  zu entwickeln und einen ersten welchesr den Entwurf des Bestellprozesses zu erstellen.ersten beinhaltetWie vor jedem Sprint mussten zunächst die User Storys aufbereitet werden, damit sie die DoR- und DoD-Kriterien erfüllen und offiziell in den Sprint aufgenommen werden dürfen. Dazu gehört auch die Schätzung der Story Points anhand der Fibonacci-Zahlen. Dieses Mal wurde die User Story Gantt-Chart als mittelmässig eingestuft und mit zwei Story Points bewertet. Im Gegensatz zum vorherigen Sprint vergebe ich nun 2 statt 5 Story Points für eine mittelgrosse Story, da mir die Gesamtzahl der Story Points im Sprint 0 rückblickend etwas zu hoch und dadurch unrealistisch erschien.
-
-Letztlich werden Story Points hauptsächlich dazu genutzt, um die Velocity zu messen – also wie viele Story Pointeam dur 0chschnittlich pro Sprint bewältigt. Für meine Semesterarbeit ist eine Anpassung dieses Wertes nicht kritisch, sondern eher  des Sprint 0ein hilfreicher Lernprozess, da ich mich dadurch schrittweise an realistiscderSSemesterarbeithoden im agilen Arbeiten herantaste.
-
-Der Spr Minimum Viable Producti(nt )1 erstreckt sich vom 7. November bis zum 27. November 2025 und dauert damit eine Woche länger als Sprint 0. Das Ziel des Sprints besteht, wie zuvor beschrieben, darin, ein Minimum Viable Product (MVP) zu entwickeln, welches den ersten funktionsfähigen Entwurf des Bestellprozesses enthält.[]()https://marlon-burri.atlassian.net/browse/S2M-53 , ________
-
-[^1]: __AWS CLI__ ist ein Kommandozeilentool zur Verwaltung von AWS-Ressourcen. Es erlaubt das Ausführen von Befehlen zur Automatisierung von Aufgaben in der AWS-Cloud.  
