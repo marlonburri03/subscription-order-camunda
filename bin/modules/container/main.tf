@@ -15,8 +15,19 @@ resource "azurerm_container_group" "camunda" {
   resource_group_name = var.camunda_resource_group_name
   os_type             = var.container_os_type
   ip_address_type     = var.container_ip_address_type
-  dns_name_label      = var.dns_name_label
 
+  // set DNS label only for public IPs
+  dns_name_label      = var.container_ip_address_type == "Public" ? var.dns_name_label : null
+
+  // assign subnet IDs only for private IPs
+  subnet_ids          = var.container_ip_address_type == "Private" ? var.subnet_ids : null
+
+  identity {
+    type         = "UserAssigned"
+    identity_ids = [var.aci_identity_id]
+  }
+
+  // image pull credentials for ACR
   image_registry_credential {
     server   = azurerm_container_registry.camunda.login_server
     username = azurerm_container_registry.camunda.admin_username
@@ -25,6 +36,8 @@ resource "azurerm_container_group" "camunda" {
 
   container {
     name   = var.container_name
+
+    // create full image path
     image  = "${azurerm_container_registry.camunda.login_server}/${var.container_image}"
     cpu    = "1.0"
     memory = "1.5"

@@ -20,16 +20,21 @@ container_registry_sku  = "Basic"
 aci_identity_name = "aci-identity-camunda"
 
 // container instance
-container_name              = "camunda-container"
-container_os_type           = "Linux"
-ip_address_type             = "Public"
-dns_name_label              = "camunda-dev-marlob"
-container_availability_zone = "2"
-container_sku               = "Standard"
-container_image_type        = "Public"
-container_image             = "camunda-bpm-platform:latest"
-container_port              = 8080
+container_name            = "camunda-container"
+container_os_type         = "Linux"
+dns_name_label            = "camunda-dev-marlob"
+container_image           = "camunda-bpm-platform:latest"
+container_port            = 8080
+container_ip_address_type = "Public"
+// container_ip_address_type = "Private"
 
+// virtual network
+vnet_name                    = "vnet-camunda-dev-ne-01"
+vnet_address_space           = ["10.20.7.0/24"]
+aci_subnet_name              = "subnet-aci"
+aci_subnet_address_prefix    = ["10.20.7.0/26"]
+default_subnet_name          = "subnet-default"
+default_subnet_address_prefix = ["10.20.7.64/26"]
 
 
 

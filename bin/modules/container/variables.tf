@@ -51,11 +51,14 @@ variable "container_image" {
 variable "container_port" {
   description = "Port exposed by the container and on the container group IP."
   type        = number
-  default     = 8080
 }
 
 variable "container_ip_address_type" {
   description = "The type of IP address to assign to the container group (e.g., Public, Private)."
   type        = string
-  default     = "Public"
+}
+
+variable "subnet_ids" {
+  description = "List of subnet IDs for private container instances."
+  type        = list(string)
 }

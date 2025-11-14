@@ -90,6 +90,11 @@ variable "container_ip_address_type" {
 }
 
 // user assigned identity for ACI
+variable "aci_identity_name" {
+  type        = string
+  description = "The name of the user-assigned managed identity for ACI"
+}
+
 variable "role_assignments" {
   description = "List of role assignments for the ACI identity."
   type = list(object({
@@ -97,4 +102,40 @@ variable "role_assignments" {
     scope                = string
   }))
   default = []
+}
+
+// virtual network
+variable "vnet_name" {
+  type        = string
+  description = "The name of the virtual network"
+}
+
+variable "vnet_address_space" {
+  type        = list(string)
+  description = "The address space for the virtual network"
+  default     = ["10.20.7.0/24"]
+}
+
+variable "aci_subnet_name" {
+  type        = string
+  description = "The name of the ACI subnet"
+  default     = "subnet-aci"
+}
+
+variable "aci_subnet_address_prefix" {
+  type        = list(string)
+  description = "The address prefix for the ACI subnet"
+  default     = ["10.20.7.0/26"]
+}
+
+variable "default_subnet_name" {
+  type        = string
+  description = "The name of the default subnet"
+  default     = "subnet-default"
+}
+
+variable "default_subnet_address_prefix" {
+  type        = list(string)
+  description = "The address prefix for the default subnet"
+  default     = ["10.20.7.64/26"]
 }
