@@ -1,0 +1,70 @@
+{
+  "components": [
+    {
+      "label": "Responsible",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_12sw1q8",
+        "columns": null
+      },
+      "id": "Field_1w279gm",
+      "key": "Key_Responsible",
+      "description": "Write the name of the responsible person.",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Mail adress",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_1kcq4fj",
+        "columns": null
+      },
+      "id": "Field_1m7rtuh",
+      "key": "Key_MailAdress",
+      "description": "Write the mail adress of the responsible person.",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Kostenstelle",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_06ea0tz",
+        "columns": null
+      },
+      "id": "Field_0fwka1x",
+      "key": "Key_Kostenstelle",
+      "description": "Write your Kostenstelle which will be used for billing.",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Subscription Name",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_1eigtb9",
+        "columns": null
+      },
+      "id": "Field_10tbckc",
+      "key": "Key_SubscriptionName",
+      "description": "Write the name of your Subscription",
+      "validate": {
+        "required": true
+      },
+      "properties": {}
+    }
+  ],
+  "type": "default",
+  "id": "FormSubscriptionOrder",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.40.0"
+  },
+  "executionPlatform": "Camunda Platform",
+  "executionPlatformVersion": "7.21.0",
+  "schemaVersion": 19
+}

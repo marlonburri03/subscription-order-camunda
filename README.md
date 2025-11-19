@@ -355,6 +355,22 @@ In meinem Betrieb verwenden wir ein Prozess-Template-Formular, das vor jeder Mod
 
 __Beispielprozess:__
 
+Für erste Tests und zur Bereitstellung eines MVP wurde ein einfacher Bestellprozess definiert, der die Grundfunktionen des gesamten Azure-Subscription-Bestellprozesses abbildet. Natürlich handelt es sich dabei nicht um die finale Lösung, aber er erfüllt die grundlegenden Anforderungen und Erwartungen an den Bestellprozess.
+
+Dem Startevent wurde ein Formular zugeordnet, das den gesamten Prozess auslöst. Das bedeutet, dass der Prozess erst gestartet wird, sobald das Bestellformular ausgefüllt wurde.
+
+Darüber hinaus wurde der Beispielprozess genutzt, um zu testen, ob das Deployment eines neuen Prozesses auf meiner Docker-Instanz in Azure funktioniert. Dieser Test war ebenfalls erfolgreich.
+
+![Beispielprozess](./img/Beispiel_Process.png)
+*Ein Beispiel Process für den ersten Draft des Bestellprozesses.*
+
+__Bestellformular__
+
+Für den ersten Entwurf wurde ausserdem ein Bestellformular erstellt, das beim Deployment des Prozesses mitgeliefert wird. Dieses Formular erfasst die wichtigsten Informationen des Kunden. Es handelt sich dabei noch nicht um die finale Version. Das Formular wird im Laufe der Arbeit schrittweise erweitert.
+
+![Beispielprozess](./img/Beispiel_Bestellformular.png)
+*Ein Beispiel Bestellformular für den ersten Draft des Bestellprozesses.*
+
 # 5 Umsetzung
 
 
