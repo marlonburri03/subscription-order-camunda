@@ -11,7 +11,7 @@
 
 ## 1 Einleitung
 
-In dieser Arbeit wird ein Bestellprozess für Azure Subscriptions entwickelt, der die automatisierte und konsistente Bereitstellung von Subscriptions in Microsoft Azure mithilfe des BPMN-Tools Camunda abbildet. Es handelt sich dabei um den ersten von mir modellierten Prozess dieser Art, der sofern sich das Konzept bewährt, direkt im Betrieb eingesetzt werden soll.
+In dieser Arbeit wird ein Bestellprozess für Azure Subscriptions entwickelt, der die automatisierte Bereitstellung von Subscriptions in Microsoft Azure mithilfe des BPMN-Tools Camunda abbildet. Es handelt sich dabei um den ersten von mir modellierten Prozess dieser Art, der sofern sich das Konzept bewährt, direkt im Betrieb eingesetzt werden soll.
 
 Die Arbeit stützt sich auf das im zweiten Semester des Lehrgangs zum dipl. Informatiker HF mit Vertiefung in Cloud Native erarbeitete Fachwissen und wurde von Marlon Burri als Einzelarbeit konzipiert und umgesetzt.
 
@@ -59,20 +59,7 @@ Zur Umsetzung wird das BPMN-Tool Camunda eingesetzt, um den gesamten Bestell- un
 - Aufbau einer SCRUM-basierten Projektstruktur mit Jira für Planung und Sprint-Tracking sowie GitLab für Code, Dokumentation und CI/CD. 
 - Erstellung einer vollständigen Projektdokumentation mit Prozessbeschreibung, Architekturübersicht und Lessons Learned. 
 
-## 2.4 Terminplan
-
-Zur Planung des Projektablaufs wird in Jira ein Gantt-Chart verwendet. Dieses dient dazu, eine Übersicht und zeitliche Strukturierung der User Stories zu erhalten. Änderungen können flexibel vorgenommen werden, was eine sofortige Anpassung des Plans ermöglicht. Das Tool wird eingesetzt, da es im agilen Projektmanagement üblich ist, dass es zu Veränderungen kommt. Die Jira-Timeline visualisiert diese Änderungen unmittelbar und ermöglicht so einen optimalen Überblick über den Projektverlauf.
-
-**Der Zeitplan für die Projektsprints sieht wie folgt aus:**
-| Sprint   | Titel                             | Zeitraum                | Ziel                                                                                                                  |
-|----------|-----------------------------------|-------------------------|-----------------------------------------------------------------------------------------------------------------------|
-| Sprint 0 | Setup und Planung                 | 31.10.2025 – 06.11.2025 | Projektinitialisierung (GitLab, Jira, Camunda, Azure-Setup, Backlog-Erstellung)                                       |
-| Sprint 1 | Process Design (BPMN)             | 07.11.2025 – 27.11.2025 | Modellierung des Subscription Order Prozesses in Camunda (BPMN), Definition der Prozesslogik und Genehmigungsstruktur |
-| Sprint 2 | Azure Integration                 | 28.11.2025 – 18.12.2025 | Technische Integration zwischen Camunda und Azure (REST API / CLI / IaC), Test der Subscription-Erstellung            |
-| Sprint 3 | End-to-End Workflow               | 19.12.2025 – 08.01.2025 | Vollständiger End-to-End-Durchlauf des Prozesses, Logging, Fehlerbehandlung, Stabilisierung                           |
-| Sprint 4 | Finalisierung und Nachbearbeitung | 09.01.2025 – 28.01.2025 | Abschlussarbeiten, Dokumentation, Präsentationsvorbereitung, Lessons Learned                                          |
-
-## 2.5 Sachmittel
+## 2.4 Sachmittel
 
 - Microsoft Azure Portal & CLI 
 - Camunda Platform (lokal oder SaaS) 
@@ -83,7 +70,7 @@ Zur Planung des Projektablaufs wird in Jira ein Gantt-Chart verwendet. Dieses di
 - AI-Tools (Chatgpt, Gemini, Copilot etc.) 
 - Python / OpenTofu (optional) 
 
-## 2.6 Vorgaben, Methoden und Werkzeuge
+## 2.5 Vorgaben, Methoden und Werkzeuge
 
 __Projektmethodik:__  
 
@@ -157,11 +144,20 @@ Im Rahmen der Konzeptionsphase wurde eine SWOT-Analyse durchgeführt, um die St�
 
 Für die Semesterarbeit wurde bewusst kein traditioneller Gantt-Projektplan verwendet, da die Umsetzung vollständig nach dem SCRUM-Framework erfolgt. Dieses Vorgehen ermöglicht eine iterative und flexible Arbeitsweise, wodurch sich der Projektplan im Verlauf der Arbeit dynamisch anpassen kann. Die einzelnen Aufgaben wurden als User Stories definiert und in fünf Sprints gegliedert, wobei jeder Sprint ein klar formuliertes Ziel verfolgt.
 
+Zur Planung des Projektablaufs wird in Jira die Timeline verwendet. Diese dient dazu, eine Übersicht und zeitliche Strukturierung der User Stories zu erhalten. Änderungen können flexibel vorgenommen werden, was eine sofortige Anpassung des Plans ermöglicht. Die Jira-Timeline visualisiert diese Änderungen unmittelbar und ermöglicht so einen optimalen Überblick über den Projektverlauf.
+
+**Der Zeitplan für die Projektsprints sieht wie folgt aus:**
+| Sprint   | Titel                             | Zeitraum                | Ziel                                                                                                                  |
+|----------|-----------------------------------|-------------------------|-----------------------------------------------------------------------------------------------------------------------|
+| Sprint 0 | Setup und Planung                 | 31.10.2025 – 06.11.2025 | Projektinitialisierung (GitLab, Jira, Camunda, Azure-Setup, Backlog-Erstellung)                                       |
+| Sprint 1 | Process Design (BPMN)             | 07.11.2025 – 27.11.2025 | Modellierung des Subscription Order Prozesses in Camunda (BPMN), Definition der Prozesslogik und Genehmigungsstruktur |
+| Sprint 2 | Azure Integration                 | 28.11.2025 – 18.12.2025 | Technische Integration zwischen Camunda und Azure (REST API / CLI / IaC), Test der Subscription-Erstellung            |
+| Sprint 3 | End-to-End Workflow               | 19.12.2025 – 08.01.2025 | Vollständiger End-to-End-Durchlauf des Prozesses, Logging, Fehlerbehandlung, Stabilisierung                           |
+| Sprint 4 | Finalisierung und Nachbearbeitung | 09.01.2025 – 28.01.2025 | Abschlussarbeiten, Dokumentation, Präsentationsvorbereitung, Lessons Learned                                          |
+
 Die Release-Planung orientiert sich dabei an den definierten Epics und den jeweiligen Sprints. Von Sprint 1 bis 3 werden die Releases schrittweise entwickelt. Beginnend mit dem Minimum Viable Product (MVP), gefolgt vom Minimum Lovable Product (MLP) und abschliessend dem Minimum Marketable Product (MMP). Diese stufenweise Umsetzung stellt sicher, dass das Projekt kontinuierlich lauffähige Ergebnisse liefert, die schrittweise erweitert und optimiert werden können.
 
-Zur visuellen Darstellung des zeitlichen Ablaufs wird anstelle eines Gantt-Diagramms die Jira Timeline genutzt, die einen transparenten Überblick über die Sprintstruktur und den Projektfortschritt bietet.
-
-Diese kann über folgenden Link aufgerufen werden: [Jira Timeline](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67/timeline)
+Die Jira Timeline kann über folgenden Link aufgerufen werden: [Jira Timeline](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67/timeline)
 
 ![JiraTimline](img/JiraTimeline.png)
 *Screenshot der Timeline in Jira.*
@@ -175,6 +171,8 @@ Die Timeline bietet einen strukturierten Überblick über alle geplanten Sprints
 Die Product Roadmap zeigt die übergeordnete Planung und Entwicklungsrichtung des Projekts über die gesamte Dauer der Semesterarbeit hinweg.
 Sie dient als Leitfaden für die Umsetzung der definierten Releases (MVP, MLP, MMP) und ist eng an die Sprint-Struktur des SCRUM-Frameworks angelehnt.
 Da das Projekt iterativ aufgebaut ist, können Anpassungen während der Umsetzung jederzeit vorgenommen werden, um flexibel auf neue Erkenntnisse und Herausforderungen zu reagieren.
+
+Sprint 0 und Sprint 4 sind in der Roadmap nicht aufgeführt, da in diesen Sprints kein Produkt bzw. Release entstehen wird.
 
 __Übersicht der Releases:__
 
