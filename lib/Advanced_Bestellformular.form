@@ -1,0 +1,309 @@
+{
+  "components": [
+    {
+      "text": "# Azure Subscription Order Form",
+      "type": "text",
+      "layout": {
+        "row": "Row_0jtdkhl",
+        "columns": null
+      },
+      "id": "Field_1yvepqo"
+    },
+    {
+      "text": "## Personal Details",
+      "type": "text",
+      "layout": {
+        "row": "Row_15fwscs",
+        "columns": null
+      },
+      "id": "Field_19ilyq1",
+      "properties": {}
+    },
+    {
+      "label": "First responsible",
+      "components": [
+        {
+          "label": "Responsible name",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_10gw13o",
+            "columns": null
+          },
+          "id": "Field_0eg2sqw",
+          "key": "textfield_xr3yk",
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "label": "Responsible shortname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_10gw13o",
+            "columns": null
+          },
+          "id": "Field_12xm896",
+          "key": "textfield_vqj35p",
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "label": "Mail adress",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_10gw13o",
+            "columns": null
+          },
+          "id": "Field_0fn53sb",
+          "key": "textfield_ol04v",
+          "validate": {
+            "required": true,
+            "validationType": "email"
+          }
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_126hgeq",
+        "columns": null
+      },
+      "id": "Field_0osvyzk"
+    },
+    {
+      "label": "Second responsible",
+      "components": [
+        {
+          "label": "Responsible name",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1vs18ct",
+            "columns": null
+          },
+          "id": "Field_1t5and7",
+          "key": "textfield_fhs7p",
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "label": "Responsible shortname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1vs18ct",
+            "columns": null
+          },
+          "id": "Field_1nzfe1b",
+          "key": "textfield_6np3f",
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "label": "Mail adress",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1vs18ct",
+            "columns": null
+          },
+          "id": "Field_1gro5h5",
+          "key": "textfield_wcomw",
+          "validate": {
+            "required": true,
+            "validationType": "email"
+          }
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_0486qif",
+        "columns": null
+      },
+      "id": "Field_0djlnwh"
+    },
+    {
+      "label": "Billing",
+      "components": [
+        {
+          "label": "Institute",
+          "values": [
+            {
+              "label": "IT",
+              "value": "value1"
+            },
+            {
+              "label": "CHEM",
+              "value": "value2"
+            },
+            {
+              "label": "BIOC",
+              "value": "value3"
+            },
+            {
+              "label": "PHIL",
+              "value": "value4"
+            },
+            {
+              "label": "IFI",
+              "value": "value5"
+            }
+          ],
+          "type": "select",
+          "layout": {
+            "row": "Row_03uw1ug",
+            "columns": null
+          },
+          "id": "Field_0csk27m",
+          "key": "select_90hc2c",
+          "validate": {
+            "required": true
+          },
+          "searchable": true
+        },
+        {
+          "label": "Initial Costcenter",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_03uw1ug",
+            "columns": null
+          },
+          "id": "Field_0p0d9pl",
+          "key": "textfield_hw5ib",
+          "properties": {},
+          "validate": {
+            "required": true
+          }
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_1vg36dy",
+        "columns": null
+      },
+      "id": "Field_08lt0v9"
+    },
+    {
+      "label": "Subscription Type",
+      "components": [
+        {
+          "label": "Network",
+          "values": [
+            {
+              "label": "With network connection",
+              "value": "value"
+            },
+            {
+              "label": "Without network connection",
+              "value": "value2"
+            }
+          ],
+          "type": "radio",
+          "layout": {
+            "row": "Row_1dc42hg",
+            "columns": null
+          },
+          "id": "Field_04r43n1",
+          "key": "radio_jxdny8"
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_0su7pl3",
+        "columns": null
+      },
+      "id": "Field_0l1jb13",
+      "verticalAlignment": "center",
+      "properties": {}
+    },
+    {
+      "label": "Environments Selection",
+      "components": [
+        {
+          "label": "Checkbox group",
+          "values": [
+            {
+              "label": "Production",
+              "value": "value"
+            },
+            {
+              "label": "Development",
+              "value": "value2"
+            },
+            {
+              "label": "Test",
+              "value": "value3"
+            }
+          ],
+          "type": "checklist",
+          "layout": {
+            "row": "Row_06vv2r8",
+            "columns": null
+          },
+          "id": "Field_0f5qiu0",
+          "key": "checklist_dunvs"
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_0fjlzkb",
+        "columns": null
+      },
+      "id": "Field_086cefw"
+    },
+    {
+      "label": "Terms and Responsibilities",
+      "components": [
+        {
+          "text": "Lorem Ipsum",
+          "type": "text",
+          "layout": {
+            "row": "Row_0zxllor",
+            "columns": null
+          },
+          "id": "Field_1klxe1q"
+        },
+        {
+          "label": "I agree with the terms and responsibilities",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_0zxllor",
+            "columns": null
+          },
+          "id": "Field_199ayd6",
+          "key": "checkbox_yyt2ls"
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_0qucx9c",
+        "columns": null
+      },
+      "id": "Field_0xxq088"
+    },
+    {
+      "label": "Button",
+      "action": "submit",
+      "type": "button",
+      "layout": {
+        "row": "Row_0g0whjo",
+        "columns": null
+      },
+      "id": "Field_1yxyan0"
+    }
+  ],
+  "type": "default",
+  "id": "Form_1uemeu7",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.38.1"
+  },
+  "executionPlatform": "Camunda Platform",
+  "executionPlatformVersion": "7.23.0",
+  "schemaVersion": 19
+}
