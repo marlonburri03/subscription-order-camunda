@@ -287,7 +287,7 @@
       "id": "Field_0xxq088"
     },
     {
-      "label": "Button",
+      "label": "Order Subscription",
       "action": "submit",
       "type": "button",
       "layout": {

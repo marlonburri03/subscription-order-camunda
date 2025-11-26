@@ -1,10 +1,19 @@
 {
   "components": [
     {
+      "text": "# Azure Subscription Order Form\n",
+      "type": "text",
+      "layout": {
+        "row": "Row_12sw1q8",
+        "columns": null
+      },
+      "id": "Field_09ujbw5"
+    },
+    {
       "label": "Responsible",
       "type": "textfield",
       "layout": {
-        "row": "Row_12sw1q8",
+        "row": "Row_1kcq4fj",
         "columns": null
       },
       "id": "Field_1w279gm",
@@ -18,7 +27,7 @@
       "label": "Mail adress",
       "type": "textfield",
       "layout": {
-        "row": "Row_1kcq4fj",
+        "row": "Row_16k2l1x",
         "columns": null
       },
       "id": "Field_1m7rtuh",
@@ -29,7 +38,7 @@
       }
     },
     {
-      "label": "Kostenstelle",
+      "label": "Initial Costcenter",
       "type": "textfield",
       "layout": {
         "row": "Row_06ea0tz",
@@ -37,7 +46,7 @@
       },
       "id": "Field_0fwka1x",
       "key": "Key_Kostenstelle",
-      "description": "Write your Kostenstelle which will be used for billing.",
+      "description": "Write your Costcenter which will be used for billing.",
       "validate": {
         "required": true
       }
@@ -56,13 +65,23 @@
         "required": true
       },
       "properties": {}
+    },
+    {
+      "label": "Order Subscription",
+      "action": "submit",
+      "type": "button",
+      "layout": {
+        "row": "Row_0b1hzt3",
+        "columns": null
+      },
+      "id": "Field_1epo5dd"
     }
   ],
   "type": "default",
   "id": "FormSubscriptionOrder",
   "exporter": {
     "name": "Camunda Modeler",
-    "version": "5.40.0"
+    "version": "5.38.1"
   },
   "executionPlatform": "Camunda Platform",
   "executionPlatformVersion": "7.21.0",

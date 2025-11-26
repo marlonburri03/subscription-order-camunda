@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_03p1g9p" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.38.1" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
+  <bpmn:collaboration id="Collaboration_0ll27eb">
+    <bpmn:participant id="Participant_0m2oma5" name="Azure Subscription Process" processRef="Process_1v0moxe" />
+    <bpmn:participant id="Participant_0wdlnfu" name="Costumer" processRef="Process_18mpmm1" />
+    <bpmn:messageFlow id="Flow_0k1amd3" sourceRef="Event_1c4ezjg" targetRef="Event_06lqdsq" />
+    <bpmn:messageFlow id="Flow_0tjyye0" name="Subscription confirmation (Name, ID)" sourceRef="Activity_02jr410" targetRef="Participant_0wdlnfu" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_1v0moxe" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1m9p9aq">
+      <bpmn:lane id="Lane_0yg4o35" name="Cloud Services Team">
+        <bpmn:flowNodeRef>Activity_0u41o1d</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_00gkh5f</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_1f8o4i4</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_06lqdsq</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_0612g87</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_1w7imku</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_1pmvnfp</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_1spj8vq</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_0ile9y5" name="System / Automation">
+        <bpmn:flowNodeRef>Activity_0m4z5ns</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_02jr410</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:userTask id="Activity_0u41o1d" name="Review request">
+      <bpmn:incoming>Flow_1w4ez9z</bpmn:incoming>
+      <bpmn:outgoing>Flow_1623nba</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gateway_00gkh5f" name="Approved?">
+      <bpmn:incoming>Flow_1623nba</bpmn:incoming>
+      <bpmn:outgoing>Flow_18f8zlo</bpmn:outgoing>
+      <bpmn:outgoing>Flow_1yrnmg8</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Activity_0m4z5ns" name="Create Azure Subscription">
+      <bpmn:incoming>Flow_1yrnmg8</bpmn:incoming>
+      <bpmn:outgoing>Flow_1c5fbih</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_02jr410" name="Send confirmation to customer">
+      <bpmn:incoming>Flow_1c5fbih</bpmn:incoming>
+      <bpmn:outgoing>Flow_1177oey</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="Event_1f8o4i4" name="Subscription successfully created">
+      <bpmn:incoming>Flow_1177oey</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:startEvent id="Event_06lqdsq" name="Order received" camunda:formRef="FormSubscriptionOrder" camunda:formRefBinding="latest" camunda:initiator="">
+      <bpmn:outgoing>Flow_1hh9h01</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_07scpeq" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Activity_0612g87" name="Validate input">
+      <bpmn:incoming>Flow_1hh9h01</bpmn:incoming>
+      <bpmn:outgoing>Flow_1fzhmyn</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_1w7imku" name="Is the data valid?">
+      <bpmn:incoming>Flow_1fzhmyn</bpmn:incoming>
+      <bpmn:outgoing>Flow_04s9t2p</bpmn:outgoing>
+      <bpmn:outgoing>Flow_1w4ez9z</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="Event_1pmvnfp" name="Order aborted">
+      <bpmn:incoming>Flow_04s9t2p</bpmn:incoming>
+      <bpmn:errorEventDefinition id="ErrorEventDefinition_0q80w01" />
+    </bpmn:endEvent>
+    <bpmn:endEvent id="Event_1spj8vq" name="Order rejected">
+      <bpmn:incoming>Flow_18f8zlo</bpmn:incoming>
+      <bpmn:errorEventDefinition id="ErrorEventDefinition_04c3cu1" />
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1w4ez9z" name="Yes" sourceRef="Gateway_1w7imku" targetRef="Activity_0u41o1d" />
+    <bpmn:sequenceFlow id="Flow_1623nba" sourceRef="Activity_0u41o1d" targetRef="Gateway_00gkh5f" />
+    <bpmn:sequenceFlow id="Flow_18f8zlo" name="No" sourceRef="Gateway_00gkh5f" targetRef="Event_1spj8vq" />
+    <bpmn:sequenceFlow id="Flow_1yrnmg8" name="Yes" sourceRef="Gateway_00gkh5f" targetRef="Activity_0m4z5ns" />
+    <bpmn:sequenceFlow id="Flow_1c5fbih" sourceRef="Activity_0m4z5ns" targetRef="Activity_02jr410" />
+    <bpmn:sequenceFlow id="Flow_1177oey" sourceRef="Activity_02jr410" targetRef="Event_1f8o4i4" />
+    <bpmn:sequenceFlow id="Flow_1hh9h01" sourceRef="Event_06lqdsq" targetRef="Activity_0612g87" />
+    <bpmn:sequenceFlow id="Flow_1fzhmyn" sourceRef="Activity_0612g87" targetRef="Gateway_1w7imku" />
+    <bpmn:sequenceFlow id="Flow_04s9t2p" name="No" sourceRef="Gateway_1w7imku" targetRef="Event_1pmvnfp" />
+  </bpmn:process>
+  <bpmn:process id="Process_18mpmm1" isExecutable="false">
+    <bpmn:task id="Activity_166tfho" name="Fill out order form">
+      <bpmn:outgoing>Flow_0a88qpu</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="Event_1c4ezjg" name="Send order">
+      <bpmn:incoming>Flow_0a88qpu</bpmn:incoming>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_137pocg" />
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_0a88qpu" sourceRef="Activity_166tfho" targetRef="Event_1c4ezjg" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_0ll27eb">
+      <bpmndi:BPMNShape id="Participant_0m2oma5_di" bpmnElement="Participant_0m2oma5" isHorizontal="true">
+        <dc:Bounds x="160" y="400" width="1220" height="540" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_0yg4o35_di" bpmnElement="Lane_0yg4o35" isHorizontal="true">
+        <dc:Bounds x="190" y="400" width="1190" height="380" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_0ile9y5_di" bpmnElement="Lane_0ile9y5" isHorizontal="true">
+        <dc:Bounds x="190" y="780" width="1190" height="160" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_04aup56_di" bpmnElement="Activity_0u41o1d">
+        <dc:Bounds x="740" y="670" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_00gkh5f_di" bpmnElement="Gateway_00gkh5f" isMarkerVisible="true">
+        <dc:Bounds x="895" y="685" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="894" y="663" width="53" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_11f4xxd_di" bpmnElement="Activity_0m4z5ns">
+        <dc:Bounds x="970" y="820" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0hfpujq_di" bpmnElement="Activity_02jr410">
+        <dc:Bounds x="1100" y="820" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1f8o4i4_di" bpmnElement="Event_1f8o4i4">
+        <dc:Bounds x="1302" y="472" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1290" y="516" width="61" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1ur7igj_di" bpmnElement="Event_06lqdsq">
+        <dc:Bounds x="392" y="472" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="375" y="515" width="73" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_09klw16_di" bpmnElement="Activity_0612g87">
+        <dc:Bounds x="480" y="450" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1w7imku_di" bpmnElement="Gateway_1w7imku" isMarkerVisible="true">
+        <dc:Bounds x="645" y="465" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="629" y="443" width="84" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1y1u5l5_di" bpmnElement="Event_1pmvnfp">
+        <dc:Bounds x="832" y="472" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="817" y="515" width="69" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1ikafse_di" bpmnElement="Event_1spj8vq">
+        <dc:Bounds x="1002" y="692" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="985" y="735" width="71" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_04s9t2p_di" bpmnElement="Flow_04s9t2p">
+        <di:waypoint x="695" y="490" />
+        <di:waypoint x="832" y="490" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="762" y="472" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1w4ez9z_di" bpmnElement="Flow_1w4ez9z">
+        <di:waypoint x="670" y="515" />
+        <di:waypoint x="670" y="710" />
+        <di:waypoint x="740" y="710" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="677" y="533" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1623nba_di" bpmnElement="Flow_1623nba">
+        <di:waypoint x="840" y="710" />
+        <di:waypoint x="895" y="710" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_18f8zlo_di" bpmnElement="Flow_18f8zlo">
+        <di:waypoint x="945" y="710" />
+        <di:waypoint x="1002" y="710" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="966" y="692" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1yrnmg8_di" bpmnElement="Flow_1yrnmg8">
+        <di:waypoint x="920" y="735" />
+        <di:waypoint x="920" y="860" />
+        <di:waypoint x="970" y="860" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="931" y="793" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1c5fbih_di" bpmnElement="Flow_1c5fbih">
+        <di:waypoint x="1070" y="860" />
+        <di:waypoint x="1100" y="860" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1177oey_di" bpmnElement="Flow_1177oey">
+        <di:waypoint x="1200" y="860" />
+        <di:waypoint x="1246" y="860" />
+        <di:waypoint x="1246" y="490" />
+        <di:waypoint x="1302" y="490" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1hh9h01_di" bpmnElement="Flow_1hh9h01">
+        <di:waypoint x="428" y="490" />
+        <di:waypoint x="480" y="490" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1fzhmyn_di" bpmnElement="Flow_1fzhmyn">
+        <di:waypoint x="580" y="490" />
+        <di:waypoint x="645" y="490" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Participant_0wdlnfu_di" bpmnElement="Participant_0wdlnfu" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="1220" height="250" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_166tfho_di" bpmnElement="Activity_166tfho">
+        <dc:Bounds x="230" y="160" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1x3r50j_di" bpmnElement="Event_1c4ezjg">
+        <dc:Bounds x="392" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="382" y="163" width="56" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_0a88qpu_di" bpmnElement="Flow_0a88qpu">
+        <di:waypoint x="330" y="200" />
+        <di:waypoint x="392" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0k1amd3_di" bpmnElement="Flow_0k1amd3">
+        <di:waypoint x="410" y="218" />
+        <di:waypoint x="410" y="472" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0tjyye0_di" bpmnElement="Flow_0tjyye0">
+        <di:waypoint x="1150" y="820" />
+        <di:waypoint x="1150" y="330" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1169" y="350" width="61" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
