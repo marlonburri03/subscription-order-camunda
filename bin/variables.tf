@@ -132,3 +132,9 @@ variable "dns_record_name" {
   description = "The DNS A record name for the container"
   default     = "app"
 }
+
+// static web app
+variable "web_app_name" {
+  description = "The name of the static web app."
+  type        = string
+}

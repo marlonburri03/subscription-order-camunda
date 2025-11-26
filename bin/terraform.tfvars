@@ -1,14 +1,14 @@
 // global vars
-tenant_id                   = "00000000-0000-0000-0000-000000000011"
-subscription_id             = "00000000-0000-0000-0000-000000000012"
+tenant_id       = "00000000-0000-0000-0000-000000000011"
+subscription_id = "00000000-0000-0000-0000-000000000012"
 //management_subscription_id  = "00000000-0000-0000-0000-000000000013"
-default_location            = "northeurope"
+default_location = "northeurope"
 tags = {
-  orgunit                   = "it"
-  responsible               = "marlob"
-  initial_costcenter        = "921282504"
-  category                  = "infrastructure"
-  environment               = "dev"
+  orgunit            = "it"
+  responsible        = "marlob"
+  initial_costcenter = "921282504"
+  category           = "infrastructure"
+  environment        = "dev"
 }
 
 // resource group
@@ -34,9 +34,12 @@ private_dns_zone_name = "camunda.internal"
 dns_record_name       = "app"
 
 // virtual network
-vnet_name                    = "vnet-camunda-dev-ne-01"
-vnet_address_space           = ["10.20.7.0/24"]
-aci_subnet_name              = "subnet-aci"
-aci_subnet_address_prefix    = ["10.20.7.0/26"]
-default_subnet_name          = "subnet-default"
+vnet_name                     = "vnet-camunda-dev-ne-01"
+vnet_address_space            = ["10.20.7.0/24"]
+aci_subnet_name               = "subnet-aci"
+aci_subnet_address_prefix     = ["10.20.7.0/26"]
+default_subnet_name           = "subnet-default"
 default_subnet_address_prefix = ["10.20.7.64/26"]
+
+// static web app
+web_app_name = "webapp-camunda-dev-01"

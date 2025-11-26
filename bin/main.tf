@@ -16,17 +16,17 @@ module "resource_group" {
 
 // create virtual network
 module "vnet" {
-  source                       = "./modules/vnet"
-  vnet_name                    = var.vnet_name
-  default_location             = var.default_location
-  resource_group_name          = var.camunda_resource_group_name
-  vnet_address_space           = var.vnet_address_space
-  aci_subnet_name              = var.aci_subnet_name
-  aci_subnet_address_prefix    = var.aci_subnet_address_prefix
-  default_subnet_name          = var.default_subnet_name
+  source                        = "./modules/vnet"
+  vnet_name                     = var.vnet_name
+  default_location              = var.default_location
+  resource_group_name           = var.camunda_resource_group_name
+  vnet_address_space            = var.vnet_address_space
+  aci_subnet_name               = var.aci_subnet_name
+  aci_subnet_address_prefix     = var.aci_subnet_address_prefix
+  default_subnet_name           = var.default_subnet_name
   default_subnet_address_prefix = var.default_subnet_address_prefix
-  tags                         = var.tags
-  
+  tags                          = var.tags
+
   depends_on = [module.resource_group]
 }
 
@@ -44,18 +44,18 @@ module "container" {
   container_port              = var.container_port
   container_image             = var.container_image
   // Pass user-assigned identity ID for ACI authentication
-  aci_identity_id             = azurerm_user_assigned_identity.aci.id
+  aci_identity_id = azurerm_user_assigned_identity.aci.id
   // Enable VNet integration for Private IP
-  subnet_ids                  = var.container_ip_address_type == "Private" ? [module.vnet.aci_subnet_id] : []
-  tags                        = var.tags
-  
+  subnet_ids = var.container_ip_address_type == "Private" ? [module.vnet.aci_subnet_id] : []
+  tags       = var.tags
+
   depends_on = [module.vnet]
 }
 
 // create private DNS zone and A record for container (only for Private IP)
 module "private_dns" {
   count = var.container_ip_address_type == "Private" ? 1 : 0
-  
+
   source                = "./modules/private_dns"
   private_dns_zone_name = var.private_dns_zone_name
   resource_group_name   = var.camunda_resource_group_name
@@ -64,7 +64,7 @@ module "private_dns" {
   dns_record_name       = var.dns_record_name
   container_ip_address  = module.container.container_ip_address
   tags                  = var.tags
-  
+
   depends_on = [module.container, module.vnet]
 }
 
@@ -77,4 +77,15 @@ module "role_assignment" {
   role_assignments             = var.role_assignments
   container_registry_id        = module.container.container_registry_id
   container_group_principal_id = azurerm_user_assigned_identity.aci.principal_id
+}
+
+//create static web app
+module "web_app" {
+  source              = "./modules/web_app"
+  web_app_name        = var.web_app_name
+  location            = "westeurope"
+  resource_group_name = var.camunda_resource_group_name
+  tags                = var.tags
+
+  depends_on = [module.resource_group]
 }

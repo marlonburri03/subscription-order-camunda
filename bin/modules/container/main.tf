@@ -17,10 +17,10 @@ resource "azurerm_container_group" "camunda" {
   ip_address_type     = var.container_ip_address_type
 
   // set DNS label only for public IPs
-  dns_name_label      = var.container_ip_address_type == "Public" ? var.dns_name_label : null
+  dns_name_label = var.container_ip_address_type == "Public" ? var.dns_name_label : null
 
   // assign subnet IDs only for private IPs
-  subnet_ids          = var.container_ip_address_type == "Private" ? var.subnet_ids : null
+  subnet_ids = var.container_ip_address_type == "Private" ? var.subnet_ids : null
 
   identity {
     type         = "UserAssigned"
@@ -35,7 +35,7 @@ resource "azurerm_container_group" "camunda" {
   }
 
   container {
-    name   = var.container_name
+    name = var.container_name
 
     // create full image path
     image  = "${azurerm_container_registry.camunda.login_server}/${var.container_image}"
