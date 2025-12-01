@@ -83,9 +83,22 @@ module "role_assignment" {
 module "web_app" {
   source              = "./modules/web_app"
   web_app_name        = var.web_app_name
-  location            = "westeurope"
+  location            = var.web_app_location
   resource_group_name = var.camunda_resource_group_name
   tags                = var.tags
+
+  depends_on = [module.resource_group]
+}
+
+// create service principal for Camunda
+module "service_principal" {
+  source                      = "./modules/service_principal"
+  service_principal_name      = var.service_principal_name
+  secret_expiration_date      = var.service_principal_secret_expiration
+  role_definition_name        = var.service_principal_role
+  resource_group_name         = var.camunda_resource_group_name
+  location                    = var.default_location
+  tfstate_storage_account_id  = var.tfstate_storage_account_id
 
   depends_on = [module.resource_group]
 }

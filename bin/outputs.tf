@@ -48,7 +48,7 @@ output "container_ip_type" {
   value       = var.container_ip_address_type
 }
 
-// Private DNS Outputs (only when Private IP is used)
+// private dns outputs
 output "private_dns_zone_name" {
   description = "Der Name der Private DNS Zone"
   value       = var.container_ip_address_type == "Private" ? module.private_dns[0].private_dns_zone_name : null
@@ -62,4 +62,26 @@ output "container_fqdn_internal" {
 output "container_ip_address" {
   description = "Die IP-Adresse der Container Instance"
   value       = module.container.container_ip_address
+}
+
+// service principal outputs
+output "service_principal_client_id" {
+  description = "Die Client ID (Application ID) des Service Principals"
+  value       = module.service_principal.client_id
+}
+
+output "service_principal_client_secret" {
+  description = "Das Client Secret des Service Principals (sensibel!)"
+  value       = module.service_principal.client_secret
+  sensitive   = true
+}
+
+output "service_principal_tenant_id" {
+  description = "Die Tenant ID für den Service Principal"
+  value       = module.service_principal.tenant_id
+}
+
+output "service_principal_object_id" {
+  description = "Die Object ID des Service Principals"
+  value       = module.service_principal.object_id
 }

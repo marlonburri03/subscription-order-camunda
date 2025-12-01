@@ -138,3 +138,32 @@ variable "web_app_name" {
   description = "The name of the static web app."
   type        = string
 }
+
+variable "web_app_location" {
+  description = "The location of the static web app."
+  type        = string
+}
+
+// service principal
+variable "service_principal_name" {
+  type        = string
+  description = "The name of the Service Principal"
+  default     = "camunda-subscription-creator"
+}
+
+variable "service_principal_secret_expiration" {
+  type        = string
+  description = "Expiration date for the Service Principal client secret (RFC3339 format)"
+  default     = "2026-12-31T23:59:59Z"
+}
+
+variable "service_principal_role" {
+  type        = string
+  description = "Azure role to assign to the Service Principal"
+  default     = "Contributor"
+}
+
+variable "tfstate_storage_account_id" {
+  type        = string
+  description = "Resource ID of the Storage Account containing Terraform state files (optional)"
+}
