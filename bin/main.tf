@@ -30,6 +30,19 @@ module "vnet" {
   depends_on = [module.resource_group]
 }
 
+// create PostgreSQL database for Camunda
+module "postgres" {
+  source                  = "./modules/postgres"
+  postgres_server_name    = var.postgres_server_name
+  resource_group_name     = module.resource_group.resource_group_name
+  location                = var.default_location
+  postgres_admin_username = var.postgres_admin_username
+  postgres_admin_password = var.postgres_admin_password
+  tags                    = var.tags
+
+  depends_on = [module.vnet]
+}
+
 // create container registry
 module "container" {
   source                      = "./modules/container"
@@ -47,9 +60,13 @@ module "container" {
   aci_identity_id = azurerm_user_assigned_identity.aci.id
   // Enable VNet integration for Private IP
   subnet_ids = var.container_ip_address_type == "Private" ? [module.vnet.aci_subnet_id] : []
-  tags       = var.tags
+  // PostgreSQL connection details
+  db_url      = "jdbc:postgresql://${module.postgres.postgres_fqdn}:5432/${module.postgres.postgres_database_name}?sslmode=require"
+  db_username = var.postgres_admin_username
+  db_password = var.postgres_admin_password
+  tags        = var.tags
 
-  depends_on = [module.vnet]
+  depends_on = [module.vnet, module.postgres]
 }
 
 // create private DNS zone and A record for container (only for Private IP)
@@ -88,6 +105,26 @@ module "web_app" {
   tags                = var.tags
 
   depends_on = [module.resource_group]
+}
+
+// create function app for camunda integration
+module "function_app" {
+  source                 = "./modules/function_app"
+  function_app_name      = var.function_app_name
+  resource_group_name    = module.resource_group.resource_group_name
+  location               = var.default_location
+  service_plan_name      = var.service_plan_name
+  storage_account_name   = var.storage_account_name
+  app_insights_name      = var.app_insights_name
+  log_analytics_name     = var.log_analytics_name
+  app_settings = {
+    "CAMUNDA_URL"      = var.container_ip_address_type == "Private" ? "http://${var.dns_record_name}.${var.private_dns_zone_name}:8080/engine-rest" : "http://${module.container.container_ip_address}:8080/engine-rest"
+    "CAMUNDA_USERNAME" = var.camunda_username
+    "CAMUNDA_PASSWORD" = var.camunda_password
+  }
+  tags = var.tags
+
+  depends_on = [module.container]
 }
 
 // create service principal for Camunda

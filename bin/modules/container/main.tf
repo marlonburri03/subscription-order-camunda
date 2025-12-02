@@ -16,10 +16,10 @@ resource "azurerm_container_group" "camunda" {
   os_type             = var.container_os_type
   ip_address_type     = var.container_ip_address_type
 
-  // set DNS label only for public IPs
+  // set dns label only for public IPs
   dns_name_label = var.container_ip_address_type == "Public" ? var.dns_name_label : null
 
-  // assign subnet IDs only for private IPs
+  // assign subnet ids only for private IPs
   subnet_ids = var.container_ip_address_type == "Private" ? var.subnet_ids : null
 
   identity {
@@ -45,6 +45,39 @@ resource "azurerm_container_group" "camunda" {
     ports {
       port     = var.container_port
       protocol = "TCP"
+    }
+
+    // postgreSQL environment variables for Camunda
+    dynamic "environment_variables" {
+      for_each = var.db_url != "" ? [1] : []
+      content {
+        name  = "DB_DRIVER"
+        value = "org.postgresql.Driver"
+      }
+    }
+
+    dynamic "environment_variables" {
+      for_each = var.db_url != "" ? [1] : []
+      content {
+        name  = "DB_URL"
+        value = var.db_url
+      }
+    }
+
+    dynamic "environment_variables" {
+      for_each = var.db_username != "" ? [1] : []
+      content {
+        name  = "DB_USERNAME"
+        value = var.db_username
+      }
+    }
+
+    dynamic "secure_environment_variables" {
+      for_each = var.db_password != "" ? [1] : []
+      content {
+        name  = "DB_PASSWORD"
+        value = var.db_password
+      }
     }
   }
 

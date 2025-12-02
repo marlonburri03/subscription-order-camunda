@@ -167,3 +167,58 @@ variable "tfstate_storage_account_id" {
   type        = string
   description = "Resource ID of the Storage Account containing Terraform state files (optional)"
 }
+
+// postgreSQL database
+variable "postgres_server_name" {
+  type        = string
+  description = "The name of the PostgreSQL Flexible Server"
+}
+
+variable "postgres_admin_username" {
+  type        = string
+  description = "Administrator username for PostgreSQL"
+}
+
+variable "postgres_admin_password" {
+  type        = string
+  description = "Administrator password for PostgreSQL"
+  sensitive   = true
+}
+
+// function app
+variable "function_app_name" {
+  type        = string
+  description = "The name of the Function App"
+}
+
+variable "service_plan_name" {
+  type        = string
+  description = "The name of the App Service Plan"
+}
+
+variable "storage_account_name" {
+  type        = string
+  description = "The name of the Storage Account for Function App"
+}
+
+variable "app_insights_name" {
+  type        = string
+  description = "The name of Application Insights"
+}
+
+variable "log_analytics_name" {
+  type        = string
+  description = "The name of Log Analytics Workspace"
+}
+
+// camunda credentials
+variable "camunda_username" {
+  type        = string
+  description = "Camunda admin username"
+}
+
+variable "camunda_password" {
+  type        = string
+  description = "Camunda admin password"
+  sensitive   = true
+}

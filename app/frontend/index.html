@@ -1,18 +1,75 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Azure Subscription Order</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 50px auto;
+      padding: 20px;
+    }
+    input, button {
+      padding: 10px;
+      margin: 5px 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    button {
+      background-color: #0078d4;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #005a9e;
+    }
+    .section {
+      margin: 30px 0;
+      padding: 20px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+    }
+    .task {
+      padding: 10px;
+      margin: 10px 0;
+      background: #f5f5f5;
+      border-radius: 3px;
+    }
+    .task button {
+      width: auto;
+      margin: 5px;
+      padding: 8px 16px;
+    }
+    .approve {
+      background-color: #28a745;
+    }
+    .reject {
+      background-color: #dc3545;
+    }
+  </style>
 </head>
 <body>
   <h1>Azure Subscription Order</h1>
 
-  <form id="orderForm">
-    <input placeholder="Owner Shortname" id="ownerShortname"><br>
-    <input placeholder="Institute" id="institute"><br>
-    <input placeholder="Purpose" id="purpose"><br>
-    <input placeholder="Cost Center" id="costCenter"><br>
-    <button type="submit">Submit</button>
-  </form>
+  <div class="section">
+    <h2>Create New Subscription Order</h2>
+    <form id="orderForm">
+      <input type="text" placeholder="Owner Shortname" id="ownerShortname" required>
+      <input type="text" placeholder="Institute" id="institute" required>
+      <input type="text" placeholder="Purpose" id="purpose" required>
+      <input type="text" placeholder="Cost Center" id="costCenter" required>
+      <button type="submit">Submit Order</button>
+    </form>
+  </div>
+
+  <div class="section">
+    <h2>Pending Approvals</h2>
+    <button onclick="loadApprovals()">Refresh Approvals</button>
+    <div id="approvalsList"></div>
+  </div>
 
   <script src="app.js"></script>
 </body>

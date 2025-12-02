@@ -85,3 +85,42 @@ output "service_principal_object_id" {
   description = "Die Object ID des Service Principals"
   value       = module.service_principal.object_id
 }
+
+// postgreSQL outputs
+output "postgres_fqdn" {
+  description = "The FQDN of the PostgreSQL server"
+  value       = module.postgres.postgres_fqdn
+}
+
+output "postgres_database_name" {
+  description = "The name of the PostgreSQL database"
+  value       = module.postgres.postgres_database_name
+}
+
+output "postgres_connection_string" {
+  description = "PostgreSQL connection string"
+  value       = module.postgres.connection_string
+  sensitive   = true
+}
+
+// function app outputs
+output "function_app_name" {
+  description = "The name of the Function App"
+  value       = module.function_app.function_app_name
+}
+
+output "function_app_default_hostname" {
+  description = "The default hostname of the Function App"
+  value       = module.function_app.function_app_default_hostname
+}
+
+output "function_app_identity_principal_id" {
+  description = "The Principal ID of the Function App Managed Identity"
+  value       = module.function_app.function_app_identity_principal_id
+}
+
+// static web app outputs
+output "web_app_default_hostname" {
+  description = "The default hostname of the Static Web App"
+  value       = module.web_app.default_hostname
+}
