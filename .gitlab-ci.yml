@@ -29,7 +29,8 @@ validate:
   script:
     - tofu fmt -recursive
     - tofu init
-    - tofu state list | grep -q "module.service_principal.azurerm_role_assignment.storage_blob_contributor" && tofu state rm module.service_principal.azurerm_role_assignment.storage_blob_contributor || echo "Role assignment not in state"
+    - tofu state list | grep -q "module.service_principal.azurerm_role_assignment.storage_blob_contributor" && tofu state rm module.service_principal.azurerm_role_assignment.storage_blob_contributor || echo "Storage role assignment not in state"
+    - tofu state list | grep -q "module.service_principal.azurerm_role_assignment.camunda_contributor" && tofu state rm module.service_principal.azurerm_role_assignment.camunda_contributor || echo "Contributor role assignment not in state"
     - tofu validate
   artifacts:
     name: "terraform-init-${CI_COMMIT_REF_SLUG}"

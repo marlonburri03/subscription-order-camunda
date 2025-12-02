@@ -1,0 +1,13 @@
+.git
+.gitignore
+.vscode
+.venv
+__pycache__
+*.pyc
+.python_packages
+.funcignore
+bin/
+data/
+img/
+lib/
+README.md
