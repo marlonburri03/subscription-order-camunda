@@ -8,12 +8,20 @@ data "azuread_client_config" "current" {}
 resource "azuread_application" "camunda_sp" {
   display_name = var.service_principal_name
   owners       = [data.azuread_client_config.current.object_id]
+
+  lifecycle {
+    ignore_changes = [owners]
+  }
 }
 
  // create service principal
 resource "azuread_service_principal" "camunda_sp" {
   client_id = azuread_application.camunda_sp.client_id
   owners    = [data.azuread_client_config.current.object_id]
+
+  lifecycle {
+    ignore_changes = [owners]
+  }
 }
 
  // create client secret
