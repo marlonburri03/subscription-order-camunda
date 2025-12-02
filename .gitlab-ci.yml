@@ -1,6 +1,7 @@
 stages:
   - format
   - init
+  - unlock
   - fix_state
   - validate
   - plan
@@ -64,6 +65,24 @@ init:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
   needs:
     - format
+
+# Force unlock state (manual job for when state is locked)
+force_unlock:
+  stage: unlock
+  before_script:
+    - apt-get update && apt-get install -y curl ca-certificates
+    - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
+  script:
+    - cd ${TF_ROOT}
+    - az login --service-principal -u ${ARM_CLIENT_ID} -p ${ARM_CLIENT_SECRET} --tenant ${ARM_TENANT_ID}
+    - az storage blob lease break --account-name sttfstatene01 --container-name cnt-camunda-dev-ne-01 --blob-name camunda-marlob.tfstate --auth-mode login || echo "No lease to break"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: manual
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+  needs: []
+  allow_failure: true
 
 # Fix State (remove problematic role assignment if it exists)
 fix_state:
