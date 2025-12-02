@@ -10,13 +10,17 @@ variables:
   TF_STATE_NAME: default
   TF_CACHE_KEY: ${TF_ROOT}
 
+# Use Ubuntu-based image for OpenTofu installation
+image: ubuntu:22.04
+
 # Install OpenTofu
 default:
   before_script:
+    - apt-get update && apt-get install -y curl gnupg software-properties-common
     - cd ${TF_ROOT}
     - curl --proto '=https' --tlsv1.2 -fsSL https://get.opentofu.org/install-opentofu.sh -o install-opentofu.sh
     - chmod +x install-opentofu.sh
-    - ./install-opentofu.sh --install-method rpm
+    - ./install-opentofu.sh --install-method deb
     - tofu --version
 
 # Cache plugins between jobs

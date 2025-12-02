@@ -10,6 +10,7 @@
 *.tfstate
 *.tfstate.*
 crash.log
+errored.tfstate
 
 # local Terraform tfvars files
 *.tfvars_backup
@@ -32,6 +33,71 @@ override.tf.json
 .vscode/
 .idea/
 *.swp
+*.swo
+*~
 
 # Backup files
 *.bkp
+*.backup
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+.venv/
+venv/
+ENV/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+
+# Azure Functions
+local.settings.json
+.python_packages/
+bin/
+obj/
+
+# Environment variables (SENSITIVE!)
+.env
+*.env
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# GitLab CI artifacts
+*.zip
+*.tar.gz
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Documentation build artifacts
+site/
+docs/_build/
