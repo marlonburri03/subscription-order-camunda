@@ -1,0 +1,67 @@
+// storage account for function app
+resource "azurerm_storage_account" "functions" {
+  name                     = var.storage_account_name
+  resource_group_name      = var.resource_group_name
+  location                 = var.location
+  account_tier             = "Standard"
+  account_replication_type = "LRS"
+  tags                     = var.tags
+}
+
+// log analytics workspace
+resource "azurerm_log_analytics_workspace" "main" {
+  name                = var.log_analytics_name
+  resource_group_name = var.resource_group_name
+  location            = var.location
+  sku                 = "PerGB2018"
+  retention_in_days   = 30
+  tags                = var.tags
+}
+
+// application insights
+resource "azurerm_application_insights" "main" {
+  name                = var.app_insights_name
+  resource_group_name = var.resource_group_name
+  location            = var.location
+  application_type    = "web"
+  workspace_id        = azurerm_log_analytics_workspace.main.id
+  tags                = var.tags
+}
+
+// app service plan
+resource "azurerm_service_plan" "functions" {
+  name                = var.service_plan_name
+  resource_group_name = var.resource_group_name
+  location            = var.location
+  os_type             = "Linux"
+  sku_name            = "Y1"
+  tags                = var.tags
+}
+
+// function app
+resource "azurerm_linux_function_app" "main" {
+  name                       = var.function_app_name
+  resource_group_name        = var.resource_group_name
+  location                   = var.location
+  service_plan_id            = azurerm_service_plan.functions.id
+  storage_account_name       = azurerm_storage_account.functions.name
+  storage_account_access_key = azurerm_storage_account.functions.primary_access_key
+
+  site_config {
+    application_stack {
+      python_version = "3.11"
+    }
+    application_insights_connection_string = azurerm_application_insights.main.connection_string
+  }
+
+  identity {
+    type = "SystemAssigned"
+  }
+
+  app_settings = merge(var.app_settings, {
+    "FUNCTIONS_WORKER_RUNTIME"              = "python"
+    "APPLICATIONINSIGHTS_CONNECTION_STRING" = azurerm_application_insights.main.connection_string
+  })
+
+  tags = var.tags
+}
