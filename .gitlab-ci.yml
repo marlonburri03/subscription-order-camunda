@@ -1,6 +1,7 @@
 stages:
   - format
   - init
+  - fix_state
   - validate
   - plan
   - apply
@@ -64,6 +65,18 @@ init:
   needs:
     - format
 
+# Fix State (remove problematic role assignment if it exists)
+fix_state:
+  stage: fix_state
+  script:
+    - tofu state list | grep -q "module.service_principal.azurerm_role_assignment.storage_blob_contributor" && tofu state rm module.service_principal.azurerm_role_assignment.storage_blob_contributor || echo "Role assignment not in state"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  needs:
+    - init
+  allow_failure: true
+
 # Validate
 validate:
   stage: validate
@@ -73,7 +86,7 @@ validate:
     - if: '$CI_PIPELINE_SOURCE == "push"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
   needs:
-    - init
+    - fix_state
 
 # Plan
 plan:
