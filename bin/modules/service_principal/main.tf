@@ -25,14 +25,16 @@ resource "azuread_application_password" "camunda_sp_secret" {
 
  // assign contributor to the Service Principal
 resource "azurerm_role_assignment" "camunda_contributor" {
-  scope                = data.azurerm_subscription.current.id
-  role_definition_name = var.role_definition_name
-  principal_id         = azuread_service_principal.camunda_sp.object_id
+  scope                            = data.azurerm_subscription.current.id
+  role_definition_name             = var.role_definition_name
+  principal_id                     = azuread_service_principal.camunda_sp.object_id
+  skip_service_principal_aad_check = true
 }
 
 // assign storage contributor for tofu state access
 resource "azurerm_role_assignment" "storage_blob_contributor" {
-  scope                = var.tfstate_storage_account_id
-  role_definition_name = "Storage Blob Data Contributor"
-  principal_id         = azuread_service_principal.camunda_sp.object_id
+  scope                            = var.tfstate_storage_account_id
+  role_definition_name             = "Storage Blob Data Contributor"
+  principal_id                     = azuread_service_principal.camunda_sp.object_id
+  skip_service_principal_aad_check = true
 }
