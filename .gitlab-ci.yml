@@ -94,6 +94,8 @@ fix_state:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
   needs:
     - init
+  dependencies:
+    - init
   allow_failure: true
 
 # Validate
@@ -105,7 +107,10 @@ validate:
     - if: '$CI_PIPELINE_SOURCE == "push"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
   needs:
+    - init
     - fix_state
+  dependencies:
+    - init
 
 # Plan
 plan:
@@ -125,6 +130,9 @@ plan:
     - if: '$CI_PIPELINE_SOURCE == "push"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
   needs:
+    - init
+    - fix_state
+  dependencies:
     - init
 
 # Apply (Manual Approval Required)
