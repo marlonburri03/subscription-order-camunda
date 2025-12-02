@@ -158,8 +158,10 @@ apply:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       when: manual
   needs:
+    - init
     - plan
   dependencies:
+    - init
     - plan
   environment:
     name: production
@@ -174,6 +176,8 @@ destroy:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       when: manual
   needs:
+    - init
+  dependencies:
     - init
   environment:
     name: production
