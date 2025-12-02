@@ -1,8 +1,4 @@
 stages:
-  - format
-  - init
-  - unlock
-  - fix_state
   - validate
   - plan
   - apply
@@ -31,10 +27,11 @@ cache:
   paths:
     - ${TF_ROOT}/.terraform
 
-# Format code
-format:
-  stage: format
+# Combined: Format, Init, Fix State, and Validate
+validate:
+  stage: validate
   script:
+    # Format check
     - tofu fmt -recursive
     - |
       if [ -n "$(git status --porcelain)" ]; then
@@ -44,16 +41,12 @@ format:
       else
         echo "✓ Code is properly formatted"
       fi
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "push"'
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-  allow_failure: false
-
-# Initialize Terraform
-init:
-  stage: init
-  script:
+    # Initialize
     - tofu init
+    # Fix state (remove problematic role assignment if exists)
+    - tofu state list | grep -q "module.service_principal.azurerm_role_assignment.storage_blob_contributor" && tofu state rm module.service_principal.azurerm_role_assignment.storage_blob_contributor || echo "Role assignment not in state"
+    # Validate
+    - tofu validate
   artifacts:
     name: "terraform-init-${CI_COMMIT_REF_SLUG}"
     paths:
@@ -63,12 +56,11 @@ init:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-  needs:
-    - format
+  allow_failure: false
 
-# Force unlock state (manual job for when state is locked)
+# Force unlock state (manual job for emergencies)
 force_unlock:
-  stage: unlock
+  stage: validate
   before_script:
     - apt-get update && apt-get install -y curl ca-certificates
     - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
@@ -83,34 +75,6 @@ force_unlock:
       when: manual
   needs: []
   allow_failure: true
-
-# Fix State (remove problematic role assignment if it exists)
-fix_state:
-  stage: fix_state
-  script:
-    - tofu state list | grep -q "module.service_principal.azurerm_role_assignment.storage_blob_contributor" && tofu state rm module.service_principal.azurerm_role_assignment.storage_blob_contributor || echo "Role assignment not in state"
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "push"'
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-  needs:
-    - init
-  dependencies:
-    - init
-  allow_failure: true
-
-# Validate
-validate:
-  stage: validate
-  script:
-    - tofu validate
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "push"'
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-  needs:
-    - init
-    - fix_state
-  dependencies:
-    - init
 
 # Plan
 plan:
@@ -130,10 +94,9 @@ plan:
     - if: '$CI_PIPELINE_SOURCE == "push"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
   needs:
-    - init
-    - fix_state
+    - validate
   dependencies:
-    - init
+    - validate
 
 # Apply (Manual Approval Required)
 apply:
@@ -158,10 +121,10 @@ apply:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       when: manual
   needs:
-    - init
+    - validate
     - plan
   dependencies:
-    - init
+    - validate
     - plan
   environment:
     name: production
@@ -176,9 +139,9 @@ destroy:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       when: manual
   needs:
-    - init
+    - validate
   dependencies:
-    - init
+    - validate
   environment:
     name: production
     action: stop
