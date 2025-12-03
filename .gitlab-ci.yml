@@ -1,20 +1,19 @@
 stages:
-  - validate
-  - plan
-  - apply
-  - build
-  - deploy-swa
+- validate
+- plan
+- apply
+- build
+- deploy-swa
 
-# Pipeline nur bei manuellem Trigger ausführen
 workflow:
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
-      when: always
-    - if: '$CI_PIPELINE_SOURCE == "web"'
-      when: always
-    - if: '$CI_PIPELINE_SOURCE == "api"'
-      when: always
-    - when: never
+  - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
+    when: always
+  - if: '$CI_PIPELINE_SOURCE == "web"'
+    when: always
+  - if: '$CI_PIPELINE_SOURCE == "api"'
+    when: always
+  - when: never
 
 variables:
   TF_ROOT: ${CI_PROJECT_DIR}/bin
@@ -30,95 +29,106 @@ image: ubuntu:22.04
 
 default:
   before_script:
-    - apt-get update && apt-get install -y curl gnupg software-properties-common apt-transport-https lsb-release ca-certificates
-    - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
-    - cd ${TF_ROOT}
-    - curl --proto '=https' --tlsv1.2 -fsSL https://get.opentofu.org/install-opentofu.sh -o install-opentofu.sh
-    - chmod +x install-opentofu.sh
-    - ./install-opentofu.sh --install-method deb
-    - tofu --version
-    - echo "Logging in to Azure CLI with Service Principal..."
-    - az login --service-principal -u "${AZURE_CLIENT_ID}" -p "${AZURE_CLIENT_SECRET}" --tenant "${AZURE_TENANT_ID}"
-    - az account set --subscription "${AZURE_SUBSCRIPTION_ID}"
+  - apt-get update && apt-get install -y curl gnupg software-properties-common apt-transport-https lsb-release ca-certificates
+  - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
+  - cd ${TF_ROOT}
+  - curl --proto '=https' --tlsv1.2 -fsSL https://get.opentofu.org/install-opentofu.sh -o install-opentofu.sh
+  - chmod +x install-opentofu.sh
+  - ./install-opentofu.sh --install-method deb
+  - tofu --version
+  # NOTE: Do NOT run `az login` here. OpenTofu auth must use ARM_* env vars.
+  # `az login` is executed only in deploy job where Azure CLI operations are needed.
 
 cache:
   key: "${TF_CACHE_KEY}"
   paths:
-    - ${TF_ROOT}/.terraform
+  - ${TF_ROOT}/.terraform
 
 validate:
   stage: validate
+  before_script:
+  - export ARM_CLIENT_ID="${AZURE_CLIENT_ID}"
+  - export ARM_CLIENT_SECRET="${AZURE_CLIENT_SECRET}"
+  - export ARM_TENANT_ID="${AZURE_TENANT_ID}"
+  - export ARM_SUBSCRIPTION_ID="${AZURE_SUBSCRIPTION_ID}"
   script:
-    - tofu fmt -recursive
-    - tofu init
-    - tofu validate
+  - tofu fmt -recursive
+  - tofu init
+  - tofu validate
   artifacts:
     name: "terraform-init-${CI_COMMIT_REF_SLUG}"
     paths:
-      - ${TF_ROOT}/.terraform
-      - ${TF_ROOT}/.terraform.lock.hcl
+    - ${TF_ROOT}/.terraform
+    - ${TF_ROOT}/.terraform.lock.hcl
     expire_in: 1 hour
   allow_failure: false
 
 plan:
   stage: plan
+  before_script:
+  - export ARM_CLIENT_ID="${AZURE_CLIENT_ID}"
+  - export ARM_CLIENT_SECRET="${AZURE_CLIENT_SECRET}"
+  - export ARM_TENANT_ID="${AZURE_TENANT_ID}"
+  - export ARM_SUBSCRIPTION_ID="${AZURE_SUBSCRIPTION_ID}"
   script:
-    - tofu plan -out=tfplan
-    - tofu show -no-color tfplan > plan.txt
+  - tofu plan -out=tfplan
+  - tofu show -no-color tfplan > plan.txt
   artifacts:
     name: "terraform-plan-${CI_COMMIT_REF_SLUG}"
     paths:
-      - ${TF_ROOT}/tfplan
-      - ${TF_ROOT}/plan.txt
+    - ${TF_ROOT}/tfplan
+    - ${TF_ROOT}/plan.txt
     expire_in: 1 week
   needs:
-    - validate
+  - validate
   dependencies:
-    - validate
+  - validate
 
 apply:
   stage: apply
   before_script:
-    - apt-get update && apt-get install -y curl gnupg ca-certificates lsb-release apt-transport-https
-    - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
-    - cd ${TF_ROOT}
-    - curl --proto '=https' --tlsv1.2 -fsSL https://get.opentofu.org/install-opentofu.sh -o install-opentofu.sh
-    - chmod +x install-opentofu.sh
-    - ./install-opentofu.sh --install-method deb
-    - tofu --version
+  - export ARM_CLIENT_ID="${AZURE_CLIENT_ID}"
+  - export ARM_CLIENT_SECRET="${AZURE_CLIENT_SECRET}"
+  - export ARM_TENANT_ID="${AZURE_TENANT_ID}"
+  - export ARM_SUBSCRIPTION_ID="${AZURE_SUBSCRIPTION_ID}"
   script:
-    - tofu apply -auto-approve tfplan
-    - |
-      cat > ${CI_PROJECT_DIR}/app/.env << EOF
-      AZURE_TENANT_ID=$(tofu output -raw service_principal_tenant_id)
-      AZURE_CLIENT_ID=$(tofu output -raw service_principal_client_id)
-      AZURE_CLIENT_SECRET=$(tofu output -raw service_principal_client_secret)
-      EOF
+  - tofu apply -auto-approve tfplan
+  - |
+    cat > ${CI_PROJECT_DIR}/app/.env << EOF
+    AZURE_TENANT_ID=$(tofu output -raw service_principal_tenant_id 2>/dev/null || echo "")
+    AZURE_CLIENT_ID=$(tofu output -raw service_principal_client_id 2>/dev/null || echo "")
+    AZURE_CLIENT_SECRET=$(tofu output -raw service_principal_client_secret 2>/dev/null || echo "")
+    EOF
   artifacts:
     name: "terraform-apply-${CI_COMMIT_REF_SLUG}"
     paths:
-      - ${CI_PROJECT_DIR}/app/.env
+    - ${CI_PROJECT_DIR}/app/.env
     expire_in: 1 day
   when: on_success
   needs:
-    - validate
-    - plan
+  - validate
+  - plan
   dependencies:
-    - validate
-    - plan
+  - validate
+  - plan
   environment:
     name: production
     action: prepare
 
 destroy:
   stage: apply
+  before_script:
+  - export ARM_CLIENT_ID="${AZURE_CLIENT_ID}"
+  - export ARM_CLIENT_SECRET="${AZURE_CLIENT_SECRET}"
+  - export ARM_TENANT_ID="${AZURE_TENANT_ID}"
+  - export ARM_SUBSCRIPTION_ID="${AZURE_SUBSCRIPTION_ID}"
   script:
-    - tofu destroy -auto-approve
+  - tofu destroy -auto-approve
   when: manual
   needs:
-    - validate
+  - validate
   dependencies:
-    - validate
+  - validate
   environment:
     name: production
     action: stop
@@ -127,47 +137,44 @@ build-static-web-app:
   stage: build
   image: ubuntu:22.04
   before_script:
-    - echo "Building Static Web App artifacts..."
+  - echo "Building Static Web App artifacts..."
   script:
-    - echo "Preparing Static Web App files..."
-    - mkdir -p ${BUILD_OUTPUT_PATH}
-    - cp -r ${APP_SOURCE_PATH}/* ${BUILD_OUTPUT_PATH}/
-    - echo "Build completed. Files:"
-    - ls -la ${BUILD_OUTPUT_PATH}
+  - echo "Preparing Static Web App files..."
+  - mkdir -p ${BUILD_OUTPUT_PATH}
+  - cp -r ${APP_SOURCE_PATH}/* ${BUILD_OUTPUT_PATH}/
+  - echo "Build completed. Files:"
+  - ls -la ${BUILD_OUTPUT_PATH}
   artifacts:
     name: "static-web-app-build-${CI_COMMIT_REF_SLUG}"
     paths:
-      - ${BUILD_OUTPUT_PATH}
+    - ${BUILD_OUTPUT_PATH}
     expire_in: 1 day
   allow_failure: false
   needs:
-    - apply
+  - apply
   when: on_success
 
 deploy-static-web-app:
   stage: deploy-swa
   image: ubuntu:22.04
   before_script:
-    - apt-get update && apt-get install -y curl jq
-    - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
+  - apt-get update && apt-get install -y curl jq
+  - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
   script:
     - echo "Deploying Static Web App to Azure..."
-    - cd ${TF_ROOT}
-    - export AZURE_CLIENT_ID="${AZURE_CLIENT_ID}"
-    - export AZURE_CLIENT_SECRET="${AZURE_CLIENT_SECRET}"
-    - export AZURE_TENANT_ID="${AZURE_TENANT_ID}"
-    - az login --service-principal -u ${AZURE_CLIENT_ID} -p ${AZURE_CLIENT_SECRET} --tenant ${AZURE_TENANT_ID}
-    - az account set --subscription ${AZURE_SUBSCRIPTION_ID}
+    - cd ${CI_PROJECT_DIR}
+    - az login --service-principal -u "${AZURE_CLIENT_ID}" -p "${AZURE_CLIENT_SECRET}" --tenant "${AZURE_TENANT_ID}"
+    - az account set --subscription "${AZURE_SUBSCRIPTION_ID}"
     - echo "Fetching Static Web App details..."
-    - az staticwebapp show --name ${AZURE_STATIC_WEB_APP_NAME} --resource-group ${AZURE_RESOURCE_GROUP} --query '{id:id, defaultHostname:defaultHostname}' -o json
+    - az staticwebapp show --name "${AZURE_STATIC_WEB_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --query '{id:id, defaultHostname:defaultHostname}' -o json
     - echo "Uploading files to Static Web App..."
-    - az staticwebapp upload-files --name ${AZURE_STATIC_WEB_APP_NAME} --source ${BUILD_OUTPUT_PATH} --resource-group ${AZURE_RESOURCE_GROUP}
+    - az staticwebapp upload-files --name "${AZURE_STATIC_WEB_APP_NAME}" --source "${BUILD_OUTPUT_PATH}" --resource-group "${AZURE_RESOURCE_GROUP}"
     - echo "Static Web App deployed successfully!"
-    - echo "Access your app at https://${AZURE_STATIC_WEB_APP_NAME}.azurestaticapps.net"
+    - echo "Access your app at:https://${AZURE_STATIC_WEB_APP_NAME}.azurestaticapps.net"
   needs:
-    - build-static-web-app
+  - build-static-web-app
   dependencies:
-    - build-static-web-app
+  - build-static-web-app
   when: on_success
   environment:
     name: static-web-app
