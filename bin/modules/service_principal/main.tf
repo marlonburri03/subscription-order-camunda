@@ -14,7 +14,7 @@ resource "azuread_application" "camunda_sp" {
   }
 }
 
- // create service principal
+// create service principal
 resource "azuread_service_principal" "camunda_sp" {
   client_id = azuread_application.camunda_sp.client_id
   owners    = [data.azuread_client_config.current.object_id]
@@ -24,14 +24,14 @@ resource "azuread_service_principal" "camunda_sp" {
   }
 }
 
- // create client secret
+// create client secret
 resource "azuread_application_password" "camunda_sp_secret" {
   application_id = azuread_application.camunda_sp.id
   display_name   = "Camunda Subscription Creator Secret"
   end_date       = var.secret_expiration_date
 }
 
- // assign contributor to the Service Principal
+// assign contributor to the Service Principal
 resource "azurerm_role_assignment" "camunda_contributor" {
   scope                            = data.azurerm_subscription.current.id
   role_definition_name             = var.role_definition_name

@@ -47,38 +47,16 @@ resource "azurerm_container_group" "camunda" {
       protocol = "TCP"
     }
 
-    // postgreSQL environment variables for Camunda
-    dynamic "environment_variables" {
-      for_each = var.db_url != "" ? [1] : []
-      content {
-        name  = "DB_DRIVER"
-        value = "org.postgresql.Driver"
-      }
-    }
+    // PostgreSQL environment variables for Camunda
+    environment_variables = var.db_url != "" ? {
+      DB_DRIVER   = "org.postgresql.Driver"
+      DB_URL      = var.db_url
+      DB_USERNAME = var.db_username
+    } : {}
 
-    dynamic "environment_variables" {
-      for_each = var.db_url != "" ? [1] : []
-      content {
-        name  = "DB_URL"
-        value = var.db_url
-      }
-    }
-
-    dynamic "environment_variables" {
-      for_each = var.db_username != "" ? [1] : []
-      content {
-        name  = "DB_USERNAME"
-        value = var.db_username
-      }
-    }
-
-    dynamic "secure_environment_variables" {
-      for_each = var.db_password != "" ? [1] : []
-      content {
-        name  = "DB_PASSWORD"
-        value = var.db_password
-      }
-    }
+    secure_environment_variables = var.db_password != "" ? {
+      DB_PASSWORD = var.db_password
+    } : {}
   }
 
   exposed_port {

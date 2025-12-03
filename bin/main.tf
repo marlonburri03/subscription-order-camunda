@@ -109,14 +109,14 @@ module "web_app" {
 
 // create function app for camunda integration
 module "function_app" {
-  source                 = "./modules/function_app"
-  function_app_name      = var.function_app_name
-  resource_group_name    = module.resource_group.resource_group_name
-  location               = var.default_location
-  service_plan_name      = var.service_plan_name
-  storage_account_name   = var.storage_account_name
-  app_insights_name      = var.app_insights_name
-  log_analytics_name     = var.log_analytics_name
+  source               = "./modules/function_app"
+  function_app_name    = var.function_app_name
+  resource_group_name  = module.resource_group.resource_group_name
+  location             = var.default_location
+  service_plan_name    = var.service_plan_name
+  storage_account_name = var.storage_account_name
+  app_insights_name    = var.app_insights_name
+  log_analytics_name   = var.log_analytics_name
   app_settings = {
     "CAMUNDA_URL"      = var.container_ip_address_type == "Private" ? "http://${var.dns_record_name}.${var.private_dns_zone_name}:8080/engine-rest" : "http://${module.container.container_ip_address}:8080/engine-rest"
     "CAMUNDA_USERNAME" = var.camunda_username
@@ -129,13 +129,13 @@ module "function_app" {
 
 // create service principal for Camunda
 module "service_principal" {
-  source                      = "./modules/service_principal"
-  service_principal_name      = var.service_principal_name
-  secret_expiration_date      = var.service_principal_secret_expiration
-  role_definition_name        = var.service_principal_role
-  resource_group_name         = var.camunda_resource_group_name
-  location                    = var.default_location
-  tfstate_storage_account_id  = var.tfstate_storage_account_id
+  source                     = "./modules/service_principal"
+  service_principal_name     = var.service_principal_name
+  secret_expiration_date     = var.service_principal_secret_expiration
+  role_definition_name       = var.service_principal_role
+  resource_group_name        = var.camunda_resource_group_name
+  location                   = var.default_location
+  tfstate_storage_account_id = var.tfstate_storage_account_id
 
   depends_on = [module.resource_group]
 }
