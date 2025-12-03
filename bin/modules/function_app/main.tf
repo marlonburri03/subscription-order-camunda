@@ -5,6 +5,8 @@ resource "azurerm_storage_account" "functions" {
   location                 = var.location
   account_tier             = "Standard"
   account_replication_type = "LRS"
+  min_tls_version          = "TLS1_2"
+  https_traffic_only_enabled = true
   tags                     = var.tags
 }
 
@@ -46,12 +48,15 @@ resource "azurerm_linux_function_app" "main" {
   service_plan_id            = azurerm_service_plan.functions.id
   storage_account_name       = azurerm_storage_account.functions.name
   storage_account_access_key = azurerm_storage_account.functions.primary_access_key
+  https_only                 = true
 
   site_config {
     application_stack {
       python_version = "3.11"
     }
     application_insights_connection_string = azurerm_application_insights.main.connection_string
+    minimum_tls_version                    = "1.2"
+    ftps_state                             = "FtpsOnly"
   }
 
   identity {

@@ -135,7 +135,6 @@ module "service_principal" {
   role_definition_name       = var.service_principal_role
   resource_group_name        = var.camunda_resource_group_name
   location                   = var.default_location
-  tfstate_storage_account_id = var.tfstate_storage_account_id
 
   depends_on = [module.resource_group]
 }

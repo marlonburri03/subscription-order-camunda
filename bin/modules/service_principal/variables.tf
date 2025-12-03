@@ -24,6 +24,7 @@ variable "location" {
 }
 
 variable "tfstate_storage_account_id" {
-  description = "Resource ID of the Storage Account containing Terraform state files"
+  description = "Resource ID of the Storage Account containing Terraform state files (optional)"
   type        = string
+  default     = ""
 }
