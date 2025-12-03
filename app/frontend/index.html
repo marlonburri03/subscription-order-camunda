@@ -1,76 +1,450 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Azure Subscription Order</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      max-width: 800px;
-      margin: 50px auto;
-      padding: 20px;
-    }
-    input, button {
-      padding: 10px;
-      margin: 5px 0;
-      width: 100%;
-      box-sizing: border-box;
-    }
-    button {
-      background-color: #0078d4;
-      color: white;
-      border: none;
-      cursor: pointer;
-    }
-    button:hover {
-      background-color: #005a9e;
-    }
-    .section {
-      margin: 30px 0;
-      padding: 20px;
-      border: 1px solid #ddd;
-      border-radius: 5px;
-    }
-    .task {
-      padding: 10px;
-      margin: 10px 0;
-      background: #f5f5f5;
-      border-radius: 3px;
-    }
-    .task button {
-      width: auto;
-      margin: 5px;
-      padding: 8px 16px;
-    }
-    .approve {
-      background-color: #28a745;
-    }
-    .reject {
-      background-color: #dc3545;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azure Subscription Order Portal - Contoso University</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .bg-gradient-custom {
+            background: linear-gradient(135deg, #f8fafc 0%, #e0f2fe 50%, #f8fafc 100%);
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: #0078D4;
+            box-shadow: 0 0 0 3px rgba(0, 120, 212, 0.1);
+        }
+        
+        .radio-card:has(input:checked) {
+            border-color: #0078D4;
+            background-color: #f0f9ff;
+        }
+        
+        .checkbox-card:has(input:checked) {
+            border-color: #0078D4;
+            background-color: #f0f9ff;
+        }
+        
+        .error-message {
+            display: none;
+        }
+        
+        .error-message.show {
+            display: block;
+        }
+        
+        .success-banner {
+            display: none;
+        }
+        
+        .success-banner.show {
+            display: flex;
+        }
+    </style>
 </head>
-<body>
-  <h1>Azure Subscription Order</h1>
+<body class="bg-gradient-custom min-h-screen">
+    
+    <!-- Header -->
+    <header class="bg-[#003366] shadow-lg">
+        <div class="container mx-auto px-4 py-4 md:py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div class="h-12 md:h-16 bg-white rounded px-6 py-3 flex items-center">
+                        <span class="text-[#003366] text-sm md:text-base whitespace-nowrap font-semibold">
+                            Contoso University
+                        </span>
+                    </div>
+                    <div class="hidden md:block">
+                        <div class="text-white text-sm opacity-90">
+                            Azure Governance Portal
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
 
-  <div class="section">
-    <h2>Create New Subscription Order</h2>
-    <form id="orderForm">
-      <input type="text" placeholder="Owner Shortname" id="ownerShortname" required>
-      <input type="text" placeholder="Institute" id="institute" required>
-      <input type="text" placeholder="Purpose" id="purpose" required>
-      <input type="text" placeholder="Cost Center" id="costCenter" required>
-      <button type="submit">Submit Order</button>
-    </form>
-  </div>
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8 md:py-12">
+        <div class="max-w-4xl mx-auto">
+            
+            <!-- Hero Section -->
+            <div class="text-center mb-8 md:mb-12">
+                <h1 class="text-3xl md:text-4xl font-bold text-[#003366] mb-3">
+                    Azure Subscription Order Form
+                </h1>
+                <p class="text-gray-600 max-w-2xl mx-auto text-lg">
+                    Request a new Azure Subscription for your institute.
+                </p>
+            </div>
 
-  <div class="section">
-    <h2>Pending Approvals</h2>
-    <button onclick="loadApprovals()">Refresh Approvals</button>
-    <div id="approvalsList"></div>
-  </div>
+            <!-- Success Banner -->
+            <div id="successBanner" class="success-banner mb-6 p-4 bg-green-50 border-2 border-green-500 rounded-lg items-center gap-3">
+                <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+                <div>
+                    <p class="text-green-800 font-semibold">Bestellung erfolgreich übermittelt!</p>
+                    <p class="text-green-700 text-sm">Ihre Azure Subscription Anfrage wurde empfangen.</p>
+                </div>
+            </div>
 
-  <script src="app.js"></script>
+            <!-- Form Card -->
+            <form id="orderForm" class="bg-white rounded-xl shadow-lg p-6 md:p-10 space-y-8">
+                
+                <!-- Personal Details Section -->
+                <div class="space-y-6">
+                    <div class="flex items-center gap-3 pb-3 border-b-2 border-[#003366]">
+                        <svg class="w-6 h-6 text-[#003366]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                        </svg>
+                        <h2 class="text-2xl font-semibold text-[#003366]">Personal Details</h2>
+                    </div>
+
+                    <!-- First Responsible -->
+                    <div class="bg-[#f4f4f4] p-6 rounded-lg space-y-4">
+                        <h3 class="text-lg font-semibold text-[#003366] pb-2 border-b border-gray-300">
+                            First Responsible
+                        </h3>
+                        
+                        <div class="space-y-2">
+                            <label class="block text-gray-700 font-medium">
+                                Responsible Name <span class="text-red-600">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                id="firstResponsibleName"
+                                name="firstResponsibleName"
+                                placeholder="Enter full name"
+                                class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg transition-all"
+                                required
+                            />
+                            <p class="error-message text-red-600 text-sm" id="error-firstResponsibleName"></p>
+                        </div>
+                        
+                        <div class="space-y-2">
+                            <label class="block text-gray-700 font-medium">
+                                Responsible Shortname <span class="text-red-600">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                id="firstResponsibleShortname"
+                                name="firstResponsibleShortname"
+                                placeholder="Enter shortname (e.g., jdoe)"
+                                class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg transition-all"
+                                required
+                            />
+                            <p class="error-message text-red-600 text-sm" id="error-firstResponsibleShortname"></p>
+                        </div>
+                        
+                        <div class="space-y-2">
+                            <label class="block text-gray-700 font-medium">
+                                Mail Address <span class="text-red-600">*</span>
+                            </label>
+                            <input
+                                type="email"
+                                id="firstResponsibleEmail"
+                                name="firstResponsibleEmail"
+                                placeholder="email@contoso.example"
+                                class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg transition-all"
+                                required
+                            />
+                            <p class="error-message text-red-600 text-sm" id="error-firstResponsibleEmail"></p>
+                        </div>
+                    </div>
+
+                    <!-- Second Responsible -->
+                    <div class="bg-[#f4f4f4] p-6 rounded-lg space-y-4">
+                        <h3 class="text-lg font-semibold text-[#003366] pb-2 border-b border-gray-300">
+                            Second Responsible
+                        </h3>
+                        
+                        <div class="space-y-2">
+                            <label class="block text-gray-700 font-medium">
+                                Responsible Name <span class="text-red-600">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                id="secondResponsibleName"
+                                name="secondResponsibleName"
+                                placeholder="Enter full name"
+                                class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg transition-all"
+                                required
+                            />
+                            <p class="error-message text-red-600 text-sm" id="error-secondResponsibleName"></p>
+                        </div>
+                        
+                        <div class="space-y-2">
+                            <label class="block text-gray-700 font-medium">
+                                Responsible Shortname <span class="text-red-600">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                id="secondResponsibleShortname"
+                                name="secondResponsibleShortname"
+                                placeholder="Enter shortname (e.g., asmith)"
+                                class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg transition-all"
+                                required
+                            />
+                            <p class="error-message text-red-600 text-sm" id="error-secondResponsibleShortname"></p>
+                        </div>
+                        
+                        <div class="space-y-2">
+                            <label class="block text-gray-700 font-medium">
+                                Mail Address <span class="text-red-600">*</span>
+                            </label>
+                            <input
+                                type="email"
+                                id="secondResponsibleEmail"
+                                name="secondResponsibleEmail"
+                                placeholder="email@contoso.example"
+                                class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg transition-all"
+                                required
+                            />
+                            <p class="error-message text-red-600 text-sm" id="error-secondResponsibleEmail"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Billing Information Section -->
+                <div class="space-y-6">
+                    <div class="flex items-center gap-3 pb-3 border-b-2 border-[#003366]">
+                        <svg class="w-6 h-6 text-[#003366]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                        </svg>
+                        <h2 class="text-2xl font-semibold text-[#003366]">Billing Information</h2>
+                    </div>
+
+                    <div class="bg-[#f4f4f4] p-6 rounded-lg space-y-4">
+                        <div class="space-y-2">
+                            <label class="block text-gray-700 font-medium">
+                                Institute <span class="text-red-600">*</span>
+                            </label>
+                            <select
+                                id="institute"
+                                name="institute"
+                                class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg bg-white transition-all"
+                                required
+                            >
+                                <option value="">Select an institute...</option>
+                                <option value="IT">IT - Central IT</option>
+                                <option value="CHEM">CHEM - Department of Chemistry</option>
+                                <option value="BIOC">BIOC - Department of Biochemistry</option>
+                                <option value="PHIL">PHIL - Faculty of Arts and Social Sciences</option>
+                                <option value="IFI">IFI - Department of Informatics</option>
+                            </select>
+                            <p class="error-message text-red-600 text-sm" id="error-institute"></p>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="block text-gray-700 font-medium">
+                                Initial Costcenter <span class="text-red-600">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                id="initialCostcenter"
+                                name="initialCostcenter"
+                                placeholder="Enter costcenter code"
+                                class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg transition-all"
+                                required
+                            />
+                            <p class="error-message text-red-600 text-sm" id="error-initialCostcenter"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Subscription Type Section -->
+                <div class="space-y-6">
+                    <div class="flex items-center gap-3 pb-3 border-b-2 border-[#003366]">
+                        <svg class="w-6 h-6 text-[#003366]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path>
+                        </svg>
+                        <h2 class="text-2xl font-semibold text-[#003366]">Subscription Type</h2>
+                    </div>
+
+                    <div class="bg-[#f4f4f4] p-6 rounded-lg space-y-4">
+                        <div class="space-y-3">
+                            <label class="radio-card flex items-center gap-3 p-4 bg-white border-2 border-gray-300 rounded-lg cursor-pointer hover:border-[#0078D4] transition-colors">
+                                <input
+                                    type="radio"
+                                    name="subscriptionType"
+                                    value="with-network"
+                                    class="w-5 h-5 text-[#0078D4]"
+                                    required
+                                />
+                                <div>
+                                    <div class="text-gray-900 font-medium">With network connection</div>
+                                    <div class="text-sm text-gray-600">
+                                        Includes network connectivity and VPN access
+                                    </div>
+                                </div>
+                            </label>
+
+                            <label class="radio-card flex items-center gap-3 p-4 bg-white border-2 border-gray-300 rounded-lg cursor-pointer hover:border-[#0078D4] transition-colors">
+                                <input
+                                    type="radio"
+                                    name="subscriptionType"
+                                    value="without-network"
+                                    class="w-5 h-5 text-[#0078D4]"
+                                />
+                                <div>
+                                    <div class="text-gray-900 font-medium">Without network connection</div>
+                                    <div class="text-sm text-gray-600">
+                                        Standard subscription without network integration
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                        <p class="error-message text-red-600 text-sm" id="error-subscriptionType"></p>
+                    </div>
+                </div>
+
+                <!-- Environments Selection Section -->
+                <div class="space-y-6">
+                    <div class="flex items-center gap-3 pb-3 border-b-2 border-[#003366]">
+                        <svg class="w-6 h-6 text-[#003366]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path>
+                        </svg>
+                        <h2 class="text-2xl font-semibold text-[#003366]">Environments Selection</h2>
+                    </div>
+
+                    <div class="bg-[#f4f4f4] p-6 rounded-lg space-y-3">
+                        <label class="checkbox-card flex items-start gap-3 p-4 bg-white border-2 border-gray-300 rounded-lg cursor-pointer hover:border-[#0078D4] transition-colors">
+                            <input
+                                type="checkbox"
+                                name="environments"
+                                value="production"
+                                class="w-5 h-5 text-[#0078D4] rounded mt-0.5"
+                            />
+                            <div>
+                                <div class="text-gray-900 font-medium">Production</div>
+                                <div class="text-sm text-gray-600">Live production environment</div>
+                            </div>
+                        </label>
+
+                        <label class="checkbox-card flex items-start gap-3 p-4 bg-white border-2 border-gray-300 rounded-lg cursor-pointer hover:border-[#0078D4] transition-colors">
+                            <input
+                                type="checkbox"
+                                name="environments"
+                                value="development"
+                                class="w-5 h-5 text-[#0078D4] rounded mt-0.5"
+                            />
+                            <div>
+                                <div class="text-gray-900 font-medium">Development</div>
+                                <div class="text-sm text-gray-600">Development and testing environment</div>
+                            </div>
+                        </label>
+
+                        <label class="checkbox-card flex items-start gap-3 p-4 bg-white border-2 border-gray-300 rounded-lg cursor-pointer hover:border-[#0078D4] transition-colors">
+                            <input
+                                type="checkbox"
+                                name="environments"
+                                value="test"
+                                class="w-5 h-5 text-[#0078D4] rounded mt-0.5"
+                            />
+                            <div>
+                                <div class="text-gray-900 font-medium">Test</div>
+                                <div class="text-sm text-gray-600">QA and integration testing environment</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Terms and Responsibilities Section -->
+                <div class="space-y-6">
+                    <div class="flex items-center gap-3 pb-3 border-b-2 border-[#003366]">
+                        <svg class="w-6 h-6 text-[#003366]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <h2 class="text-2xl font-semibold text-[#003366]">Terms and Responsibilities</h2>
+                    </div>
+
+                    <div class="bg-[#f4f4f4] p-6 rounded-lg space-y-4">
+                        <div class="bg-white p-6 rounded-lg border border-gray-300 max-h-48 overflow-y-auto">
+                            <p class="text-gray-700 leading-relaxed">
+                                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+                            </p>
+                            <p class="text-gray-700 leading-relaxed mt-4">
+                                Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium.
+                            </p>
+                        </div>
+
+                        <label class="checkbox-card flex items-start gap-3 p-4 bg-white border-2 border-gray-300 rounded-lg cursor-pointer hover:border-[#0078D4] transition-colors">
+                            <input
+                                type="checkbox"
+                                id="termsAgreed"
+                                name="termsAgreed"
+                                class="w-5 h-5 text-[#0078D4] rounded mt-0.5"
+                                required
+                            />
+                            <div>
+                                <div class="text-gray-900">
+                                    I agree with the terms and responsibilities
+                                    <span class="text-red-600">*</span>
+                                </div>
+                            </div>
+                        </label>
+                        <p class="error-message text-red-600 text-sm" id="error-termsAgreed"></p>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="pt-6 border-t border-gray-200">
+                    <button
+                        type="submit"
+                        id="submitButton"
+                        class="w-full bg-[#0078D4] hover:bg-[#006cbd] disabled:bg-gray-400 text-white py-4 px-8 rounded-lg transition-all duration-200 flex items-center justify-center gap-3 shadow-md hover:shadow-lg disabled:cursor-not-allowed text-lg font-semibold"
+                    >
+                        <span>Order Subscription</span>
+                    </button>
+                    
+                    <div id="formErrors" class="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg hidden">
+                        <div class="flex items-start gap-3">
+                            <svg class="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <div>
+                                <p class="text-red-800 text-sm">
+                                    Bitte korrigieren Sie die Fehler im Formular.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-[#003366] text-white mt-16 md:mt-24">
+        <div class="container mx-auto px-4 py-8">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="text-center md:text-left">
+                    <p class="text-sm opacity-90">
+                        Contoso University © 2025
+                    </p>
+                    <p class="text-sm opacity-75 mt-1">
+                        Cloud Team – Azure Governance
+                    </p>
+                </div>
+                
+                <div>
+                    <a
+                        href="mailto:support@contoso.example"
+                        class="text-sm opacity-90 hover:opacity-100 hover:text-[#0078D4] transition-colors underline"
+                    >
+                        Contact Support
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
 </body>
 </html>
