@@ -74,6 +74,14 @@ plan:
 
 apply:
   stage: apply
+  before_script:
+    - apt-get update && apt-get install -y curl gnupg ca-certificates lsb-release apt-transport-https
+    - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
+    - cd ${TF_ROOT}
+    - curl --proto '=https' --tlsv1.2 -fsSL https://get.opentofu.org/install-opentofu.sh -o install-opentofu.sh
+    - chmod +x install-opentofu.sh
+    - ./install-opentofu.sh --install-method deb
+    - tofu --version
   script:
     - tofu apply -auto-approve tfplan
     - |
@@ -87,7 +95,7 @@ apply:
     paths:
       - ${CI_PROJECT_DIR}/app/.env
     expire_in: 1 day
-  when: manual
+  when: on_success
   needs:
     - validate
     - plan
@@ -141,9 +149,9 @@ deploy-static-web-app:
   script:
     - echo "Deploying Static Web App to Azure..."
     - cd ${TF_ROOT}
-    - export AZURE_CLIENT_ID=$(tofu output -raw service_principal_client_id 2>/dev/null || echo "$AZURE_CLIENT_ID_FROM_ENV")
-    - export AZURE_CLIENT_SECRET=$(tofu output -raw service_principal_client_secret 2>/dev/null || echo "$AZURE_CLIENT_SECRET_FROM_ENV")
-    - export AZURE_TENANT_ID=$(tofu output -raw service_principal_tenant_id 2>/dev/null || echo "$AZURE_TENANT_ID_FROM_ENV")
+    - export AZURE_CLIENT_ID="${AZURE_CLIENT_ID}"
+    - export AZURE_CLIENT_SECRET="${AZURE_CLIENT_SECRET}"
+    - export AZURE_TENANT_ID="${AZURE_TENANT_ID}"
     - az login --service-principal -u ${AZURE_CLIENT_ID} -p ${AZURE_CLIENT_SECRET} --tenant ${AZURE_TENANT_ID}
     - az account set --subscription ${AZURE_SUBSCRIPTION_ID}
     - echo "Fetching Static Web App details..."
