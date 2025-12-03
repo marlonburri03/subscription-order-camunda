@@ -111,7 +111,7 @@ destroy:
     name: production
     action: stop
 
-build:static-web-app:
+build-static-web-app:
   stage: build
   image: ubuntu:22.04
   before_script:
@@ -132,30 +132,30 @@ build:static-web-app:
     - apply
   when: on_success
 
-deploy:static-web-app:
+deploy-static-web-app:
   stage: deploy-swa
   image: ubuntu:22.04
   before_script:
     - apt-get update && apt-get install -y curl jq
     - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
   script:
-    - echo "🚀 Deploying Static Web App to Azure..."
+    - echo "Deploying Static Web App to Azure..."
     - cd ${TF_ROOT}
     - export AZURE_CLIENT_ID=$(tofu output -raw service_principal_client_id 2>/dev/null || echo "$AZURE_CLIENT_ID_FROM_ENV")
     - export AZURE_CLIENT_SECRET=$(tofu output -raw service_principal_client_secret 2>/dev/null || echo "$AZURE_CLIENT_SECRET_FROM_ENV")
     - export AZURE_TENANT_ID=$(tofu output -raw service_principal_tenant_id 2>/dev/null || echo "$AZURE_TENANT_ID_FROM_ENV")
     - az login --service-principal -u ${AZURE_CLIENT_ID} -p ${AZURE_CLIENT_SECRET} --tenant ${AZURE_TENANT_ID}
     - az account set --subscription ${AZURE_SUBSCRIPTION_ID}
-    - echo "📋 Fetching Static Web App details..."
+    - echo "Fetching Static Web App details..."
     - az staticwebapp show --name ${AZURE_STATIC_WEB_APP_NAME} --resource-group ${AZURE_RESOURCE_GROUP} --query '{id:id, defaultHostname:defaultHostname}' -o json
-    - echo "📤 Uploading files to Static Web App..."
+    - echo "Uploading files to Static Web App..."
     - az staticwebapp upload-files --name ${AZURE_STATIC_WEB_APP_NAME} --source ${BUILD_OUTPUT_PATH} --resource-group ${AZURE_RESOURCE_GROUP}
-    - echo "✅ Static Web App deployed successfully!"
-    - echo "🌐 Access your app at: https://${AZURE_STATIC_WEB_APP_NAME}.azurestaticapps.net"
+    - echo "Static Web App deployed successfully!"
+    - echo "Access your app at https://${AZURE_STATIC_WEB_APP_NAME}.azurestaticapps.net"
   needs:
-    - build:static-web-app
+    - build-static-web-app
   dependencies:
-    - build:static-web-app
+    - build-static-web-app
   when: on_success
   environment:
     name: static-web-app
