@@ -29,15 +29,16 @@ image: ubuntu:22.04
 
 default:
   before_script:
-  - apt-get update && apt-get install -y curl gnupg software-properties-common apt-transport-https lsb-release ca-certificates
+  # install prerequisites, Azure CLI and OpenTofu (tofu)
+  - apt-get update -y
+  - apt-get install -y curl gnupg software-properties-common apt-transport-https lsb-release ca-certificates jq
   - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
-  - cd ${TF_ROOT}
+  - cd ${CI_PROJECT_DIR}
   - curl --proto '=https' --tlsv1.2 -fsSL https://get.opentofu.org/install-opentofu.sh -o install-opentofu.sh
   - chmod +x install-opentofu.sh
   - ./install-opentofu.sh --install-method deb
-  - tofu --version
-  # NOTE: Do NOT run `az login` here. OpenTofu auth must use ARM_* env vars.
-  # `az login` is executed only in deploy job where Azure CLI operations are needed.
+  - tofu --version || true
+  # NOTE: Do NOT run `az login` here. OpenTofu must authenticate with ARM_* env vars.
 
 cache:
   key: "${TF_CACHE_KEY}"
@@ -52,7 +53,9 @@ validate:
   - export ARM_TENANT_ID="${AZURE_TENANT_ID}"
   - export ARM_SUBSCRIPTION_ID="${AZURE_SUBSCRIPTION_ID}"
   script:
+  - if ! command -v tofu >/dev/null 2>&1; then echo "tofu not found"; exit 1; fi
   - tofu fmt -recursive
+  - cd ${TF_ROOT}
   - tofu init
   - tofu validate
   artifacts:
@@ -71,6 +74,8 @@ plan:
   - export ARM_TENANT_ID="${AZURE_TENANT_ID}"
   - export ARM_SUBSCRIPTION_ID="${AZURE_SUBSCRIPTION_ID}"
   script:
+  - if ! command -v tofu >/dev/null 2>&1; then echo "tofu not found"; exit 1; fi
+  - cd ${TF_ROOT}
   - tofu plan -out=tfplan
   - tofu show -no-color tfplan > plan.txt
   artifacts:
@@ -92,6 +97,8 @@ apply:
   - export ARM_TENANT_ID="${AZURE_TENANT_ID}"
   - export ARM_SUBSCRIPTION_ID="${AZURE_SUBSCRIPTION_ID}"
   script:
+  - if ! command -v tofu >/dev/null 2>&1; then echo "tofu not found"; exit 1; fi
+  - cd ${TF_ROOT}
   - tofu apply -auto-approve tfplan
   - |
     cat > ${CI_PROJECT_DIR}/app/.env << EOF
@@ -123,6 +130,8 @@ destroy:
   - export ARM_TENANT_ID="${AZURE_TENANT_ID}"
   - export ARM_SUBSCRIPTION_ID="${AZURE_SUBSCRIPTION_ID}"
   script:
+  - if ! command -v tofu >/dev/null 2>&1; then echo "tofu not found"; exit 1; fi
+  - cd ${TF_ROOT}
   - tofu destroy -auto-approve
   when: manual
   needs:
@@ -158,19 +167,19 @@ deploy-static-web-app:
   stage: deploy-swa
   image: ubuntu:22.04
   before_script:
-  - apt-get update && apt-get install -y curl jq
+  - apt-get update -y && apt-get install -y curl jq
   - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
   script:
-    - echo "Deploying Static Web App to Azure..."
-    - cd ${CI_PROJECT_DIR}
-    - az login --service-principal -u "${AZURE_CLIENT_ID}" -p "${AZURE_CLIENT_SECRET}" --tenant "${AZURE_TENANT_ID}"
-    - az account set --subscription "${AZURE_SUBSCRIPTION_ID}"
-    - echo "Fetching Static Web App details..."
-    - az staticwebapp show --name "${AZURE_STATIC_WEB_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --query '{id:id, defaultHostname:defaultHostname}' -o json
-    - echo "Uploading files to Static Web App..."
-    - az staticwebapp upload-files --name "${AZURE_STATIC_WEB_APP_NAME}" --source "${BUILD_OUTPUT_PATH}" --resource-group "${AZURE_RESOURCE_GROUP}"
-    - echo "Static Web App deployed successfully!"
-    - echo "Access your app at:https://${AZURE_STATIC_WEB_APP_NAME}.azurestaticapps.net"
+  - echo "Deploying Static Web App to Azure..."
+  - cd ${CI_PROJECT_DIR}
+  - az login --service-principal -u "${AZURE_CLIENT_ID}" -p "${AZURE_CLIENT_SECRET}" --tenant "${AZURE_TENANT_ID}"
+  - az account set --subscription "${AZURE_SUBSCRIPTION_ID}"
+  - echo "Fetching Static Web App details..."
+  - az staticwebapp show --name "${AZURE_STATIC_WEB_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --query '{id:id, defaultHostname:defaultHostname}' -o json
+  - echo "Uploading files to Static Web App..."
+  - az staticwebapp upload-files --name "${AZURE_STATIC_WEB_APP_NAME}" --source "${BUILD_OUTPUT_PATH}" --resource-group "${AZURE_RESOURCE_GROUP}"
+  - echo "Static Web App deployed successfully!"
+  - echo "Access your app at:https://${AZURE_STATIC_WEB_APP_NAME}.azurestaticapps.net"
   needs:
   - build-static-web-app
   dependencies:
