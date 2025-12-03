@@ -37,11 +37,6 @@ resource "azurerm_role_assignment" "camunda_contributor" {
   role_definition_name             = var.role_definition_name
   principal_id                     = azuread_service_principal.camunda_sp.object_id
   skip_service_principal_aad_check = true
-
-  lifecycle {
-    create_before_destroy = true
-    ignore_changes        = [principal_id, scope, role_definition_name]
-  }
 }
 
 // assign storage contributor for tofu state access
@@ -51,9 +46,4 @@ resource "azurerm_role_assignment" "storage_blob_contributor" {
   role_definition_name             = "Storage Blob Data Contributor"
   principal_id                     = azuread_service_principal.camunda_sp.object_id
   skip_service_principal_aad_check = true
-
-  lifecycle {
-    create_before_destroy = true
-    ignore_changes        = [principal_id, scope, role_definition_name]
-  }
 }
