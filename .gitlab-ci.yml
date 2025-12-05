@@ -1,5 +1,9 @@
 # GitLab CI/CD Pipeline for Azure Subscription Ordering System
 # 
+# IMPORTANT: This pipeline manages ONLY the infrastructure state (bin/)
+# The Service Principal bootstrap state (bootstrap/) is managed
+# LOCALLY by Admin accounts - NOT by CI/CD!
+#
 # Required CI/CD Variables (Settings > CI/CD > Variables):
 # - AZURE_CLIENT_ID: Service Principal Application ID (from Terraform output or Azure Portal)
 # - AZURE_CLIENT_SECRET: Service Principal Client Secret (from Terraform output or Azure Portal)
@@ -8,6 +12,12 @@
 #
 # Optional Variables:
 # - TF_VAR_enrollment_account_id: EA Enrollment Account ID for production subscription creation
+#
+# Bootstrap Setup (Admin-Only, Local):
+# 1. cd bootstrap
+# 2. tofu init && tofu apply
+# 3. Set GitLab CI/CD variables from Terraform outputs
+# See: bootstrap/README.md
 
 stages:
 - validate

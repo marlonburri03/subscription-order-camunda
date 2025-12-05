@@ -427,6 +427,64 @@ Eine detaillierte Dokumentation der Infrastruktur, einschliesslich Code-Struktur
 
 Die Abbildung zeigt den Aufbau der Infrastruktur: Links ist das Connectivity-VNet mit dem Application Gateway zu sehen, der als Einstiegspunkt für externe Anfragen dient. Über VNet-Peering ist es mit dem rechts dargestellten Camunda-VNet verbunden, in dem die Container Instance mit der Camunda-Anwendung läuft. Die Private DNS Zone sorgt für die interne Namensauflösung, sodass das Application Gateway den Container über den stabilen FQDN `app.camunda.internal` erreichen kann. Die Container Registry (ACR) speichert das Docker-Image, auf das die Container Instance über die Managed Identity zugreift. Diese Architektur kombiniert Sicherheit, Modularität und Skalierbarkeit und bildet die Grundlage für den automatisierten Subscription-Bestellprozess.
 
+## 4.2 Technischer Prozessablauf
+
+Der automatisierte Bestellprozess für Azure Subscriptions durchläuft mehrere technische Komponenten, die nahtlos miteinander integriert sind. Der gesamte Ablauf beginnt beim Benutzer, der über ein Webformular eine neue Subscription anfordert, und endet mit der erfolgreichen Erstellung der Subscription in Azure. Die folgende Darstellung zeigt den technischen Ablauf aus Systemperspektive und verdeutlicht die Interaktionen zwischen den einzelnen Komponenten.
+
+```mermaid
+sequenceDiagram
+    participant User as Benutzer
+    participant SWA as Static Web App<br/>(Order Form)
+    participant StartFunc as Azure Function<br/>start_process
+    participant Camunda as Camunda BPM<br/>(ACI)
+    participant CreateFunc as Azure Function<br/>create_subscription
+    participant AzureAPI as Azure Management API<br/>(EA Subscription API)
+
+    User->>SWA: Bestellung ausfüllen und absenden
+    SWA->>StartFunc: POST /api/start_process<br/>(Bestelldaten)
+    
+    Note over StartFunc: Formularvalidierung
+    StartFunc->>Camunda: POST /engine-rest/process-definition/key/subscription_order/start
+    
+    Note over Camunda: Validate Input Task
+    Note over Camunda: Manual Approval Task<br/>(Wartet auf Genehmigung)
+    Note over Camunda: Build Subscription Name
+    
+    Camunda->>CreateFunc: POST /api/create_subscription<br/>(HTTP Service Task)
+    
+    Note over CreateFunc: Authentifizierung via<br/>Managed Identity
+    CreateFunc->>AzureAPI: PUT /providers/Microsoft.Subscription/<br/>aliases/{name}
+    AzureAPI-->>CreateFunc: 202 Accepted (Provisioning)
+    
+    Note over CreateFunc: Polling für Completion Status
+    CreateFunc->>AzureAPI: GET /providers/Microsoft.Subscription/<br/>aliases/{name}
+    AzureAPI-->>CreateFunc: 200 OK (Provisioned)
+    
+    CreateFunc-->>Camunda: Subscription ID & Status
+    Camunda-->>StartFunc: Process Instance ID
+    StartFunc-->>SWA: Erfolgsmeldung
+    SWA-->>User: Bestellung erfolgreich<br/>(Process Instance ID)
+```
+
+*Sequenzdiagramm des technischen Bestellablaufs für Azure Subscriptions.*
+
+Der Ablauf lässt sich in folgende Phasen unterteilen:
+
+1. **Bestellung erfassen:** Der Benutzer füllt das Bestellformular in der Static Web App aus und sendet die Anfrage ab. Das Formular validiert die Eingaben clientseitig, bevor die Daten an die Azure Function übermittelt werden.
+
+2. **Prozess starten:** Die Azure Function `start_process` empfängt die Bestelldaten, führt eine serverseitige Validierung durch und startet einen neuen Camunda-Prozess über die REST API. Dabei werden alle relevanten Bestellinformationen als Prozessvariablen übergeben.
+
+3. **Workflow-Ausführung:** Der Camunda-Prozess durchläuft mehrere Tasks: Zunächst erfolgt eine automatische Eingabevalidierung, gefolgt von einem manuellen Genehmigungsschritt (Manual Approval Task). Nach erfolgter Genehmigung wird der Subscription-Name nach definierten Namenskonventionen generiert.
+
+4. **Subscription erstellen:** Ein HTTP Service Task in Camunda ruft die Azure Function `create_subscription` auf. Diese Function authentifiziert sich über eine Managed Identity gegenüber Azure und sendet einen PUT-Request an die Azure Management API (Subscription Alias API). Die API startet den Provisionierungsprozess und gibt sofort einen 202 Accepted Status zurück.
+
+5. **Status überwachen:** Die `create_subscription` Function führt ein Polling durch, um den Provisionierungsstatus zu überwachen. Sobald die Subscription erfolgreich erstellt wurde (Status: Provisioned), werden die Subscription-ID und weitere Details zurück an Camunda übergeben.
+
+6. **Abschluss:** Nach erfolgreicher Erstellung wird der Prozess abgeschlossen und die Bestätigung über die gesamte Aufrufkette zurück an den Benutzer übermittelt. Das Frontend zeigt eine Erfolgsmeldung mit der Process Instance ID an, über die der Benutzer den Status der Bestellung jederzeit nachverfolgen kann.
+
+Diese Architektur ermöglicht eine vollständige Entkopplung der einzelnen Komponenten und stellt sicher, dass jeder Schritt nachvollziehbar protokolliert wird. Die Verwendung von Managed Identities eliminiert die Notwendigkeit, Secrets manuell zu verwalten, und erhöht somit die Sicherheit der gesamten Lösung.
+
+&nbsp;
 
 # 5 Umsetzung
 
@@ -450,5 +508,6 @@ Die Abbildung zeigt den Aufbau der Infrastruktur: Links ist das Connectivity-VNe
 * Microsoft Copilot (2025, Oktober 31). *Prompt: Create a image of the order process for Azure subscriptions.* Microsoft Copilot: https://copilot.microsoft.com/
 * ChatGPT (2025, November 06). *Antwort von ChatGPT auf die Frage: Wir wird das Risiko-Level Berechnet?* ChatGPT: https://chatgpt.com
 * Miro Board Template (2025, November 07). *Mad Sad Glad Retrospektive* Miro: https://miro.com/de/templates/mad-sad-glad-retrospective/
+* Microsoft Learn (2025, Dezember 05). *End-to-end governance in Azure when using CI/CD*. https://learn.microsoft.com/en-us/devops/operate/governance-cicd
 
 ## 8.1 Glossar

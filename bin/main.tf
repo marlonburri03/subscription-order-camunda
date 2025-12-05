@@ -152,16 +152,18 @@ module "function_app" {
   depends_on = [module.container, module.web_app]
 }
 
-// create service principal for Camunda
-module "service_principal" {
-  source                     = "./modules/service_principal"
-  service_principal_name     = var.service_principal_name
-  secret_expiration_date     = var.service_principal_secret_expiration
-  role_definition_name       = var.service_principal_role
-  resource_group_name        = var.camunda_resource_group_name
-  location                   = var.default_location
-
-  depends_on = [module.resource_group]
+// Reference Service Principal from Bootstrap State
+// The Service Principal is managed separately by Admin accounts in bin-bootstrap/
+data "terraform_remote_state" "bootstrap" {
+  backend = "azurerm"
+  config = {
+    subscription_id      = "00000000-0000-0000-0000-000000000013"
+    use_azuread_auth     = true
+    resource_group_name  = "rg-tfstate-prod-ne-01"
+    storage_account_name = "sttfstatene01"
+    container_name       = "cnt-camunda-dev-ne-01"
+    key                  = "camunda-bootstrap.tfstate"
+  }
 }
 
 // create key vault for secrets management
@@ -171,10 +173,10 @@ module "key_vault" {
   location            = var.default_location
   resource_group_name = module.resource_group.resource_group_name
   
-  // pass sp credentials from the service_principal module
-  sp_client_id        = module.service_principal.client_id
-  sp_client_secret    = module.service_principal.client_secret
-  sp_tenant_id        = module.service_principal.tenant_id
+  // pass sp credentials from the bootstrap state
+  sp_client_id        = data.terraform_remote_state.bootstrap.outputs.service_principal_client_id
+  sp_client_secret    = data.terraform_remote_state.bootstrap.outputs.service_principal_client_secret
+  sp_tenant_id        = data.terraform_remote_state.bootstrap.outputs.service_principal_tenant_id
   
   // pass function app principal ID for access policy
   function_app_principal_id = module.function_app.function_app_identity_principal_id
@@ -191,5 +193,5 @@ module "key_vault" {
   
   tags = var.tags
 
-  depends_on = [module.service_principal, module.function_app]
+  depends_on = [module.function_app]
 }

@@ -2,6 +2,71 @@
 
 Dieses Modul erstellt einen Azure Service Principal mit den notwendigen Berechtigungen für die Camunda-Anwendung.
 
+## ⚠️ Wichtig: Bootstrap-Anforderung
+
+Der Service Principal kann sich **nicht selbst Berechtigungen erteilen**. Daher:
+
+### Henne-Ei-Problem
+
+1. **Service Principal braucht Rechte** → um Terraform in CI/CD auszuführen
+2. **Terraform soll Service Principal erstellen** → aber Terraform braucht Rechte dafür
+3. **Admin-Account hat alle Rechte** → kann alles deployen
+
+### Lösung: Zwei-Stufen-Deployment
+
+#### 1. Initiales Deployment (lokal mit Admin)
+
+```bash
+cd bin
+
+# Mit Admin-Account anmelden
+az login
+
+# Terraform initialisieren
+tofu init
+
+# Service Principal erstellen (einmalig)
+tofu plan -out=tfplan
+tofu apply tfplan
+```
+
+**Ergebnis**: Service Principal existiert mit allen nötigen Rechten
+
+#### 2. CI/CD Deployments (laufend mit SP)
+
+Die GitLab Pipeline verwendet den erstellten Service Principal für:
+- ✅ Function Apps, Static Web Apps deployen
+- ✅ Container Instances, VNets, Key Vaults verwalten
+- ❌ **NICHT**: Service Principal Role Assignments ändern
+
+### Wann braucht man den Admin-Account?
+
+Nur für Änderungen am Service Principal selbst:
+- 🔐 Secret Rotation (Ablaufdatum)
+- 🎭 Role Assignment Änderungen
+- 🔧 Permission Updates
+
+**Workflow**:
+1. Terraform Code lokal mit Admin anpassen
+2. `tofu apply` lokal ausführen
+3. Änderungen committen
+4. CI/CD verwendet neue Konfiguration
+
+## Role Assignment Lifecycle
+
+Die Role Assignments verwenden `create_before_destroy`:
+
+```hcl
+lifecycle {
+  create_before_destroy = true
+}
+```
+
+**Warum?**
+- Azure Role Assignments können nicht in-place aktualisiert werden
+- Terraform muss sie löschen und neu erstellen
+- `create_before_destroy` verhindert Berechtigungslücken
+
 ## Verwendung
 
 ```hcl
