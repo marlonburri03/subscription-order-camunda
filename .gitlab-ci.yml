@@ -209,7 +209,7 @@ deploy-function-app:
   before_script:
   - echo "Installing prerequisites for Function App deployment..."
   - apt-get update -y
-  - apt-get install -y curl gnupg software-properties-common wget unzip python3 python3-pip python3-venv
+  - apt-get install -y curl gnupg software-properties-common wget zip unzip python3 python3-pip python3-venv
   - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
   - echo "Installing Azure Functions Core Tools"
   - wget -q https://packages.microsoft.com/config/ubuntu/22.04/packages-microsoft-prod.deb

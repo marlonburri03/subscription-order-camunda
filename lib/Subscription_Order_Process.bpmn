@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_056nloq" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.38.1" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.23.0">
-  <bpmn:collaboration id="Collaboration_0kvfcwn">
+  <bpmn:collaboration id="SubscriptionOrderProcess">
     <bpmn:extensionElements>
       <camunda:properties>
         <camunda:property name="" />
@@ -19,24 +19,24 @@
     <bpmn:sequenceFlow id="Flow_07n0ya7" sourceRef="Event_0nr1701" targetRef="Event_0mt0b1f" />
     <bpmn:sequenceFlow id="Flow_1cbo2w8" sourceRef="Activity_0jkh3sm" targetRef="Event_0nr1701" />
     <bpmn:sequenceFlow id="Flow_0kj42dl" sourceRef="Event_1jk3c9p" targetRef="Activity_0jkh3sm" />
-    <bpmn:userTask id="Activity_0jkh3sm" name="Fill out subscription order form">
+    <bpmn:userTask id="Activity_0jkh3sm" name="Fill out subscription order form" camunda:formKey="embedded:deployment:index.html">
       <bpmn:incoming>Flow_0kj42dl</bpmn:incoming>
       <bpmn:outgoing>Flow_1cbo2w8</bpmn:outgoing>
     </bpmn:userTask>
     <bpmn:intermediateCatchEvent id="Event_189kaz5" name="Provisioning Error Received">
       <bpmn:incoming>Flow_0d11i5y</bpmn:incoming>
       <bpmn:outgoing>Flow_1gr3nvj</bpmn:outgoing>
-      <bpmn:messageEventDefinition id="MessageEventDefinition_1yh8az4" />
+      <bpmn:messageEventDefinition id="MessageEventDefinition_1yh8az4" messageRef="Message_ProvisioningError" />
     </bpmn:intermediateCatchEvent>
     <bpmn:intermediateCatchEvent id="Event_0mt0b1f" name="Rejection Message Received">
       <bpmn:incoming>Flow_07n0ya7</bpmn:incoming>
       <bpmn:outgoing>Flow_0d11i5y</bpmn:outgoing>
-      <bpmn:messageEventDefinition id="MessageEventDefinition_15yujbb" />
+      <bpmn:messageEventDefinition id="MessageEventDefinition_15yujbb" messageRef="Message_Rejection" />
     </bpmn:intermediateCatchEvent>
     <bpmn:intermediateCatchEvent id="Event_0nr1701" name="Validation Error Received">
       <bpmn:incoming>Flow_1cbo2w8</bpmn:incoming>
       <bpmn:outgoing>Flow_07n0ya7</bpmn:outgoing>
-      <bpmn:messageEventDefinition id="MessageEventDefinition_0wq4qkw" />
+      <bpmn:messageEventDefinition id="MessageEventDefinition_0wq4qkw" messageRef="Message_ValidationError" />
     </bpmn:intermediateCatchEvent>
     <bpmn:startEvent id="Event_1jk3c9p" name="Need for Subscription in Azure">
       <bpmn:outgoing>Flow_0kj42dl</bpmn:outgoing>
@@ -47,11 +47,12 @@
     <bpmn:intermediateCatchEvent id="Event_1hkaeep" name="Subscription Informations Received">
       <bpmn:incoming>Flow_1gr3nvj</bpmn:incoming>
       <bpmn:outgoing>Flow_1ieeab7</bpmn:outgoing>
-      <bpmn:messageEventDefinition id="MessageEventDefinition_0si5lrv" />
+      <bpmn:messageEventDefinition id="MessageEventDefinition_0si5lrv" messageRef="Message_SubscriptionInfo" />
     </bpmn:intermediateCatchEvent>
     <bpmn:sequenceFlow id="Flow_1ieeab7" sourceRef="Event_1hkaeep" targetRef="Event_0p899y6" />
     <bpmn:sequenceFlow id="Flow_1gr3nvj" sourceRef="Event_189kaz5" targetRef="Event_1hkaeep" />
   </bpmn:process>
+  <bpmn:message id="Message_SubscriptionInfo" name="SubscriptionInformationReceived" />
   <bpmn:process id="Process_0kz1ouy" isExecutable="true" camunda:historyTimeToLive="365">
     <bpmn:laneSet id="LaneSet_0ev1pjy">
       <bpmn:lane id="Lane_1yhkafv" name="Cloud Services Team">
@@ -132,7 +133,7 @@
     </bpmn:endEvent>
     <bpmn:endEvent id="Event_1iz84vw" name="Subscription Successfully Created">
       <bpmn:incoming>Flow_0df3srf</bpmn:incoming>
-      <bpmn:messageEventDefinition id="MessageEventDefinition_0pm5ueu" />
+      <bpmn:messageEventDefinition id="MessageEventDefinition_0pm5ueu" messageRef="Message_Success" />
     </bpmn:endEvent>
     <bpmn:startEvent id="Event_0dkqr0x" name="Order Received" camunda:formRef="Subscription_Order_Form" camunda:formRefBinding="latest" camunda:initiator="">
       <bpmn:extensionElements />
@@ -167,25 +168,26 @@
     <bpmn:sequenceFlow id="Flow_047x1bb" sourceRef="Activity_1dyus17" targetRef="Event_1anxkgb" />
   </bpmn:process>
   <bpmn:message id="Message_2g86361" name="Message_2g86361" />
+  <bpmn:message id="Message_ProvisioningError" name="ProvisioningErrorReceived" />
+  <bpmn:message id="Message_Rejection" name="RejectionMessageReceived" />
+  <bpmn:message id="Message_ValidationError" name="ValidationErrorReceived" />
+  <bpmn:message id="Message_Success" name="SubscriptionCreated" />
   <bpmn:error id="Error_16k7ys6" name="Provisioning failed" errorCode="PROVISIONING_ERROR" camunda:errorMessage="Subscription creation failed" />
   <bpmn:error id="Error_11lmswy" name="Order rejected" errorCode="REJECTION_ERROR" camunda:errorMessage="Your order has been declined" />
   <bpmn:error id="Error_0z2ru03" name="Invalid data input" errorCode="VALIDATION_ERROR" camunda:errorMessage="Your date input is wrong" />
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
-    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_0kvfcwn">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="SubscriptionOrderProcess">
       <bpmndi:BPMNShape id="Participant_1h8epmv_di" bpmnElement="Participant_1h8epmv" isHorizontal="true">
         <dc:Bounds x="160" y="110" width="1790" height="278" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_1jk3c9p_di" bpmnElement="Event_1jk3c9p">
-        <dc:Bounds x="252" y="182" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="234" y="225" width="73" height="40" />
-        </bpmndi:BPMNLabel>
+      <bpmndi:BPMNShape id="Activity_13sthqn_di" bpmnElement="Activity_0jkh3sm">
+        <dc:Bounds x="380" y="160" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_03oemlp_di" bpmnElement="Event_0nr1701">
-        <dc:Bounds x="822" y="182" width="36" height="36" />
+      <bpmndi:BPMNShape id="BPMNShape_05urhjz" bpmnElement="Event_189kaz5">
+        <dc:Bounds x="1522" y="182" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="803" y="145" width="75" height="27" />
+          <dc:Bounds x="1504" y="138" width="74" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Event_1e9wbue_di" bpmnElement="Event_0mt0b1f">
@@ -194,11 +196,20 @@
           <dc:Bounds x="1197" y="138" width="46" height="40" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="BPMNShape_05urhjz" bpmnElement="Event_189kaz5">
-        <dc:Bounds x="1522" y="182" width="36" height="36" />
+      <bpmndi:BPMNShape id="Event_03oemlp_di" bpmnElement="Event_0nr1701">
+        <dc:Bounds x="822" y="182" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1504" y="138" width="74" height="27" />
+          <dc:Bounds x="803" y="145" width="75" height="27" />
         </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1jk3c9p_di" bpmnElement="Event_1jk3c9p">
+        <dc:Bounds x="252" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="234" y="225" width="73" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_0p899y6_di" bpmnElement="Event_0p899y6">
+        <dc:Bounds x="1822" y="182" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="BPMNShape_0rfnexr" bpmnElement="Event_1hkaeep">
         <dc:Bounds x="1672" y="182" width="36" height="36" />
@@ -206,46 +217,40 @@
           <dc:Bounds x="1659" y="138" width="61" height="40" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Activity_13sthqn_di" bpmnElement="Activity_0jkh3sm">
-        <dc:Bounds x="380" y="160" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_0p899y6_di" bpmnElement="Event_0p899y6">
-        <dc:Bounds x="1822" y="182" width="36" height="36" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNEdge id="Flow_0kj42dl_di" bpmnElement="Flow_0kj42dl">
-        <di:waypoint x="288" y="200" />
-        <di:waypoint x="380" y="200" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_1cbo2w8_di" bpmnElement="Flow_1cbo2w8">
-        <di:waypoint x="480" y="200" />
-        <di:waypoint x="822" y="200" />
+      <bpmndi:BPMNEdge id="Flow_0d11i5y_di" bpmnElement="Flow_0d11i5y">
+        <di:waypoint x="1238" y="200" />
+        <di:waypoint x="1522" y="200" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_07n0ya7_di" bpmnElement="Flow_07n0ya7">
         <di:waypoint x="858" y="200" />
         <di:waypoint x="1202" y="200" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0d11i5y_di" bpmnElement="Flow_0d11i5y">
-        <di:waypoint x="1238" y="200" />
-        <di:waypoint x="1522" y="200" />
+      <bpmndi:BPMNEdge id="Flow_1cbo2w8_di" bpmnElement="Flow_1cbo2w8">
+        <di:waypoint x="480" y="200" />
+        <di:waypoint x="822" y="200" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_1gr3nvj_di" bpmnElement="Flow_1gr3nvj">
-        <di:waypoint x="1558" y="200" />
-        <di:waypoint x="1672" y="200" />
+      <bpmndi:BPMNEdge id="Flow_0kj42dl_di" bpmnElement="Flow_0kj42dl">
+        <di:waypoint x="288" y="200" />
+        <di:waypoint x="380" y="200" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_1ieeab7_di" bpmnElement="Flow_1ieeab7">
         <di:waypoint x="1708" y="200" />
         <di:waypoint x="1822" y="200" />
       </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1gr3nvj_di" bpmnElement="Flow_1gr3nvj">
+        <di:waypoint x="1558" y="200" />
+        <di:waypoint x="1672" y="200" />
+      </bpmndi:BPMNEdge>
       <bpmndi:BPMNShape id="BPMNShape_1rjoqha" bpmnElement="Participant_150jkbn" isHorizontal="true">
         <dc:Bounds x="160" y="460" width="1790" height="590" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_1yhkafv_di" bpmnElement="Lane_1yhkafv" isHorizontal="true">
-        <dc:Bounds x="190" y="460" width="1760" height="295" />
-        <bpmndi:BPMNLabel />
-      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_0cq3wz3_di" bpmnElement="Lane_0cq3wz3" isHorizontal="true">
         <dc:Bounds x="190" y="755" width="1760" height="295" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_1yhkafv_di" bpmnElement="Lane_1yhkafv" isHorizontal="true">
+        <dc:Bounds x="190" y="460" width="1760" height="295" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_0coj9ii_di" bpmnElement="Activity_14zmsx6">
@@ -398,13 +403,6 @@
         <di:waypoint x="890" y="980" />
         <di:waypoint x="942" y="980" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_1b9tn4l_di" bpmnElement="Flow_1b9tn4l">
-        <di:waypoint x="1690" y="790" />
-        <di:waypoint x="1690" y="218" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="1708" y="319" width="63" height="40" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_17h8z3r_di" bpmnElement="Flow_17h8z3r">
         <di:waypoint x="1540" y="940" />
         <di:waypoint x="1540" y="218" />
@@ -423,6 +421,13 @@
       <bpmndi:BPMNEdge id="Flow_15qwk5a_di" bpmnElement="Flow_15qwk5a">
         <di:waypoint x="430" y="240" />
         <di:waypoint x="430" y="822" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1b9tn4l_di" bpmnElement="Flow_1b9tn4l">
+        <di:waypoint x="1690" y="790" />
+        <di:waypoint x="1690" y="218" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1708" y="319" width="63" height="40" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
