@@ -60,11 +60,12 @@ log_analytics_name   = "log-camunda-dev-ne-01"
 // camunda credentials
 camunda_username = "demo"
 camunda_password = "demo"
+
 // Key Vault
 key_vault_name = "kv-camunda-dev-ne-01"
-
-// Azure EA configuration (sensitive - set via environment variable TF_VAR_enrollment_account_id)
-// enrollment_account_id = "00000000-0000-0000-0000-000000000015"
+key_vault_allowed_ips = [
+  // Add GitLab runner IP here after first pipeline run
+]
 
 // Environment configuration
 environment     = "dev"

@@ -178,6 +178,9 @@ module "key_vault" {
   network_acls_default_action   = "Deny"
   network_acls_bypass           = "AzureServices"
 
+  // allow access from GitLab runner and any admin IPs
+  allowed_ip_ranges = var.key_vault_allowed_ips
+
   // allow access from VNet subnets
   allowed_subnet_ids = [
     module.vnet.default_subnet_id,

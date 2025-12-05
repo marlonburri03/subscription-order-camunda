@@ -205,6 +205,12 @@ variable "key_vault_name" {
   description = "The name of the Key Vault (must be globally unique, 3-24 characters)"
 }
 
+variable "key_vault_allowed_ips" {
+  type        = list(string)
+  description = "List of IP addresses (CIDR format) allowed to access Key Vault. Include GitLab runner and admin IPs."
+  default     = []
+}
+
 // azure EA configuration
 variable "enrollment_account_id" {
   type        = string

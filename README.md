@@ -432,51 +432,38 @@ Die Abbildung zeigt den Aufbau der Infrastruktur: Links ist das Connectivity-VNe
 Der automatisierte Bestellprozess für Azure Subscriptions durchläuft mehrere technische Komponenten, die nahtlos miteinander integriert sind. Der gesamte Ablauf beginnt beim Benutzer, der über ein Webformular eine neue Subscription anfordert, und endet mit der erfolgreichen Erstellung der Subscription in Azure. Die folgende Darstellung zeigt den technischen Ablauf aus Systemperspektive und verdeutlicht die Interaktionen zwischen den einzelnen Komponenten.
 
 ```mermaid
-flowchart LR
-    subgraph Frontend["🌐 Frontend"]
-        A[Benutzer füllt<br/>Bestellformular aus]
-        B[Static Web App<br/>Order Form]
-    end
+flowchart TD
+    Start([🧑‍💼 Benutzer startet<br/>Bestellung]) --> Form[📝 Bestellformular<br/>ausfüllen]
+    Form --> WebApp[🌐 Static Web App<br/>sendet Daten]
     
-    subgraph AzureFunctions["⚡ Azure Functions"]
-        C[start_process<br/>Formularvalidierung]
-        F[create_subscription<br/>Managed Identity Auth]
-    end
+    WebApp --> StartFunc[⚡ Azure Function<br/>startet Prozess]
+    StartFunc --> Camunda[🔄 Camunda Workflow]
     
-    subgraph Camunda["🔄 Camunda Workflow"]
-        D1[Validate Input]
-        D2[Manual Approval<br/>⏸️ Wartet auf Genehmigung]
-        D3[Build Subscription Name]
-    end
+    Camunda --> Validate{✅ Daten<br/>gültig?}
+    Validate -->|Ja| Approval{👤 Manuelle<br/>Genehmigung}
+    Validate -->|Nein| Error1[❌ Fehler:<br/>Ungültige Daten]
     
-    subgraph Azure["☁️ Azure Management"]
-        G[Subscription Alias API<br/>PUT Request]
-        H[Provisioning Status<br/>GET Polling]
-        I[✅ Subscription Created]
-    end
+    Approval -->|Genehmigt| CreateFunc[⚡ Azure Function<br/>erstellt Subscription]
+    Approval -->|Abgelehnt| Error2[❌ Bestellung<br/>abgelehnt]
+    
+    CreateFunc --> AzureAPI[☁️ Azure API<br/>provisioniert]
+    AzureAPI --> Success[✅ Subscription<br/>erfolgreich erstellt]
+    
+    Success --> Notify[📧 Bestätigung<br/>an Benutzer]
+    Error1 --> Notify
+    Error2 --> Notify
+    
+    Notify --> End([✔️ Prozess<br/>abgeschlossen])
 
-    A -->|Absenden| B
-    B -->|POST /api/start_process| C
-    C -->|Start Process| D1
-    D1 --> D2
-    D2 -->|Approved| D3
-    D3 -->|HTTP Service Task| F
-    F -->|PUT /aliases| G
-    G -->|202 Accepted| H
-    H -->|Status Check| H
-    H -->|200 Provisioned| I
-    I -->|Subscription ID| F
-    F -->|Response| D3
-    D3 -->|Process Complete| C
-    C -->|Erfolgsmeldung| B
-    B -->|Bestätigung| A
-
-    style A fill:#e1f5ff
-    style I fill:#d4edda
-    style D2 fill:#fff3cd
+    style Start fill:#e1f5ff
+    style Success fill:#d4edda
+    style Error1 fill:#f8d7da
+    style Error2 fill:#f8d7da
+    style Approval fill:#fff3cd
+    style End fill:#d4edda
 ```
 
-*Flowchart des technischen Bestellablaufs für Azure Subscriptions.*
+*Vereinfachter Ablauf des Azure Subscription Bestellprozesses.*
 
 Der Ablauf lässt sich in folgende Phasen unterteilen:
 
