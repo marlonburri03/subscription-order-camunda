@@ -317,9 +317,9 @@ build-static-web-app:
 
 deploy-static-web-app:
   stage: deploy-swa
-  image: ubuntu:22.04
+  image: node:18-bullseye  # Node.js 18 required for @azure/static-web-apps-cli >= 2.0.7
   before_script:
-  - apt-get update -y && apt-get install -y curl jq nodejs npm
+  - apt-get update -y && apt-get install -y curl jq
   - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
   - npm install -g @azure/static-web-apps-cli
   script:
