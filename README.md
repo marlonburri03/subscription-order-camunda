@@ -385,23 +385,28 @@ Darüber hinaus wurde der Beispielprozess genutzt, um zu testen, ob das Deployme
 flowchart TB
     Start[Need for Subscription in Azure] --> Form[Fill out subscription order form]
     Form -->|Order Received| Validate[Validate Input Data]
-    Validate -->|Is the data valid?| ValidData{Yes/No}
+    Validate --> ValidData{Is the data valid?}
     ValidData -->|Yes| Review[Review of Subscription Request]
     ValidData -->|No| InvalidData[Send Validation Error to Customer]
 
-    Review -->|Approved?| Approval{Yes/No}
+    Review --> Approval{Approved?}
     Approval -->|Yes| BuildName[Build Subscription Name]
     Approval -->|No| Rejection[Send Rejection Message to Customer]
 
     BuildName --> Create[Create Azure Subscription]
-    Create --> Confirmation[Send Subscription Confirmation to Customer]
-
-    InvalidData --> End[Order Aborted: Invalid Data]
-    Rejection --> OrderRejected[Order Rejected]
+    Create --> CreateStatus{Creation successful?}
+    CreateStatus -->|Yes| Success[Subscription Successfully Created]
+    CreateStatus -->|No| ProvisionFailure[Provisioning Failed]
     
-    Create --> Success[Subscription Successfully Created]
-    Create --> ProvisionFailure[Provisioning Failed]
+    Success --> Confirmation[Send Subscription Confirmation to Customer]
+    Confirmation --> End[Process Completed]
+
+    InvalidData --> EndError1[Order Aborted: Invalid Data]
+    Rejection --> EndError2[Order Rejected]
+    ProvisionFailure --> EndError3[Order Failed: Provisioning Error]
 ```
+
+&nbsp;
 
 __Bestellformular__
 
@@ -485,6 +490,163 @@ Diese Architektur ermöglicht eine vollständige Entkopplung der einzelnen Kompo
 
 # 5 Umsetzung
 
+## 5.1 Infrastructure as Code mit OpenTofu
+
+Die gesamte Azure-Infrastruktur wird mit **OpenTofu** (Terraform) verwaltet und ist in zwei Hauptbereiche gegliedert:
+
+### Bootstrap-Infrastruktur (`bootstrap/`)
+
+Die Bootstrap-Umgebung wird **lokal von einem Admin-Account** deployed und dient als Basis für die CI/CD-Pipeline:
+
+- **Service Principal:** Zentrale Identität für GitLab CI/CD mit Contributor-Rechten auf Management und Target Subscription
+- **Storage Account:** Remote State Backend für OpenTofu mit Blob Container und State Locking
+- **Key Vault:** Sichere Verwaltung von Secrets (Client Secret, DB Passwörter)
+
+**Wichtig:** Der Bootstrap-Prozess wird nur einmal ausgeführt und ist **nicht Teil der CI/CD-Pipeline**, da er privilegierte Admin-Rechte erfordert.
+
+### Haupt-Infrastruktur (`bin/`)
+
+Die Haupt-Infrastruktur wird vollständig über **GitLab CI/CD** verwaltet:
+
+- **Resource Group:** Container für alle Azure-Ressourcen
+- **Virtual Network (VNet):** Privates Netzwerk mit 2 Subnets (ACI Subnet mit Delegation für Container Instance, Default Subnet für zukünftige Ressourcen)
+- **Container Registry & Instance:** Hosting der Camunda Platform als Docker Container
+- **PostgreSQL Flexible Server:** Persistente Datenbank für Camunda-Prozesse
+- **Function App:** Azure Functions für Backend-Logik (Subscription-Erstellung, Approval-Tasks)
+- **Static Web App:** Hosting des HTML/JavaScript-Frontends
+- **Application Insights:** Monitoring und Logging aller Komponenten
+
+**Modularisierung:** Die Infrastruktur ist in wiederverwendbare Terraform-Module strukturiert (`modules/container`, `modules/postgres`, etc.).
+
+## 5.2 BPMN-Prozess mit Camunda
+
+Der Subscription-Bestellprozess wurde in **Camunda Modeler** nach BPMN 2.0 Standard modelliert:
+
+### Prozess-Key: `SubscriptionOrderProcess`
+
+Der BPMN-Prozess ist als **Collaboration** mit zwei Pools aufgebaut:
+1. **Customer Pool** - Repräsentiert den Endbenutzer (Fill out order form)
+2. **Azure Subscription Process Pool** - Backend-Prozess mit zwei Lanes:
+   - **System/Automation Lane:** Service Tasks für automatisierte Aktionen
+   - **Cloud Services Team Lane:** User Tasks für manuelle Genehmigungen
+
+**Kernelemente:**
+
+**Service Tasks (mit `camunda:delegateExpression="dummyDelegate"`):**
+- **Validate Input Data:** Prüfung der Formulardaten
+- **Build Subscription Name:** Generierung des Subscription-Namens
+- **Create Azure Subscription:** Aufruf der Azure Function zur Subscription-Erstellung
+- **Send Validation Error / Rejection / Provisioning Error:** Fehler-Kommunikation zum Customer
+- **Send Subscription Confirmation:** Success-Nachricht mit Subscription ID
+
+**User Tasks:**
+- **Fill out subscription order form** (Customer Pool) - Mit `camunda:formKey="embedded:deployment:index.html"`
+- **Review of Subscription Request** (Cloud Services Team) - Manuelle Genehmigung
+
+**Message Events mit expliziten `messageRef`-Attributen:**
+- `Message_ValidationError` → Event_0nr1701
+- `Message_Rejection` → Event_0mt0b1f
+- `Message_ProvisioningError` → Event_189kaz5
+- `Message_SubscriptionInfo` → Event_1hkaeep
+
+**Gateways:**
+- **Exclusive Gateway "Is the data valid?"** - Routing nach Validierung
+- **Exclusive Gateway "Approved?"** - Routing nach Genehmigung
+
+**Message Flows zwischen Pools:**
+- Customer → Azure Process (Order Form Submission)
+- Azure Process → Customer (Validation/Rejection/Error/Success Messages)
+
+**Wichtig:** Die Service Tasks verwenden **Dummy Delegates** (`camunda:delegateExpression="dummyDelegate"`), da die eigentliche Logik in **Azure Functions** ausgelagert ist. Die Camunda-Engine dient primär als Workflow-Orchestrator.
+
+## 5.3 Frontend-Entwicklung
+
+Das Frontend ist als **Single-Page Application (SPA)** implementiert:
+
+### Technologie-Stack:
+- **HTML5:** Semantisches Markup mit Accessibility-Features
+- **Tailwind CSS:** Utility-First CSS Framework (via CDN)
+- **Vanilla JavaScript:** Keine zusätzlichen Frameworks
+
+### Architektur:
+```
+frontend/
+├── index.html       # Order Form mit Contoso corporate design
+└── script.js        # Direkte Camunda REST API Integration
+```
+
+## 5.4 Azure Functions Backend
+
+Das eigentliche Backend besteht aus **Python Azure Functions**, die von den Camunda Service Tasks aufgerufen werden:
+
+### Function App Struktur:
+```
+app/
+├── host.json
+├── requirements.txt
+└── functions/
+    ├── create_subscription/     # Hauptfunktion: Azure Subscription erstellen
+    ├── start_process/            # Camunda Process starten (alternative Entry Point)
+    ├── approve_task/             # Camunda Task abschließen
+    ├── get_pending_approvals/    # Offene Tasks abrufen
+    └── shared/
+        └── camunda_client.py     # Wiederverwendbare Camunda REST API Wrapper
+```
+
+## 5.5 GitLab CI/CD Pipeline
+
+Die vollständige Deployment-Pipeline ist in `.gitlab-ci.yml` definiert mit **6 Stages**:
+
+### Pipeline Architecture:
+
+```
+validate → plan → apply
+                    ↓
+           deploy-function-app
+                    ↓
+         build-static-web-app
+                    ↓
+        deploy-static-web-app
+```
+
+### Stage Details:
+
+**1. validate** - OpenTofu Validation
+- `tofu fmt -recursive` (Code Formatting)
+- `tofu init` (Provider & Module Download)
+- `tofu validate` (Syntax & Configuration Check)
+- **Artifacts:** `.terraform/`, `.terraform.lock.hcl`
+
+**2. plan** - Terraform Plan Generation
+- `tofu plan -out=tfplan` (Execution Plan)
+- `tofu show -no-color tfplan > plan.txt` (Human-readable Plan)
+- **Artifacts:** `tfplan`, `plan.txt` (1 week retention)
+
+**3. apply** - Infrastructure Deployment
+- `tofu apply -auto-approve` (Nur auf `main` Branch)
+- Generiert `.env` File mit Service Principal Credentials für Function App
+- **Artifacts:** `app/.env` (1 day retention)
+
+**4. deploy-function-app** - Azure Functions Deployment
+- Installiert Azure Functions Core Tools 4
+- Python Virtual Environment Setup + `pip install -r requirements.txt`
+- Setzt `SIMULATION_MODE` App Setting (default: `true`)
+- **CORS Konfiguration:** Fügt Static Web App Hostname zu Allowed Origins hinzu
+- Erstellt `function-app.zip` Deployment Package
+- Deployed via `az functionapp deployment source config-zip`
+
+**5. build-static-web-app** - Frontend Build
+- Kopiert `frontend/*` nach `build/app/`
+- Ersetzt Platzhalter in `config.js`:
+  - `${API_BASE_URL}` → Function App URL
+  - `${SIMULATION_MODE}` → CI/CD Variable Wert
+  - `${BUILD_DATE}` → Deployment Timestamp
+- **Artifacts:** `build/app/` (1 day retention)
+
+**6. deploy-static-web-app** - Static Web App Deployment
+- **SWA CLI Deployment** (nicht `az staticwebapp upload-files`!)
+- Fetches Deployment Token via `az staticwebapp secrets list`
+- `swa deploy ${BUILD_OUTPUT_PATH} --deployment-token "${DEPLOYMENT_TOKEN}"`
 
 # 6 Testverfahren
 
