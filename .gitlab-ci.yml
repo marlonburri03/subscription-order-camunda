@@ -319,19 +319,20 @@ deploy-static-web-app:
   stage: deploy-swa
   image: ubuntu:22.04
   before_script:
-  - apt-get update -y && apt-get install -y curl jq
+  - apt-get update -y && apt-get install -y curl jq nodejs npm
   - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
+  - npm install -g @azure/static-web-apps-cli
   script:
   - echo "Deploying Static Web App to Azure..."
   - cd ${CI_PROJECT_DIR}
   - az login --service-principal -u "${AZURE_CLIENT_ID}" -p "${AZURE_CLIENT_SECRET}" --tenant "${AZURE_TENANT_ID}"
   - az account set --subscription "${AZURE_SUBSCRIPTION_ID}"
-  - echo "Fetching Static Web App details..."
-  - az staticwebapp show --name "${AZURE_STATIC_WEB_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --query '{id:id, defaultHostname:defaultHostname}' -o json
-  - echo "Uploading files to Static Web App..."
-  - az staticwebapp upload-files --name "${AZURE_STATIC_WEB_APP_NAME}" --source "${BUILD_OUTPUT_PATH}" --resource-group "${AZURE_RESOURCE_GROUP}"
+  - echo "Fetching Static Web App deployment token..."
+  - export DEPLOYMENT_TOKEN=$(az staticwebapp secrets list --name "${AZURE_STATIC_WEB_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --query 'properties.apiKey' -o tsv)
+  - echo "Deploying with SWA CLI..."
+  - swa deploy ${BUILD_OUTPUT_PATH} --deployment-token "${DEPLOYMENT_TOKEN}" --env production
   - echo "Static Web App deployed successfully!"
-  - echo "Access your app at:https://${AZURE_STATIC_WEB_APP_NAME}.azurestaticapps.net"
+  - echo "Access your app at:https://gentle-island-0cb608103.3.azurestaticapps.net"
   needs:
   - build-static-web-app
   dependencies:
@@ -339,6 +340,6 @@ deploy-static-web-app:
   when: on_success
   environment:
     name: static-web-app
-    url: "https://${AZURE_STATIC_WEB_APP_NAME}.azurestaticapps.net"
+    url: "https://gentle-island-0cb608103.3.azurestaticapps.net"
     action: prepare
   allow_failure: false
