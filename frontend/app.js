@@ -1,4 +1,12 @@
 // Azure Subscription Order Form - JavaScript
+
+// Get API configuration
+const API_BASE_URL = window.CONFIG?.API_BASE_URL || 'http://localhost:7071/api';
+const SIMULATION_MODE = window.CONFIG?.SIMULATION_MODE !== undefined ? window.CONFIG.SIMULATION_MODE : true;
+
+console.log('Frontend initialized with API URL:', API_BASE_URL);
+console.log('Simulation Mode:', SIMULATION_MODE);
+
 document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('orderForm');
     const submitButton = document.getElementById('submitButton');
@@ -131,70 +139,66 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function submitForm() {
+        // Show loading state
+        const buttonText = submitButton.querySelector('span') || submitButton;
+        const originalText = buttonText.textContent;
+        submitButton.disabled = true;
+        buttonText.textContent = 'Submitting...';
+        
         // Collect form data
         const formData = {
-            firstResponsibleName: document.getElementById('firstResponsibleName').value,
-            firstResponsibleShortname: document.getElementById('firstResponsibleShortname').value,
-            firstResponsibleEmail: document.getElementById('firstResponsibleEmail').value,
+            responsibleName: document.getElementById('firstResponsibleName').value,
+            responsibleShortname: document.getElementById('firstResponsibleShortname').value,
+            responsibleEmail: document.getElementById('firstResponsibleEmail').value,
             secondResponsibleName: document.getElementById('secondResponsibleName').value,
             secondResponsibleShortname: document.getElementById('secondResponsibleShortname').value,
             secondResponsibleEmail: document.getElementById('secondResponsibleEmail').value,
             institute: document.getElementById('institute').value,
-            initialCostcenter: document.getElementById('initialCostcenter').value,
+            costCenter: document.getElementById('initialCostcenter').value,
             subscriptionType: document.querySelector('input[name="subscriptionType"]:checked').value,
+            workload: document.querySelector('input[name="subscriptionType"]:checked').value === 'production' ? 'Production' : 'DevTest',
+            projectName: document.getElementById('institute').value,
+            projectShortname: document.getElementById('institute').value.toLowerCase().substring(0, 10),
+            description: `Azure Subscription for ${document.getElementById('institute').value}`,
             environments: getSelectedEnvironments(),
             termsAgreed: document.getElementById('termsAgreed').checked
         };
 
-        // Prepare Camunda payload format
-        const camundaPayload = {
-            variables: {
-                firstResponsibleName: { value: formData.firstResponsibleName, type: "String" },
-                firstResponsibleShortname: { value: formData.firstResponsibleShortname, type: "String" },
-                firstResponsibleEmail: { value: formData.firstResponsibleEmail, type: "String" },
-                secondResponsibleName: { value: formData.secondResponsibleName, type: "String" },
-                secondResponsibleShortname: { value: formData.secondResponsibleShortname, type: "String" },
-                secondResponsibleEmail: { value: formData.secondResponsibleEmail, type: "String" },
-                institute: { value: formData.institute, type: "String" },
-                initialCostcenter: { value: formData.initialCostcenter, type: "String" },
-                subscriptionType: { value: formData.subscriptionType, type: "String" },
-                environments: { value: JSON.stringify(formData.environments), type: "String" },
-                termsAgreed: { value: formData.termsAgreed, type: "Boolean" }
-            }
-        };
-
-        // Log to console
         console.log('=== Azure Subscription Order ===');
+        console.log('Submitting to:', `${API_BASE_URL}/start_process`);
         console.log('Form Data:', formData);
-        console.log('Camunda Payload:', camundaPayload);
+        console.log('Simulation Mode:', SIMULATION_MODE);
         console.log('================================');
 
-        fetch('http://camunda-dev-marlob.northeurope.azurecontainer.io:8080/engine-rest/process-definition/key/azure-subscription-order/start', {
+        // Call Azure Function to start Camunda process
+        fetch(`${API_BASE_URL}/start_process`, {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json',
-                // Add authentication headers if required
-                // 'Authorization': 'Bearer YOUR_TOKEN'
+                'Content-Type': 'application/json'
             },
-            body: JSON.stringify(camundaPayload)
+            body: JSON.stringify(formData)
         })
         .then(response => {
             if (!response.ok) {
-                throw new Error('Network response was not ok');
+                return response.json().then(errorData => {
+                    throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+                });
             }
             return response.json();
         })
         .then(data => {
             console.log('Success:', data);
-            showSuccess();
+            showSuccess(data.processInstanceId || 'N/A');
         })
         .catch(error => {
             console.error('Error:', error);
-            alert('Fehler beim Senden der Bestellung. Bitte versuchen Sie es erneut.');
+            showError('formErrors', `Order submission failed: ${error.message}. Please try again or contact IT support.`);
+        })
+        .finally(() => {
+            // Reset button state
+            submitButton.disabled = false;
+            buttonText.textContent = originalText;
         });
-
-        // For now, show success immediately
-        showSuccess();
     }
 
     function getSelectedEnvironments() {
@@ -202,9 +206,33 @@ document.addEventListener('DOMContentLoaded', function() {
         return Array.from(checkboxes).map(cb => cb.value);
     }
 
-    function showSuccess() {
+    function showSuccess(processInstanceId) {
         // Disable submit button
         submitButton.disabled = true;
+        
+        // Update success message with process instance ID
+        const messageElement = successBanner.querySelector('.success-message') || successBanner;
+        const baseMessage = 'Ihre Bestellung wurde erfolgreich übermittelt!';
+        
+        if (processInstanceId && processInstanceId !== 'N/A') {
+            if (SIMULATION_MODE) {
+                messageElement.innerHTML = `
+                    <strong>${baseMessage}</strong><br>
+                    <span style="font-size: 0.9em; opacity: 0.9;">
+                        Simulation Mode - Prozess-ID: ${processInstanceId}
+                    </span>
+                `;
+            } else {
+                messageElement.innerHTML = `
+                    <strong>${baseMessage}</strong><br>
+                    <span style="font-size: 0.9em; opacity: 0.9;">
+                        Prozess-ID: ${processInstanceId}
+                    </span>
+                `;
+            }
+        } else {
+            messageElement.innerHTML = `<strong>${baseMessage}</strong>`;
+        }
         
         // Show success banner
         successBanner.classList.add('show');
@@ -212,7 +240,7 @@ document.addEventListener('DOMContentLoaded', function() {
         // Scroll to top
         window.scrollTo({ top: 0, behavior: 'smooth' });
 
-        // Reset form after 2 seconds
+        // Reset form after 3 seconds
         setTimeout(() => {
             form.reset();
             submitButton.disabled = false;

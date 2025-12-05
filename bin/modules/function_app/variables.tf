@@ -39,6 +39,42 @@ variable "app_settings" {
   default     = {}
 }
 
+variable "cors_allowed_origins" {
+  description = "List of allowed origins for CORS (e.g., Static Web App URL)"
+  type        = list(string)
+  default     = ["http://localhost:3000"]
+}
+
+variable "key_vault_sp_client_id_uri" {
+  description = "Key Vault secret URI for Service Principal Client ID"
+  type        = string
+  default     = ""
+}
+
+variable "key_vault_sp_client_secret_uri" {
+  description = "Key Vault secret URI for Service Principal Client Secret"
+  type        = string
+  default     = ""
+}
+
+variable "key_vault_sp_tenant_id_uri" {
+  description = "Key Vault secret URI for Service Principal Tenant ID"
+  type        = string
+  default     = ""
+}
+
+variable "key_vault_enrollment_account_id_uri" {
+  description = "Key Vault secret URI for EA Enrollment Account ID"
+  type        = string
+  default     = ""
+}
+
+variable "simulation_mode" {
+  description = "Enable simulation mode for subscription creation (true/false)"
+  type        = string
+  default     = "true"
+}
+
 variable "tags" {
   description = "Tags to apply to all resources"
   type        = map(string)

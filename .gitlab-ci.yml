@@ -1,7 +1,19 @@
+# GitLab CI/CD Pipeline for Azure Subscription Ordering System
+# 
+# Required CI/CD Variables (Settings > CI/CD > Variables):
+# - AZURE_CLIENT_ID: Service Principal Application ID (from Terraform output or Azure Portal)
+# - AZURE_CLIENT_SECRET: Service Principal Client Secret (from Terraform output or Azure Portal)
+# - AZURE_TENANT_ID: Azure AD Tenant ID (00000000-0000-0000-0000-000000000011)
+# - SIMULATION_MODE: Enable simulation mode for testing (default: true)
+#
+# Optional Variables:
+# - TF_VAR_enrollment_account_id: EA Enrollment Account ID for production subscription creation
+
 stages:
 - validate
 - plan
 - apply
+- deploy-function
 - build
 - deploy-swa
 
@@ -22,8 +34,11 @@ variables:
   AZURE_SUBSCRIPTION_ID: "00000000-0000-0000-0000-000000000012"
   AZURE_RESOURCE_GROUP: "rg-camunda-dev-ne-01"
   AZURE_STATIC_WEB_APP_NAME: "webapp-camunda-dev-01"
-  APP_SOURCE_PATH: "${CI_PROJECT_DIR}/app/frontend"
+  AZURE_FUNCTION_APP_NAME: "func-camunda-dev-ne-01"
+  APP_SOURCE_PATH: "${CI_PROJECT_DIR}/frontend"
+  FUNCTION_APP_SOURCE_PATH: "${CI_PROJECT_DIR}/app"
   BUILD_OUTPUT_PATH: "${CI_PROJECT_DIR}/build/app"
+  PYTHON_VERSION: "3.11"
 
 image: ubuntu:22.04
 
@@ -38,7 +53,6 @@ default:
   - chmod +x install-opentofu.sh
   - ./install-opentofu.sh --install-method deb
   - tofu --version || true
-  # NOTE: Do NOT run `az login` here. OpenTofu must authenticate with ARM_* env vars.
 
 cache:
   key: "${TF_CACHE_KEY}"
@@ -142,15 +156,130 @@ destroy:
     name: production
     action: stop
 
+deploy-function-app:
+  stage: deploy-function
+  image: ubuntu:22.04
+  before_script:
+  - echo "Installing prerequisites for Function App deployment..."
+  - apt-get update -y
+  - apt-get install -y curl gnupg software-properties-common wget unzip python3 python3-pip python3-venv
+  - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
+  # Install Azure Functions Core Tools
+  - wget -q https://packages.microsoft.com/config/ubuntu/22.04/packages-microsoft-prod.deb
+  - dpkg -i packages-microsoft-prod.deb
+  - apt-get update
+  - apt-get install -y azure-functions-core-tools-4
+  script:
+  - echo "Deploying Azure Function App..."
+  - cd ${FUNCTION_APP_SOURCE_PATH}
+  
+  # Login to Azure
+  - az login --service-principal -u "${AZURE_CLIENT_ID}" -p "${AZURE_CLIENT_SECRET}" --tenant "${AZURE_TENANT_ID}"
+  - az account set --subscription "${AZURE_SUBSCRIPTION_ID}"
+  
+  # Install Python dependencies
+  - echo "Installing Python dependencies..."
+  - python3 -m venv .venv
+  - source .venv/bin/activate
+  - pip install --upgrade pip
+  - pip install -r requirements.txt
+  
+  # Get Function App details from Terraform outputs
+  - cd ${TF_ROOT}
+  - export FUNCTION_APP_NAME=$(tofu output -raw function_app_name 2>/dev/null || echo "${AZURE_FUNCTION_APP_NAME}")
+  - cd ${FUNCTION_APP_SOURCE_PATH}
+  
+  # Configure Function App settings (environment variables)
+  - echo "Configuring Function App settings..."
+  - az functionapp config appsettings set --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --settings "SIMULATION_MODE=${SIMULATION_MODE:-true}"
+  
+  # Get Static Web App hostname for CORS
+  - export SWA_HOSTNAME=$(az staticwebapp show --name "${AZURE_STATIC_WEB_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --query 'defaultHostname' -o tsv)
+  - echo "Static Web App hostname: ${SWA_HOSTNAME}"
+  
+  # Update CORS to include Static Web App URL
+  - echo "Updating CORS configuration..."
+  - az functionapp cors add --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --allowed-origins "https://${SWA_HOSTNAME}" || true
+  - az functionapp cors add --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --allowed-origins "http://localhost:3000" || true
+  
+  # Create deployment package
+  - echo "Creating deployment package..."
+  - mkdir -p ${CI_PROJECT_DIR}/function-deploy
+  - cp -r functions ${CI_PROJECT_DIR}/function-deploy/
+  - cp host.json ${CI_PROJECT_DIR}/function-deploy/
+  - cp requirements.txt ${CI_PROJECT_DIR}/function-deploy/
+  - cp .funcignore ${CI_PROJECT_DIR}/function-deploy/ 2>/dev/null || echo ".funcignore not found, skipping"
+  - cd ${CI_PROJECT_DIR}/function-deploy
+  
+  # Create zip package
+  - zip -r function-app.zip .
+  
+  # Deploy using Azure CLI
+  - echo "Deploying Function App package..."
+  - az functionapp deployment source config-zip --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --src function-app.zip
+  
+  # Wait for deployment to complete
+  - echo "Waiting for deployment to complete..."
+  - sleep 30
+  
+  # Verify deployment
+  - echo "Verifying Function App deployment..."
+  - az functionapp show --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --query '{name:name, state:state, defaultHostName:defaultHostName}' -o json
+  
+  # List deployed functions
+  - echo "Deployed functions:"
+  - az functionapp function list --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" -o table || echo "Unable to list functions (may need a moment to sync)"
+  
+  - echo "Function App deployed successfully!"
+  - echo "Function App URL: https://${FUNCTION_APP_NAME}.azurewebsites.net"
+  
+  artifacts:
+    name: "function-app-deploy-${CI_COMMIT_REF_SLUG}"
+    paths:
+    - ${CI_PROJECT_DIR}/function-deploy/function-app.zip
+    expire_in: 1 week
+  needs:
+  - apply
+  dependencies:
+  - apply
+  when: on_success
+  environment:
+    name: function-app
+    url: "https://${AZURE_FUNCTION_APP_NAME}.azurewebsites.net"
+    action: prepare
+  allow_failure: false
+
 build-static-web-app:
   stage: build
   image: ubuntu:22.04
   before_script:
+  - apt-get update -y && apt-get install -y curl jq
+  - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
   - echo "Building Static Web App artifacts..."
   script:
   - echo "Preparing Static Web App files..."
   - mkdir -p ${BUILD_OUTPUT_PATH}
   - cp -r ${APP_SOURCE_PATH}/* ${BUILD_OUTPUT_PATH}/
+  
+  # Login to Azure to get Function App URL
+  - az login --service-principal -u "${AZURE_CLIENT_ID}" -p "${AZURE_CLIENT_SECRET}" --tenant "${AZURE_TENANT_ID}"
+  - az account set --subscription "${AZURE_SUBSCRIPTION_ID}"
+  
+  # Get Function App hostname
+  - export FUNCTION_APP_HOSTNAME=$(az functionapp show --name "${AZURE_FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --query 'defaultHostName' -o tsv)
+  - export API_BASE_URL="https://${FUNCTION_APP_HOSTNAME}/api"
+  - echo "API Base URL: ${API_BASE_URL}"
+  
+  # Replace placeholders in config.js
+  - echo "Configuring frontend with API URL..."
+  - sed -i "s|\${API_BASE_URL}|${API_BASE_URL}|g" ${BUILD_OUTPUT_PATH}/config.js
+  - sed -i "s|\${ENVIRONMENT}|${CI_ENVIRONMENT_NAME:-dev}|g" ${BUILD_OUTPUT_PATH}/config.js
+  - sed -i "s|\${SIMULATION_MODE}|${SIMULATION_MODE:-true}|g" ${BUILD_OUTPUT_PATH}/config.js
+  - sed -i "s|\${BUILD_DATE}|$(date -u +%Y-%m-%dT%H:%M:%SZ)|g" ${BUILD_OUTPUT_PATH}/config.js
+  
+  - echo "Frontend configuration:"
+  - cat ${BUILD_OUTPUT_PATH}/config.js
+  
   - echo "Build completed. Files:"
   - ls -la ${BUILD_OUTPUT_PATH}
   artifacts:
@@ -160,6 +289,9 @@ build-static-web-app:
     expire_in: 1 day
   allow_failure: false
   needs:
+  - apply
+  - deploy-function-app
+  dependencies:
   - apply
   when: on_success
 

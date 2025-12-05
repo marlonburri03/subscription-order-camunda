@@ -222,3 +222,30 @@ variable "camunda_password" {
   description = "Camunda admin password"
   sensitive   = true
 }
+
+// key vault configuration
+variable "key_vault_name" {
+  type        = string
+  description = "The name of the Key Vault (must be globally unique, 3-24 characters)"
+}
+
+// azure EA configuration
+variable "enrollment_account_id" {
+  type        = string
+  description = "The Azure Enterprise Agreement Enrollment Account ID for subscription creation"
+  default     = ""
+  sensitive   = true
+}
+
+// environment configuration
+variable "environment" {
+  type        = string
+  description = "The environment name (dev, staging, production)"
+  default     = "dev"
+}
+
+variable "simulation_mode" {
+  type        = string
+  description = "Enable simulation mode for subscription creation (true/false)"
+  default     = "true"
+}

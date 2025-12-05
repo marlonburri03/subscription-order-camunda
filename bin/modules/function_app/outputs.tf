@@ -13,6 +13,11 @@ output "function_app_default_hostname" {
   value       = azurerm_linux_function_app.main.default_hostname
 }
 
+output "function_app_url" {
+  description = "Full URL of the Function App API"
+  value       = "https://${azurerm_linux_function_app.main.default_hostname}/api"
+}
+
 output "function_app_identity_principal_id" {
   description = "Principal ID of the Function App managed identity"
   value       = azurerm_linux_function_app.main.identity[0].principal_id
