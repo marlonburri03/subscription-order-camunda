@@ -3,20 +3,24 @@ data "azurerm_client_config" "current" {}
 
 // create key vault
 resource "azurerm_key_vault" "vault" {
-  name                        = var.key_vault_name
-  location                    = var.location
-  resource_group_name         = var.resource_group_name
-  enabled_for_disk_encryption = true
-  tenant_id                   = data.azurerm_client_config.current.tenant_id
-  soft_delete_retention_days  = var.soft_delete_retention_days
-  purge_protection_enabled    = var.purge_protection_enabled
-  sku_name                    = var.sku_name
+  name                          = var.key_vault_name
+  location                      = var.location
+  resource_group_name           = var.resource_group_name
+  enabled_for_disk_encryption   = true
+  tenant_id                     = data.azurerm_client_config.current.tenant_id
+  soft_delete_retention_days    = var.soft_delete_retention_days
+  purge_protection_enabled      = var.purge_protection_enabled
+  sku_name                      = var.sku_name
+  public_network_access_enabled = var.public_network_access_enabled
 
   // network ACLs
   network_acls {
     bypass         = var.network_acls_bypass
     default_action = var.network_acls_default_action
     ip_rules       = var.allowed_ip_ranges
+
+    // allow access from VNet subnets
+    virtual_network_subnet_ids = var.allowed_subnet_ids
   }
 
   tags = var.tags

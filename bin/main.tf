@@ -102,15 +102,15 @@ module "web_app" {
   web_app_name        = var.web_app_name
   location            = var.web_app_location
   resource_group_name = var.camunda_resource_group_name
-  
+
   // backend integration, will be populated after function_app is created
-  function_app_url = ""  // populated in outputs or manually after first apply
-  function_app_id  = ""  // populated in outputs or manually after first apply
-  
+  function_app_url = "" // populated in outputs or manually after first apply
+  function_app_id  = "" // populated in outputs or manually after first apply
+
   // configuration for frontend
   environment     = var.environment
   simulation_mode = var.simulation_mode
-  
+
   tags = var.tags
 
   depends_on = [module.resource_group]
@@ -126,22 +126,22 @@ module "function_app" {
   storage_account_name = var.storage_account_name
   app_insights_name    = var.app_insights_name
   log_analytics_name   = var.log_analytics_name
-  
+
   // cors configuration - allow static web app
   cors_allowed_origins = [
     "https://${module.web_app.default_hostname}",
-    "http://localhost:3000"  // for local development
+    "http://localhost:3000" // for local development
   ]
-  
+
   // simulation mode
   simulation_mode = var.simulation_mode
-  
+
   // key vault secret URIs (will be populated after key_vault module is created)
-  key_vault_sp_client_id_uri          = ""  // populated in second apply after key_vault exists
+  key_vault_sp_client_id_uri          = "" // populated in second apply after key_vault exists
   key_vault_sp_client_secret_uri      = ""
   key_vault_sp_tenant_id_uri          = ""
   key_vault_enrollment_account_id_uri = ""
-  
+
   app_settings = {
     "CAMUNDA_URL"      = var.container_ip_address_type == "Private" ? "http://${var.dns_record_name}.${var.private_dns_zone_name}:8080/engine-rest" : "http://${module.container.container_ip_address}:8080/engine-rest"
     "CAMUNDA_USERNAME" = var.camunda_username
@@ -172,25 +172,36 @@ module "key_vault" {
   key_vault_name      = var.key_vault_name
   location            = var.default_location
   resource_group_name = module.resource_group.resource_group_name
-  
+
+  // disable public access, use Deny default action
+  public_network_access_enabled = false
+  network_acls_default_action   = "Deny"
+  network_acls_bypass           = "AzureServices"
+
+  // allow access from VNet subnets
+  allowed_subnet_ids = [
+    module.vnet.default_subnet_id,
+    module.vnet.aci_subnet_id
+  ]
+
   // pass sp credentials from the bootstrap state
-  sp_client_id        = data.terraform_remote_state.bootstrap.outputs.service_principal_client_id
-  sp_client_secret    = data.terraform_remote_state.bootstrap.outputs.service_principal_client_secret
-  sp_tenant_id        = data.terraform_remote_state.bootstrap.outputs.service_principal_tenant_id
-  
+  sp_client_id     = data.terraform_remote_state.bootstrap.outputs.service_principal_client_id
+  sp_client_secret = data.terraform_remote_state.bootstrap.outputs.service_principal_client_secret
+  sp_tenant_id     = data.terraform_remote_state.bootstrap.outputs.service_principal_tenant_id
+
   // pass function app principal ID for access policy
   function_app_principal_id = module.function_app.function_app_identity_principal_id
-  
+
   // pass ACI principal ID for access policy (optional)
   aci_principal_id = azurerm_user_assigned_identity.aci.principal_id
-  
+
   // store enrollment account ID
   enrollment_account_id = var.enrollment_account_id
-  
+
   // store camunda and postgreSQL passwords
   camunda_password  = var.camunda_password
   postgres_password = var.postgres_admin_password
-  
+
   tags = var.tags
 
   depends_on = [module.function_app]

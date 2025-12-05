@@ -17,7 +17,7 @@ resource "azurerm_static_web_app" "web_app" {
 
 // link static web app to function app backend
 resource "azurerm_static_web_app_function_app_registration" "backend" {
-  count                 = var.function_app_id != "" ? 1 : 0
-  static_web_app_id     = azurerm_static_web_app.web_app.id
-  function_app_id       = var.function_app_id
+  count             = var.function_app_id != "" ? 1 : 0
+  static_web_app_id = azurerm_static_web_app.web_app.id
+  function_app_id   = var.function_app_id
 }

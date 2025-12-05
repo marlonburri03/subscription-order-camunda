@@ -54,7 +54,7 @@ resource "azurerm_role_assignment" "storage_blob_contributor" {
   lifecycle {
     create_before_destroy = true
   }
-}// assign contributor to the Service Principal on Target Subscription (Camunda-Dev)
+} // assign contributor to the Service Principal on Target Subscription (Camunda-Dev)
 resource "azurerm_role_assignment" "camunda_contributor_target" {
   count                            = var.target_subscription_id != "" ? 1 : 0
   scope                            = "/subscriptions/${var.target_subscription_id}"

@@ -43,6 +43,12 @@ variable "purge_protection_enabled" {
   default     = false
 }
 
+variable "public_network_access_enabled" {
+  description = "Whether public network access is enabled for the Key Vault. Contoso Policy requires this to be false."
+  type        = bool
+  default     = false
+}
+
 variable "network_acls_bypass" {
   description = "Specifies which traffic can bypass the network rules. Possible values are AzureServices and None."
   type        = string
@@ -50,13 +56,19 @@ variable "network_acls_bypass" {
 }
 
 variable "network_acls_default_action" {
-  description = "The default action when no rule matches. Possible values are Allow and Deny."
+  description = "The default action when no rule matches. Possible values are Allow and Deny. Contoso Policy requires Deny."
   type        = string
-  default     = "Allow"
+  default     = "Deny"
 }
 
 variable "allowed_ip_ranges" {
   description = "List of IP addresses or CIDR ranges allowed to access the Key Vault."
+  type        = list(string)
+  default     = []
+}
+
+variable "allowed_subnet_ids" {
+  description = "List of VNet subnet IDs allowed to access the Key Vault."
   type        = list(string)
   default     = []
 }
