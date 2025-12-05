@@ -14,6 +14,9 @@ resource "azurerm_subnet" "aci" {
   virtual_network_name = azurerm_virtual_network.camunda.name
   address_prefixes     = var.aci_subnet_address_prefix
 
+  // service endpoints for key vault access
+  service_endpoints = ["Microsoft.KeyVault"]
+
   // allows the container to create network interfaces and use private IPs
   delegation {
     name = "delegation"
@@ -30,4 +33,7 @@ resource "azurerm_subnet" "default" {
   resource_group_name  = var.resource_group_name
   virtual_network_name = azurerm_virtual_network.camunda.name
   address_prefixes     = var.default_subnet_address_prefix
+
+  // service endpoints for key vault access
+  service_endpoints = ["Microsoft.KeyVault"]
 }

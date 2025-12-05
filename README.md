@@ -432,41 +432,51 @@ Die Abbildung zeigt den Aufbau der Infrastruktur: Links ist das Connectivity-VNe
 Der automatisierte Bestellprozess für Azure Subscriptions durchläuft mehrere technische Komponenten, die nahtlos miteinander integriert sind. Der gesamte Ablauf beginnt beim Benutzer, der über ein Webformular eine neue Subscription anfordert, und endet mit der erfolgreichen Erstellung der Subscription in Azure. Die folgende Darstellung zeigt den technischen Ablauf aus Systemperspektive und verdeutlicht die Interaktionen zwischen den einzelnen Komponenten.
 
 ```mermaid
-sequenceDiagram
-    participant User as Benutzer
-    participant SWA as Static Web App<br/>(Order Form)
-    participant StartFunc as Azure Function<br/>start_process
-    participant Camunda as Camunda BPM<br/>(ACI)
-    participant CreateFunc as Azure Function<br/>create_subscription
-    participant AzureAPI as Azure Management API<br/>(EA Subscription API)
+flowchart LR
+    subgraph Frontend["🌐 Frontend"]
+        A[Benutzer füllt<br/>Bestellformular aus]
+        B[Static Web App<br/>Order Form]
+    end
+    
+    subgraph AzureFunctions["⚡ Azure Functions"]
+        C[start_process<br/>Formularvalidierung]
+        F[create_subscription<br/>Managed Identity Auth]
+    end
+    
+    subgraph Camunda["🔄 Camunda Workflow"]
+        D1[Validate Input]
+        D2[Manual Approval<br/>⏸️ Wartet auf Genehmigung]
+        D3[Build Subscription Name]
+    end
+    
+    subgraph Azure["☁️ Azure Management"]
+        G[Subscription Alias API<br/>PUT Request]
+        H[Provisioning Status<br/>GET Polling]
+        I[✅ Subscription Created]
+    end
 
-    User->>SWA: Bestellung ausfüllen und absenden
-    SWA->>StartFunc: POST /api/start_process<br/>(Bestelldaten)
-    
-    Note over StartFunc: Formularvalidierung
-    StartFunc->>Camunda: POST /engine-rest/process-definition/key/subscription_order/start
-    
-    Note over Camunda: Validate Input Task
-    Note over Camunda: Manual Approval Task<br/>(Wartet auf Genehmigung)
-    Note over Camunda: Build Subscription Name
-    
-    Camunda->>CreateFunc: POST /api/create_subscription<br/>(HTTP Service Task)
-    
-    Note over CreateFunc: Authentifizierung via<br/>Managed Identity
-    CreateFunc->>AzureAPI: PUT /providers/Microsoft.Subscription/<br/>aliases/{name}
-    AzureAPI-->>CreateFunc: 202 Accepted (Provisioning)
-    
-    Note over CreateFunc: Polling für Completion Status
-    CreateFunc->>AzureAPI: GET /providers/Microsoft.Subscription/<br/>aliases/{name}
-    AzureAPI-->>CreateFunc: 200 OK (Provisioned)
-    
-    CreateFunc-->>Camunda: Subscription ID & Status
-    Camunda-->>StartFunc: Process Instance ID
-    StartFunc-->>SWA: Erfolgsmeldung
-    SWA-->>User: Bestellung erfolgreich<br/>(Process Instance ID)
+    A -->|Absenden| B
+    B -->|POST /api/start_process| C
+    C -->|Start Process| D1
+    D1 --> D2
+    D2 -->|Approved| D3
+    D3 -->|HTTP Service Task| F
+    F -->|PUT /aliases| G
+    G -->|202 Accepted| H
+    H -->|Status Check| H
+    H -->|200 Provisioned| I
+    I -->|Subscription ID| F
+    F -->|Response| D3
+    D3 -->|Process Complete| C
+    C -->|Erfolgsmeldung| B
+    B -->|Bestätigung| A
+
+    style A fill:#e1f5ff
+    style I fill:#d4edda
+    style D2 fill:#fff3cd
 ```
 
-*Sequenzdiagramm des technischen Bestellablaufs für Azure Subscriptions.*
+*Flowchart des technischen Bestellablaufs für Azure Subscriptions.*
 
 Der Ablauf lässt sich in folgende Phasen unterteilen:
 
