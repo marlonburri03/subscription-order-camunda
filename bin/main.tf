@@ -173,9 +173,9 @@ module "key_vault" {
   location            = var.default_location
   resource_group_name = module.resource_group.resource_group_name
 
-  // disable public access, use Deny default action
-  public_network_access_enabled = false
-  network_acls_default_action   = "Deny"
+  // Network configuration: public access for GitLab.com runners (dev) or deny for self-hosted runners (prod)
+  public_network_access_enabled = var.key_vault_public_access_enabled
+  network_acls_default_action   = var.key_vault_public_access_enabled ? "Allow" : "Deny"
   network_acls_bypass           = "AzureServices"
 
   // allow access from GitLab runner and any admin IPs

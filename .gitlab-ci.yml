@@ -118,7 +118,7 @@ plan:
   script:
   - if ! command -v tofu >/dev/null 2>&1; then echo "tofu not found"; exit 1; fi
   - cd ${TF_ROOT}
-  - tofu plan -out=tfplan
+  - tofu plan -var-file="gitlab.tfvars" -out=tfplan
   - tofu show -no-color tfplan > plan.txt
   artifacts:
     name: "terraform-plan-${CI_COMMIT_REF_SLUG}"
