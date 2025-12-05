@@ -62,6 +62,15 @@ cache:
 validate:
   stage: validate
   before_script:
+  - echo "Installing prerequisites, Azure CLI and OpenTofu"
+  - apt-get update -y
+  - apt-get install -y curl gnupg software-properties-common apt-transport-https lsb-release ca-certificates jq
+  - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
+  - cd ${CI_PROJECT_DIR}
+  - curl --proto '=https' --tlsv1.2 -fsSL https://get.opentofu.org/install-opentofu.sh -o install-opentofu.sh
+  - chmod +x install-opentofu.sh
+  - ./install-opentofu.sh --install-method deb
+  - tofu --version || true
   - export ARM_CLIENT_ID="${AZURE_CLIENT_ID}"
   - export ARM_CLIENT_SECRET="${AZURE_CLIENT_SECRET}"
   - export ARM_TENANT_ID="${AZURE_TENANT_ID}"
@@ -83,6 +92,15 @@ validate:
 plan:
   stage: plan
   before_script:
+  - echo "Installing prerequisites, Azure CLI and OpenTofu"
+  - apt-get update -y
+  - apt-get install -y curl gnupg software-properties-common apt-transport-https lsb-release ca-certificates jq
+  - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
+  - cd ${CI_PROJECT_DIR}
+  - curl --proto '=https' --tlsv1.2 -fsSL https://get.opentofu.org/install-opentofu.sh -o install-opentofu.sh
+  - chmod +x install-opentofu.sh
+  - ./install-opentofu.sh --install-method deb
+  - tofu --version || true
   - export ARM_CLIENT_ID="${AZURE_CLIENT_ID}"
   - export ARM_CLIENT_SECRET="${AZURE_CLIENT_SECRET}"
   - export ARM_TENANT_ID="${AZURE_TENANT_ID}"
@@ -106,6 +124,15 @@ plan:
 apply:
   stage: apply
   before_script:
+  - echo "Installing prerequisites, Azure CLI and OpenTofu"
+  - apt-get update -y
+  - apt-get install -y curl gnupg software-properties-common apt-transport-https lsb-release ca-certificates jq
+  - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
+  - cd ${CI_PROJECT_DIR}
+  - curl --proto '=https' --tlsv1.2 -fsSL https://get.opentofu.org/install-opentofu.sh -o install-opentofu.sh
+  - chmod +x install-opentofu.sh
+  - ./install-opentofu.sh --install-method deb
+  - tofu --version || true
   - export ARM_CLIENT_ID="${AZURE_CLIENT_ID}"
   - export ARM_CLIENT_SECRET="${AZURE_CLIENT_SECRET}"
   - export ARM_TENANT_ID="${AZURE_TENANT_ID}"
@@ -139,6 +166,15 @@ apply:
 destroy:
   stage: apply
   before_script:
+  - echo "Installing prerequisites, Azure CLI and OpenTofu"
+  - apt-get update -y
+  - apt-get install -y curl gnupg software-properties-common apt-transport-https lsb-release ca-certificates jq
+  - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
+  - cd ${CI_PROJECT_DIR}
+  - curl --proto '=https' --tlsv1.2 -fsSL https://get.opentofu.org/install-opentofu.sh -o install-opentofu.sh
+  - chmod +x install-opentofu.sh
+  - ./install-opentofu.sh --install-method deb
+  - tofu --version || true
   - export ARM_CLIENT_ID="${AZURE_CLIENT_ID}"
   - export ARM_CLIENT_SECRET="${AZURE_CLIENT_SECRET}"
   - export ARM_TENANT_ID="${AZURE_TENANT_ID}"
