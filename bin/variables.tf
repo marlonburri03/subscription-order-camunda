@@ -214,7 +214,7 @@ variable "key_vault_allowed_ips" {
 variable "key_vault_public_access_enabled" {
   type        = bool
   description = "Enable public network access to Key Vault. Set to true for GitLab.com runners, false for production with self-hosted runners."
-  default     = false
+  default     = true
 }
 
 // azure EA configuration
