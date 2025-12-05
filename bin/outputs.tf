@@ -64,26 +64,26 @@ output "container_ip_address" {
   value       = module.container.container_ip_address
 }
 
-// service principal outputs
+// service principal outputs (from bootstrap state)
 output "service_principal_client_id" {
   description = "Die Client ID (Application ID) des Service Principals"
-  value       = module.service_principal.client_id
+  value       = data.terraform_remote_state.bootstrap.outputs.service_principal_client_id
 }
 
 output "service_principal_client_secret" {
   description = "Das Client Secret des Service Principals (sensibel!)"
-  value       = module.service_principal.client_secret
+  value       = data.terraform_remote_state.bootstrap.outputs.service_principal_client_secret
   sensitive   = true
 }
 
 output "service_principal_tenant_id" {
   description = "Die Tenant ID für den Service Principal"
-  value       = module.service_principal.tenant_id
+  value       = data.terraform_remote_state.bootstrap.outputs.service_principal_tenant_id
 }
 
 output "service_principal_object_id" {
   description = "Die Object ID des Service Principals"
-  value       = module.service_principal.object_id
+  value       = data.terraform_remote_state.bootstrap.outputs.service_principal_object_id
 }
 
 // postgreSQL outputs

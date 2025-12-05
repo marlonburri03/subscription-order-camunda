@@ -28,3 +28,8 @@ variable "tfstate_storage_account_id" {
   type        = string
   default     = ""
 }
+variable "target_subscription_id" {
+  description = "Target subscription ID where resources will be deployed (Camunda-Dev)"
+  type        = string
+  default     = ""
+}

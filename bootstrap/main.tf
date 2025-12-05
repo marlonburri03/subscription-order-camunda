@@ -34,7 +34,8 @@ module "service_principal" {
   service_principal_name     = var.service_principal_name
   secret_expiration_date     = var.secret_expiration_date
   role_definition_name       = var.role_definition_name
-  storage_account_name       = var.storage_account_name
-  storage_resource_group     = var.storage_resource_group
-  storage_container_name     = var.storage_container_name
+  resource_group_name        = var.resource_group_name
+  location                   = var.location
+  tfstate_storage_account_id = var.tfstate_storage_account_id
+  target_subscription_id     = var.target_subscription_id
 }

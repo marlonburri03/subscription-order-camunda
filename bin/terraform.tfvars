@@ -45,14 +45,6 @@ default_subnet_address_prefix = ["10.20.7.64/26"]
 web_app_name     = "webapp-camunda-dev-01"
 web_app_location = "westeurope"
 
-// service principal
-service_principal_name              = "sp-subscription-creator"
-service_principal_secret_expiration = "2026-12-31T23:59:59Z"
-service_principal_role              = "Contributor"
-
-// storage account for state (management subscription)
-tfstate_storage_account_id = "/subscriptions/00000000-0000-0000-0000-000000000013/resourceGroups/rg-tfstate-prod-ne-01/providers/Microsoft.Storage/storageAccounts/sttfstatene01"
-
 // postgreSQL database
 postgres_server_name    = "psql-camunda-dev-ne-01"
 postgres_admin_username = "camundaadmin"

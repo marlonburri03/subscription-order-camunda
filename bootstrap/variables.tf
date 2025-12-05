@@ -8,7 +8,7 @@ variable "subscription_id" {
 variable "tenant_id" {
   description = "Azure Tenant ID"
   type        = string
-  default     = "00000000-0000-0000-0000-000000000016"
+  default     = "00000000-0000-0000-0000-000000000011"
 }
 
 // service principal configuration
@@ -47,4 +47,31 @@ variable "storage_container_name" {
   description = "Container name for Terraform state"
   type        = string
   default     = "cnt-camunda-dev-ne-01"
+}
+
+// resource group configuration (for reference)
+variable "resource_group_name" {
+  description = "Name of the resource group (for reference/tagging)"
+  type        = string
+  default     = "rg-camunda-dev-ne-01"
+}
+
+variable "location" {
+  description = "Azure region"
+  type        = string
+  default     = "northeurope"
+}
+
+// terraform state storage account ID
+variable "tfstate_storage_account_id" {
+  description = "Resource ID of the Storage Account containing Terraform state files"
+  type        = string
+  default     = "/subscriptions/00000000-0000-0000-0000-000000000013/resourceGroups/rg-tfstate-prod-ne-01/providers/Microsoft.Storage/storageAccounts/sttfstatene01"
+}
+
+// target subscription for resource deployment
+variable "target_subscription_id" {
+  description = "Target subscription ID where resources will be deployed (Camunda-Dev)"
+  type        = string
+  default     = "00000000-0000-0000-0000-000000000012"
 }
