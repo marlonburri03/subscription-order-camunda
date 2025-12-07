@@ -208,7 +208,8 @@ build-and-push-container:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
   before_script:
-  - echo "Installing Docker CLI"
+  - echo "Installing Docker CLI and dependencies"
+  - apt-get update && apt-get install -y tar gzip
   - curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-27.4.0.tgz | tar xzvf - --strip 1 -C /usr/local/bin docker/docker
   - docker --version
   script:
