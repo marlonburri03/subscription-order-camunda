@@ -201,16 +201,23 @@ destroy:
 
 build-and-push-container:
   stage: build-container
-  image: mcr.microsoft.com/azure-cli:latest
+  image: ubuntu:22.04
   services:
   - docker:dind
   variables:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
   before_script:
-  - echo "Installing Docker CLI and dependencies"
-  - apt-get update && apt-get install -y tar gzip
-  - curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-27.4.0.tgz | tar xzvf - --strip 1 -C /usr/local/bin docker/docker
+  - echo "Installing Docker CLI and Azure CLI"
+  - apt-get update -y
+  - apt-get install -y ca-certificates curl apt-transport-https lsb-release gnupg
+  - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
+  - install -m 0755 -d /etc/apt/keyrings
+  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  - chmod a+r /etc/apt/keyrings/docker.asc
+  - echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | tee /etc/apt/sources.list.d/docker.list > /dev/null
+  - apt-get update -y
+  - apt-get install -y docker-ce-cli
   - docker --version
   script:
   - echo "Building custom Camunda container with integrated frontend..."
