@@ -23,9 +23,8 @@ stages:
 - validate
 - plan
 - apply
+- build-container
 - deploy-function
-- build
-- deploy-swa
 
 workflow:
   rules:
@@ -43,11 +42,8 @@ variables:
   TF_CACHE_KEY: ${TF_ROOT}
   AZURE_SUBSCRIPTION_ID: "00000000-0000-0000-0000-000000000012"
   AZURE_RESOURCE_GROUP: "rg-camunda-dev-ne-01"
-  AZURE_STATIC_WEB_APP_NAME: "webapp-camunda-dev-01"
   AZURE_FUNCTION_APP_NAME: "func-camunda-dev-ne-01"
-  APP_SOURCE_PATH: "${CI_PROJECT_DIR}/frontend"
   FUNCTION_APP_SOURCE_PATH: "${CI_PROJECT_DIR}/app"
-  BUILD_OUTPUT_PATH: "${CI_PROJECT_DIR}/build/app"
   PYTHON_VERSION: "3.11"
 
 image: ubuntu:22.04
@@ -203,6 +199,41 @@ destroy:
     name: production
     action: stop
 
+build-and-push-container:
+  stage: build-container
+  image: docker:latest
+  services:
+  - docker:dind
+  before_script:
+  - echo "Installing Azure CLI"
+  - apk add --no-cache python3 py3-pip
+  - pip3 install azure-cli
+  script:
+  - echo "Building custom Camunda container with integrated frontend..."
+  - az login --service-principal -u "${AZURE_CLIENT_ID}" -p "${AZURE_CLIENT_SECRET}" --tenant "${AZURE_TENANT_ID}"
+  - az account set --subscription "${AZURE_SUBSCRIPTION_ID}"
+  - echo "Getting ACR credentials"
+  - export ACR_NAME=$(az acr list --resource-group "${AZURE_RESOURCE_GROUP}" --query "[0].name" -o tsv)
+  - export ACR_LOGIN_SERVER=$(az acr list --resource-group "${AZURE_RESOURCE_GROUP}" --query "[0].loginServer" -o tsv)
+  - echo "ACR Name:${ACR_NAME}"
+  - echo "ACR Login Server:${ACR_LOGIN_SERVER}"
+  - echo "Logging into ACR..."
+  - az acr login --name "${ACR_NAME}"
+  - echo "Building Docker image..."
+  - docker build -t ${ACR_LOGIN_SERVER}/camunda-platform:${CI_COMMIT_SHORT_SHA} -t ${ACR_LOGIN_SERVER}/camunda-platform:latest .
+  - echo "Pushing image to ACR..."
+  - docker push ${ACR_LOGIN_SERVER}/camunda-platform:${CI_COMMIT_SHORT_SHA}
+  - docker push ${ACR_LOGIN_SERVER}/camunda-platform:latest
+  - echo "Container image pushed successfully!"
+  - echo "Restarting Container Instance to use new image..."
+  - az container restart --name $(az container list --resource-group "${AZURE_RESOURCE_GROUP}" --query "[0].name" -o tsv) --resource-group "${AZURE_RESOURCE_GROUP}"
+  - echo "Container Instance restarted!"
+  needs:
+  - apply
+  dependencies:
+  - apply
+  when: on_success
+
 deploy-function-app:
   stage: deploy-function
   image: ubuntu:22.04
@@ -233,11 +264,11 @@ deploy-function-app:
   - cd ${FUNCTION_APP_SOURCE_PATH}
   - echo "Configuring Function App settings..."
   - az functionapp config appsettings set --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --settings "SIMULATION_MODE=${SIMULATION_MODE:-true}"
-  - echo "Getting Static Web App hostname for CORS"
-  - export SWA_HOSTNAME=$(az staticwebapp show --name "${AZURE_STATIC_WEB_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --query 'defaultHostname' -o tsv)
-  - echo "Static Web App hostname:${SWA_HOSTNAME}"
+  - echo "Getting Camunda hostname for CORS"
+  - export CAMUNDA_HOSTNAME=$(az container show --name $(az container list --resource-group "${AZURE_RESOURCE_GROUP}" --query "[0].name" -o tsv) --resource-group "${AZURE_RESOURCE_GROUP}" --query 'ipAddress.fqdn' -o tsv)
+  - echo "Camunda hostname:${CAMUNDA_HOSTNAME}"
   - echo "Updating CORS configuration..."
-  - az functionapp cors add --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --allowed-origins "https://${SWA_HOSTNAME}" || true
+  - az functionapp cors add --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --allowed-origins "http://${CAMUNDA_HOSTNAME}:8080" || true
   - az functionapp cors add --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --allowed-origins "http://localhost:3000" || true
   - echo "Creating deployment package..."
   - mkdir -p ${CI_PROJECT_DIR}/function-deploy
@@ -272,74 +303,5 @@ deploy-function-app:
   environment:
     name: function-app
     url: "https://${AZURE_FUNCTION_APP_NAME}.azurewebsites.net"
-    action: prepare
-  allow_failure: false
-
-build-static-web-app:
-  stage: build
-  image: ubuntu:22.04
-  before_script:
-  - apt-get update -y && apt-get install -y curl jq
-  - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
-  - echo "Building Static Web App artifacts..."
-  script:
-  - echo "Preparing Static Web App files..."
-  - mkdir -p ${BUILD_OUTPUT_PATH}
-  - cp -r ${APP_SOURCE_PATH}/* ${BUILD_OUTPUT_PATH}/
-  - echo "Login to Azure to get Function App URL"
-  - az login --service-principal -u "${AZURE_CLIENT_ID}" -p "${AZURE_CLIENT_SECRET}" --tenant "${AZURE_TENANT_ID}"
-  - az account set --subscription "${AZURE_SUBSCRIPTION_ID}"
-  - echo "Getting Function App hostname"
-  - export FUNCTION_APP_HOSTNAME=$(az functionapp show --name "${AZURE_FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --query 'defaultHostName' -o tsv)
-  - export API_BASE_URL="https://${FUNCTION_APP_HOSTNAME}/api"
-  - echo "API Base URL:${API_BASE_URL}"
-  - echo "Replacing placeholders in config.js"
-  - sed -i "s|\${API_BASE_URL}|${API_BASE_URL}|g" ${BUILD_OUTPUT_PATH}/config.js
-  - sed -i "s|\${ENVIRONMENT}|${CI_ENVIRONMENT_NAME:-dev}|g" ${BUILD_OUTPUT_PATH}/config.js
-  - sed -i "s|\${SIMULATION_MODE}|${SIMULATION_MODE:-true}|g" ${BUILD_OUTPUT_PATH}/config.js
-  - sed -i "s|\${BUILD_DATE}|$(date -u +%Y-%m-%dT%H:%M:%SZ)|g" ${BUILD_OUTPUT_PATH}/config.js
-  - echo "Frontend configuration:"
-  - cat ${BUILD_OUTPUT_PATH}/config.js
-  - echo "Build completed. Files:"
-  - ls -la ${BUILD_OUTPUT_PATH}
-  artifacts:
-    name: "static-web-app-build-${CI_COMMIT_REF_SLUG}"
-    paths:
-    - ${BUILD_OUTPUT_PATH}
-    expire_in: 1 day
-  allow_failure: false
-  needs:
-  - apply
-  - deploy-function-app
-  dependencies:
-  - apply
-  when: on_success
-
-deploy-static-web-app:
-  stage: deploy-swa
-  image: node:18-bullseye  # Node.js 18 required for @azure/static-web-apps-cli >= 2.0.7
-  before_script:
-  - apt-get update -y && apt-get install -y curl jq
-  - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
-  - npm install -g @azure/static-web-apps-cli
-  script:
-  - echo "Deploying Static Web App to Azure..."
-  - cd ${CI_PROJECT_DIR}
-  - az login --service-principal -u "${AZURE_CLIENT_ID}" -p "${AZURE_CLIENT_SECRET}" --tenant "${AZURE_TENANT_ID}"
-  - az account set --subscription "${AZURE_SUBSCRIPTION_ID}"
-  - echo "Fetching Static Web App deployment token..."
-  - export DEPLOYMENT_TOKEN=$(az staticwebapp secrets list --name "${AZURE_STATIC_WEB_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --query 'properties.apiKey' -o tsv)
-  - echo "Deploying with SWA CLI..."
-  - swa deploy ${BUILD_OUTPUT_PATH} --deployment-token "${DEPLOYMENT_TOKEN}" --env production
-  - echo "Static Web App deployed successfully!"
-  - echo "Access your app at:https://gentle-island-0cb608103.3.azurestaticapps.net"
-  needs:
-  - build-static-web-app
-  dependencies:
-  - build-static-web-app
-  when: on_success
-  environment:
-    name: static-web-app
-    url: "https://gentle-island-0cb608103.3.azurestaticapps.net"
     action: prepare
   allow_failure: false

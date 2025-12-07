@@ -96,26 +96,6 @@ module "role_assignment" {
   container_group_principal_id = azurerm_user_assigned_identity.aci.principal_id
 }
 
-//create static web app
-module "web_app" {
-  source              = "./modules/web_app"
-  web_app_name        = var.web_app_name
-  location            = var.web_app_location
-  resource_group_name = var.camunda_resource_group_name
-
-  // backend integration, will be populated after function_app is created
-  function_app_url = "" // populated in outputs or manually after first apply
-  function_app_id  = "" // populated in outputs or manually after first apply
-
-  // configuration for frontend
-  environment     = var.environment
-  simulation_mode = var.simulation_mode
-
-  tags = var.tags
-
-  depends_on = [module.resource_group]
-}
-
 // create function app for camunda integration
 module "function_app" {
   source               = "./modules/function_app"
@@ -127,9 +107,9 @@ module "function_app" {
   app_insights_name    = var.app_insights_name
   log_analytics_name   = var.log_analytics_name
 
-  // cors configuration - allow static web app
+  // cors configuration - allow camunda container
   cors_allowed_origins = [
-    "https://${module.web_app.default_hostname}",
+    "http://${module.container.container_fqdn}:8080",
     "http://localhost:3000" // for local development
   ]
 

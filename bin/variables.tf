@@ -133,17 +133,6 @@ variable "dns_record_name" {
   default     = "app"
 }
 
-// static web app
-variable "web_app_name" {
-  description = "The name of the static web app."
-  type        = string
-}
-
-variable "web_app_location" {
-  description = "The location of the static web app."
-  type        = string
-}
-
 // postgreSQL database
 variable "postgres_server_name" {
   type        = string

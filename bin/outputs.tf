@@ -118,9 +118,3 @@ output "function_app_identity_principal_id" {
   description = "The Principal ID of the Function App Managed Identity"
   value       = module.function_app.function_app_identity_principal_id
 }
-
-// static web app outputs
-output "web_app_default_hostname" {
-  description = "The default hostname of the Static Web App"
-  value       = module.web_app.default_hostname
-}

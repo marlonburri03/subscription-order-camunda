@@ -41,10 +41,6 @@ aci_subnet_address_prefix     = ["10.20.7.0/26"]
 default_subnet_name           = "subnet-default"
 default_subnet_address_prefix = ["10.20.7.64/26"]
 
-// static web app
-web_app_name     = "webapp-camunda-dev-01"
-web_app_location = "westeurope"
-
 // postgreSQL database
 postgres_server_name    = "psql-camunda-dev-ne-01"
 postgres_admin_username = "camundaadmin"

@@ -1,11 +1,13 @@
 // Azure Subscription Order Form - JavaScript
 
-// Azure Function URL - acts as CORS proxy to Camunda
-const API_BASE_URL = window.CONFIG?.API_BASE_URL || 'http://localhost:7071/api';
-const START_PROCESS_URL = `${API_BASE_URL}/start_process`;
+// Camunda REST API - same origin, no CORS issues!
+// Since frontend is served from Camunda's Tomcat, we can use relative paths
+const CAMUNDA_BASE_URL = window.location.origin; // e.g., http://camunda-url:8080
+const START_PROCESS_URL = `${CAMUNDA_BASE_URL}/engine-rest/process-definition/key/SubscriptionOrderProcess/start`;
 const SIMULATION_MODE = window.CONFIG?.SIMULATION_MODE !== undefined ? window.CONFIG.SIMULATION_MODE : true;
 
-console.log('Frontend initialized with API URL:', API_BASE_URL);
+console.log('Frontend initialized');
+console.log('Camunda URL:', CAMUNDA_BASE_URL);
 console.log('Start Process URL:', START_PROCESS_URL);
 console.log('Simulation Mode:', SIMULATION_MODE);
 
@@ -147,25 +149,51 @@ document.addEventListener('DOMContentLoaded', function() {
         submitButton.disabled = true;
         buttonText.textContent = 'Submitting...';
         
-        // Collect form data - Azure Function will format it for Camunda
+        // Collect form data and prepare Camunda process variables
         const formData = {
-            "responsible": `${document.getElementById('firstResponsibleName').value} (${document.getElementById('firstResponsibleShortname').value})`,
-            "responsibleEmail": document.getElementById('firstResponsibleEmail').value,
-            "orgunit": document.getElementById('institute').value,
-            "cost_center": document.getElementById('initialCostcenter').value,
-            "subscriptionType": document.querySelector('input[name="subscriptionType"]:checked').value,
-            "workload": document.querySelector('input[name="subscriptionType"]:checked').value === 'production' ? 'Production' : 'DevTest',
-            "environments": getSelectedEnvironments().join(','),
-            "termsAgreed": document.getElementById('termsAgreed').checked
+            "variables": {
+                "responsible": {
+                    "value": `${document.getElementById('firstResponsibleName').value} (${document.getElementById('firstResponsibleShortname').value})`,
+                    "type": "String"
+                },
+                "responsibleEmail": {
+                    "value": document.getElementById('firstResponsibleEmail').value,
+                    "type": "String"
+                },
+                "orgunit": {
+                    "value": document.getElementById('institute').value,
+                    "type": "String"
+                },
+                "cost_center": {
+                    "value": document.getElementById('initialCostcenter').value,
+                    "type": "String"
+                },
+                "subscriptionType": {
+                    "value": document.querySelector('input[name="subscriptionType"]:checked').value,
+                    "type": "String"
+                },
+                "workload": {
+                    "value": document.querySelector('input[name="subscriptionType"]:checked').value === 'production' ? 'Production' : 'DevTest',
+                    "type": "String"
+                },
+                "environments": {
+                    "value": getSelectedEnvironments().join(','),
+                    "type": "String"
+                },
+                "termsAgreed": {
+                    "value": document.getElementById('termsAgreed').checked,
+                    "type": "Boolean"
+                }
+            }
         };
 
         console.log('=== Azure Subscription Order ===');
-        console.log('Submitting to Azure Function:', START_PROCESS_URL);
-        console.log('Form Data:', formData);
+        console.log('Submitting to Camunda:', START_PROCESS_URL);
+        console.log('Process Variables:', formData);
         console.log('Simulation Mode:', SIMULATION_MODE);
         console.log('================================');
 
-        // Send to Azure Function (CORS proxy to Camunda)
+        // Send directly to Camunda REST API (same origin - no CORS!)
         fetch(START_PROCESS_URL, {
             method: 'POST',
             headers: {
@@ -176,7 +204,7 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(response => {
             if (!response.ok) {
                 return response.json().then(errorData => {
-                    throw new Error(errorData.error || errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+                    throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
                 }).catch(() => {
                     throw new Error(`HTTP ${response.status}: ${response.statusText}`);
                 });
@@ -185,7 +213,7 @@ document.addEventListener('DOMContentLoaded', function() {
         })
         .then(data => {
             console.log('Success - Process started:', data);
-            showSuccess(data.processInstanceId || 'N/A');
+            showSuccess(data.id || 'N/A');
         })
         .catch(error => {
             console.error('Error:', error);
