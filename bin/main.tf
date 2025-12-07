@@ -96,6 +96,13 @@ module "role_assignment" {
   container_group_principal_id = azurerm_user_assigned_identity.aci.principal_id
 }
 
+// grant sp AcrPush rights for GitLab CI/CD
+resource "azurerm_role_assignment" "sp_acr_push" {
+  scope                = module.container.container_registry_id
+  role_definition_name = "AcrPush"
+  principal_id         = data.terraform_remote_state.bootstrap.outputs.service_principal_object_id
+}
+
 // create function app for camunda integration
 module "function_app" {
   source               = "./modules/function_app"

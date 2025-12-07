@@ -25,7 +25,7 @@ aci_identity_name = "aci-identity-camunda"
 container_name            = "camunda-container"
 container_os_type         = "Linux"
 dns_name_label            = "camunda-dev-marlob"
-container_image           = "camunda-bpm-platform:latest"
+container_image           = "camunda-platform:latest"
 container_port            = 8080
 container_ip_address_type = "Public"
 
