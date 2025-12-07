@@ -33,3 +33,9 @@ variable "target_subscription_id" {
   type        = string
   default     = ""
 }
+
+variable "acr_resource_id" {
+  description = "Resource ID of the Azure Container Registry for AcrPush role assignment"
+  type        = string
+  default     = ""
+}

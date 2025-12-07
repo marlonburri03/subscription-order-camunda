@@ -75,3 +75,9 @@ variable "target_subscription_id" {
   type        = string
   default     = "00000000-0000-0000-0000-000000000012"
 }
+
+variable "acr_resource_id" {
+  description = "Resource ID of the Azure Container Registry for AcrPush role assignment"
+  type        = string
+  default     = "/subscriptions/00000000-0000-0000-0000-000000000012/resourceGroups/rg-camunda-dev-ne-01/providers/Microsoft.ContainerRegistry/registries/acrCamundaDev01"
+}

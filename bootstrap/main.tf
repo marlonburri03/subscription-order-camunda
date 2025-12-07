@@ -38,4 +38,5 @@ module "service_principal" {
   location                   = var.location
   tfstate_storage_account_id = var.tfstate_storage_account_id
   target_subscription_id     = var.target_subscription_id
+  acr_resource_id            = var.acr_resource_id
 }

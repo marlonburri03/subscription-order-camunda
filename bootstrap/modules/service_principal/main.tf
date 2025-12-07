@@ -54,12 +54,27 @@ resource "azurerm_role_assignment" "storage_blob_contributor" {
   lifecycle {
     create_before_destroy = true
   }
-} // assign contributor to the Service Principal on Target Subscription (Camunda-Dev)
+} 
+
+// assign contributor to the Service Principal on Target Subscription (Camunda-Dev)
 resource "azurerm_role_assignment" "camunda_contributor_target" {
   count                            = var.target_subscription_id != "" ? 1 : 0
   scope                            = "/subscriptions/${var.target_subscription_id}"
   role_definition_name             = var.role_definition_name
   principal_id                     = azuread_service_principal.camunda_sp.object_id
+  skip_service_principal_aad_check = true
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+// assign AcrPush role for Service Principal on ACR
+resource "azurerm_role_assignment" "acr_push" {
+  count                = var.acr_resource_id != "" ? 1 : 0
+  scope                = var.acr_resource_id
+  role_definition_name = "AcrPush"
+  principal_id         = azuread_service_principal.camunda_sp.object_id
   skip_service_principal_aad_check = true
 
   lifecycle {
