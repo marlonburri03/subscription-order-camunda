@@ -129,7 +129,7 @@ module "function_app" {
   }
   tags = var.tags
 
-  depends_on = [module.container, module.web_app]
+  depends_on = [module.container]
 }
 
 // Reference Service Principal from Bootstrap State
