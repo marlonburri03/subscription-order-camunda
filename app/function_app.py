@@ -1,6 +1,7 @@
 """
 Azure Functions v2 - Main Entry Point
-All functions defined in this single file for simplicity
+All functions and services in this single file for production deployment compatibility
+This single-file approach ensures all dependencies are available in the Azure Functions runtime
 """
 import azure.functions as func
 import json
@@ -8,13 +9,421 @@ import logging
 import requests
 import os
 import time
-from typing import Dict, Any
+import hashlib
+import uuid
+import re
+from typing import Dict, Any, List, Optional
+from datetime import datetime, timedelta
+from functools import wraps
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+from azure.identity import ClientSecretCredential, DefaultAzureCredential
+
+# ============================================================================
+# INPUT VALIDATOR - INLINE
+# ============================================================================
+
+class ValidationError(Exception):
+    """Custom exception für Validierungsfehler"""
+    pass
+
+
+class SubscriptionInputValidator:
+    """Validiert Subscription Order Request Daten"""
+    
+    REQUIRED_FIELDS = [
+        'responsible',
+        'responsibleEmail',
+        'orgunit',
+        'cost_center',
+        'subscriptionType',
+        'workload',
+        'environments',
+        'termsAgreed'
+    ]
+    
+    VALID_SUBSCRIPTION_TYPES = [
+        'devtest',
+        'production',
+        'training',
+        'poc'
+    ]
+    
+    VALID_WORKLOADS = [
+        'web',
+        'database',
+        'ai-ml',
+        'iot',
+        'analytics',
+        'development'
+    ]
+    
+    VALID_ENVIRONMENTS = [
+        'dev',
+        'test',
+        'staging',
+        'production'
+    ]
+    
+    @staticmethod
+    def validate_order_request(data: Dict[str, Any]) -> List[str]:
+        """Validiere einen Subscription Order Request"""
+        errors = []
+        
+        if not isinstance(data, dict):
+            return ["Request body muss ein JSON object sein"]
+        
+        for field in SubscriptionInputValidator.REQUIRED_FIELDS:
+            if field not in data:
+                errors.append(f"Erforderliches Feld fehlt: {field}")
+            elif data[field] is None or data[field] == "":
+                errors.append(f"Feld '{field}' darf nicht leer sein")
+        
+        if errors:
+            return errors
+        
+        if not SubscriptionInputValidator._is_valid_email(data.get('responsibleEmail', '')):
+            errors.append("Ungültiges Email-Format")
+        
+        sub_type = data.get('subscriptionType', '').lower()
+        if sub_type not in SubscriptionInputValidator.VALID_SUBSCRIPTION_TYPES:
+            errors.append(f"Ungültiger subscriptionType: {sub_type}")
+        
+        workload = data.get('workload', '').lower()
+        if workload not in SubscriptionInputValidator.VALID_WORKLOADS:
+            errors.append(f"Ungültiger workload: {workload}")
+        
+        environments_str = data.get('environments', '')
+        if environments_str:
+            env_list = [e.strip().lower() for e in environments_str.split(',')]
+            invalid_envs = [e for e in env_list if e not in SubscriptionInputValidator.VALID_ENVIRONMENTS]
+            if invalid_envs:
+                errors.append(f"Ungültige environments: {', '.join(invalid_envs)}")
+        
+        if not data.get('termsAgreed', False):
+            errors.append("Bedingungen müssen akzeptiert werden")
+        
+        if len(data.get('responsible', '')) > 100:
+            errors.append("Name 'responsible' darf max. 100 Zeichen sein")
+        
+        if len(data.get('cost_center', '')) > 50:
+            errors.append("'cost_center' darf max. 50 Zeichen sein")
+        
+        return errors
+    
+    @staticmethod
+    def _is_valid_email(email: str) -> bool:
+        """Prüfe ob Email-Adresse gültig ist"""
+        pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+        return re.match(pattern, email) is not None
+
+
+# ============================================================================
+# AZURE SUBSCRIPTION SERVICE - INLINE
+# ============================================================================
+
+class AzureSubscriptionService:
+    """Service for creating Azure Subscriptions via Management API"""
+    
+    MANAGEMENT_API_VERSION = "2021-10-01"
+    BASE_URL = "https://management.azure.com"
+    
+    def __init__(self, simulation_mode: bool = False):
+        self.simulation_mode = simulation_mode
+        self.credential = None
+        self.access_token = None
+        
+        self.billing_account = os.environ.get("AZURE_BILLING_ACCOUNT")
+        self.billing_profile = os.environ.get("AZURE_BILLING_PROFILE")
+        self.invoice_section = os.environ.get("AZURE_INVOICE_SECTION")
+        self.management_group_id = os.environ.get("AZURE_MANAGEMENT_GROUP_ID", "/providers/Microsoft.Management/managementGroups/mg-root")
+        
+        if not self.simulation_mode:
+            self._initialize_credentials()
+    
+    def _initialize_credentials(self):
+        """Initialize Azure credentials"""
+        try:
+            client_id = os.environ.get("AZURE_CLIENT_ID")
+            client_secret = os.environ.get("AZURE_CLIENT_SECRET")
+            tenant_id = os.environ.get("AZURE_TENANT_ID")
+            
+            if client_id and client_secret and tenant_id:
+                logging.info("Authenticating with Service Principal")
+                self.credential = ClientSecretCredential(
+                    tenant_id=tenant_id,
+                    client_id=client_id,
+                    client_secret=client_secret
+                )
+            else:
+                logging.info("Authenticating with DefaultAzureCredential")
+                self.credential = DefaultAzureCredential()
+            
+            self.access_token = self.credential.get_token(
+                "https://management.azure.com/.default"
+            ).token
+            logging.info("Azure authentication successful")
+        except Exception as e:
+            logging.error(f"Failed to authenticate with Azure: {e}")
+            raise
+    
+    def create_subscription(
+        self,
+        subscription_name: str,
+        workload: str,
+        responsible: str,
+        responsible_email: str,
+        orgunit: str,
+        cost_center: str,
+        max_retries: int = 5,
+        retry_delay: int = 10
+    ) -> Dict[str, Any]:
+        """Create Azure Subscription with governance tags"""
+        if self.simulation_mode:
+            return self._create_simulated_subscription(
+                subscription_name, workload, responsible, orgunit, cost_center
+            )
+        
+        try:
+            logging.info(f"Creating Azure Subscription: {subscription_name}")
+            
+            alias_name = self._generate_alias_name(subscription_name)
+            subscription_id = self._create_subscription_alias(
+                alias_name, subscription_name, workload
+            )
+            
+            subscription_details = self._wait_for_provisioning(
+                subscription_id, max_retries, retry_delay
+            )
+            
+            self._apply_governance_tags(
+                subscription_id,
+                responsible,
+                responsible_email,
+                orgunit,
+                cost_center,
+                workload
+            )
+            
+            logging.info(f"Subscription created successfully: {subscription_id}")
+            
+            return {
+                "success": True,
+                "subscription_id": subscription_id,
+                "subscription_name": subscription_name,
+                "alias_name": alias_name,
+                "state": "Succeeded",
+                "message": f"Subscription '{subscription_name}' created successfully",
+                "simulation_mode": False,
+                "details": subscription_details
+            }
+        except Exception as e:
+            logging.error(f"Failed to create subscription: {e}")
+            return {
+                "success": False,
+                "error": str(e),
+                "subscription_name": subscription_name,
+                "simulation_mode": False
+            }
+    
+    def _create_subscription_alias(
+        self, alias_name: str, subscription_name: str, workload: str
+    ) -> str:
+        """Create subscription alias via Azure Management API"""
+        url = f"{self.BASE_URL}/providers/Microsoft.Subscription/aliases/{alias_name}?api-version={self.MANAGEMENT_API_VERSION}"
+        
+        headers = {
+            "Authorization": f"Bearer {self.access_token}",
+            "Content-Type": "application/json"
+        }
+        
+        payload = {
+            "properties": {
+                "displayName": subscription_name,
+                "workload": workload,
+                "billingScope": f"/providers/Microsoft.Billing/billingAccounts/{self.billing_account}/billingProfiles/{self.billing_profile}/invoiceSections/{self.invoice_section}",
+                "managementGroupId": self.management_group_id
+            }
+        }
+        
+        logging.info(f"Sending PUT request to create subscription alias: {alias_name}")
+        
+        response = requests.put(url, json=payload, headers=headers, timeout=30)
+        
+        if response.status_code in [200, 201]:
+            result = response.json()
+            subscription_id = result.get("properties", {}).get("subscriptionId")
+            logging.info(f"Subscription alias created: {subscription_id}")
+            return subscription_id
+        else:
+            error_msg = f"Failed to create subscription alias: {response.status_code} - {response.text}"
+            logging.error(error_msg)
+            raise Exception(error_msg)
+    
+    def _wait_for_provisioning(
+        self, subscription_id: str, max_retries: int, retry_delay: int
+    ) -> Dict[str, Any]:
+        """Poll subscription provisioning status with exponential backoff"""
+        url = f"{self.BASE_URL}/subscriptions/{subscription_id}?api-version={self.MANAGEMENT_API_VERSION}"
+        
+        headers = {
+            "Authorization": f"Bearer {self.access_token}"
+        }
+        
+        for attempt in range(max_retries):
+            logging.info(f"Polling subscription status (attempt {attempt + 1}/{max_retries})")
+            
+            response = requests.get(url, headers=headers, timeout=30)
+            
+            if response.ok:
+                data = response.json()
+                state = data.get("state", "Unknown")
+                logging.info(f"Subscription state: {state}")
+                
+                if state == "Enabled":
+                    logging.info("Subscription provisioning completed")
+                    return data
+                elif state in ["Deleted", "Failed"]:
+                    raise Exception(f"Subscription provisioning failed: {state}")
+            
+            wait_time = retry_delay * (2 ** attempt)
+            logging.info(f"Waiting {wait_time}s before next poll...")
+            time.sleep(wait_time)
+        
+        raise Exception(f"Subscription provisioning timed out")
+    
+    def _apply_governance_tags(
+        self,
+        subscription_id: str,
+        responsible: str,
+        responsible_email: str,
+        orgunit: str,
+        cost_center: str,
+        workload: str
+    ):
+        """Apply governance tags to subscription"""
+        url = f"{self.BASE_URL}/subscriptions/{subscription_id}/providers/Microsoft.Resources/tags/default?api-version=2021-04-01"
+        
+        headers = {
+            "Authorization": f"Bearer {self.access_token}",
+            "Content-Type": "application/json"
+        }
+        
+        tags = {
+            "properties": {
+                "tags": {
+                    "Responsible": responsible,
+                    "ResponsibleEmail": responsible_email,
+                    "OrgUnit": orgunit,
+                    "CostCenter": cost_center,
+                    "Workload": workload,
+                    "CreatedBy": "Camunda-Automation",
+                    "CreatedDate": datetime.utcnow().isoformat()
+                }
+            }
+        }
+        
+        logging.info(f"Applying governance tags to subscription {subscription_id}")
+        response = requests.put(url, json=tags, headers=headers, timeout=30)
+        
+        if response.ok:
+            logging.info("Governance tags applied successfully")
+        else:
+            logging.warning(f"Failed to apply tags: {response.status_code}")
+    
+    def _generate_alias_name(self, subscription_name: str) -> str:
+        """Generate unique alias name"""
+        clean_name = ''.join(c if c.isalnum() or c == '-' else '-' for c in subscription_name)
+        timestamp = int(time.time())
+        return f"alias-{clean_name[:40]}-{timestamp}"
+    
+    def _create_simulated_subscription(
+        self,
+        subscription_name: str,
+        workload: str,
+        responsible: str,
+        orgunit: str,
+        cost_center: str
+    ) -> Dict[str, Any]:
+        """Create simulated subscription for testing"""
+        logging.info(f"[SIMULATION] Creating subscription: {subscription_name}")
+        time.sleep(2)
+        
+        subscription_id = f"sub-sim-{int(time.time())}"
+        
+        return {
+            "success": True,
+            "subscription_id": subscription_id,
+            "subscription_name": subscription_name,
+            "alias_name": f"alias-{subscription_name.lower()}",
+            "state": "Succeeded",
+            "message": f"[SIMULATION] Subscription '{subscription_name}' created",
+            "simulation_mode": True,
+            "details": {
+                "id": f"/subscriptions/{subscription_id}",
+                "subscriptionId": subscription_id,
+                "displayName": subscription_name,
+                "state": "Enabled",
+                "tags": {
+                    "Responsible": responsible,
+                    "OrgUnit": orgunit,
+                    "CostCenter": cost_center,
+                    "Workload": workload,
+                    "CreatedBy": "Camunda-Automation"
+                }
+            }
+        }
 
 # Create the main FunctionApp instance
 app = func.FunctionApp()
+logger = logging.getLogger(__name__)
+
+# Idempotency cache (In production: use Azure Table Storage)
+_idempotency_cache = {}
 
 # =============================================================================
-# FUNCTION 1: start_process - HTTP Trigger
+# HELPER FUNCTIONS
+# =============================================================================
+
+def create_session_with_retry(max_retries=3):
+    """Create requests session with automatic retry logic"""
+    session = requests.Session()
+    retry_strategy = Retry(
+        total=max_retries,
+        backoff_factor=1,  # 1s, 2s, 4s
+        status_forcelist=[429, 500, 502, 503, 504],
+        allowed_methods=["POST", "GET", "PUT", "DELETE"]
+    )
+    adapter = HTTPAdapter(max_retries=retry_strategy)
+    session.mount("http://", adapter)
+    session.mount("https://", adapter)
+    return session
+
+def _generate_idempotency_key(data: Dict) -> str:
+    """Generate idempotency key from request data"""
+    key_string = f"{data.get('responsible')}:{data.get('responsibleEmail')}:{datetime.now().strftime('%Y-%m-%d')}"
+    return hashlib.sha256(key_string.encode()).hexdigest()
+
+def _cache_get(key: str) -> Any:
+    """Get cached response"""
+    if key in _idempotency_cache:
+        cached = _idempotency_cache[key]
+        if datetime.now() < cached["expires_at"]:
+            logger.info(f"Returning cached response for key: {key}")
+            return cached["response"]
+        else:
+            del _idempotency_cache[key]
+    return None
+
+def _cache_set(key: str, response: Any, ttl_seconds: int = 3600):
+    """Cache response with TTL"""
+    _idempotency_cache[key] = {
+        "response": response,
+        "expires_at": datetime.now() + timedelta(seconds=ttl_seconds)
+    }
+
+# =============================================================================
+# FUNCTION 1: start_process - HTTP Trigger (WITH RETRY & IDEMPOTENCY)
 # =============================================================================
 
 @app.function_name(name="StartProcess")
@@ -41,6 +450,38 @@ def start_process_handler(req: func.HttpRequest) -> func.HttpResponse:
     try:
         data = req.get_json()
         
+        # Check idempotency cache
+        idempotency_key = _generate_idempotency_key(data)
+        cached_response = _cache_get(idempotency_key)
+        if cached_response:
+            return cached_response
+        
+        # Validate input data
+        try:
+            validation_errors = SubscriptionInputValidator.validate_order_request(data)
+            if validation_errors:
+                logging.warning(f"Validation errors: {validation_errors}")
+                error_response = func.HttpResponse(
+                    json.dumps({
+                        "success": False,
+                        "error": "Validation failed",
+                        "validationErrors": validation_errors
+                    }),
+                    status_code=400,
+                    mimetype="application/json"
+                )
+                return error_response
+        except Exception as ve:
+            logging.error(f"Validation error: {str(ve)}")
+            return func.HttpResponse(
+                json.dumps({
+                    "success": False,
+                    "error": f"Validation error: {str(ve)}"
+                }),
+                status_code=400,
+                mimetype="application/json"
+            )
+        
         camunda_payload = {
             "variables": {
                 "responsible": {"value": data.get("responsible", ""), "type": "String"},
@@ -56,7 +497,9 @@ def start_process_handler(req: func.HttpRequest) -> func.HttpResponse:
         
         logging.info(f"Forwarding request to Camunda: {start_process_url}")
         
-        response = requests.post(
+        # Use session with retry logic
+        session = create_session_with_retry(max_retries=3)
+        response = session.post(
             start_process_url,
             json=camunda_payload,
             headers={'Content-Type': 'application/json'},
@@ -67,11 +510,14 @@ def start_process_handler(req: func.HttpRequest) -> func.HttpResponse:
             result = response.json()
             logging.info(f"Process started successfully: {result.get('id', 'N/A')}")
             
-            return func.HttpResponse(
+            success_response = func.HttpResponse(
                 json.dumps({"processInstanceId": result.get("id", "N/A"), "success": True}),
                 status_code=200,
                 mimetype="application/json"
             )
+            # Cache successful response
+            _cache_set(idempotency_key, success_response)
+            return success_response
         else:
             error_msg = f"Camunda returned status {response.status_code}"
             try:
@@ -174,13 +620,18 @@ class CamundaExternalTaskWorker:
             raise
     
     def fail_task(self, task_id: str, error_message: str, retries: int = 3):
-        """Report task failure to Camunda."""
+        """Report task failure to Camunda with exponential backoff"""
         url = self.failure_url_template.format(task_id=task_id)
+        
+        # Calculate retry timeout with exponential backoff
+        base_timeout = 10000  # 10 seconds
+        retry_timeout = base_timeout * (2 ** (3 - retries)) if retries > 0 else base_timeout
+        
         payload = {
             "workerId": self.worker_id,
             "errorMessage": error_message,
             "retries": retries,
-            "retryTimeout": 10000
+            "retryTimeout": int(retry_timeout)
         }
         
         try:
@@ -191,7 +642,9 @@ class CamundaExternalTaskWorker:
                 timeout=10
             )
             response.raise_for_status()
-            logger.warning(f"Task {task_id} marked as failed: {error_message}")
+            logger.warning(
+                f"Task {task_id} marked as failed (retries={retries}, timeout={retry_timeout}ms): {error_message}"
+            )
         except Exception as e:
             logger.error(f"Error failing task {task_id}: {e}")
     
@@ -208,22 +661,39 @@ class CamundaExternalTaskWorker:
 
 def create_azure_subscription(subscription_name: str, workload: str) -> Dict[str, str]:
     """
-    Create Azure Subscription via Management API.
-    TODO: Implement real Azure API call - currently simulated
+    Create Azure Subscription via Management API using AzureSubscriptionService
     """
     logger.info(f"Creating Azure Subscription: {subscription_name} (Workload: {workload})")
     
-    # SIMULATION - Replace with real Azure API call
-    time.sleep(2)
-    subscription_id = f"sub-{int(time.time())}"
+    # Check if simulation mode is enabled
+    simulation_mode = os.environ.get("SIMULATION_MODE", "false").lower() == "true"
     
-    logger.info(f"Subscription created: {subscription_id}")
+    # Initialize Azure Subscription Service
+    service = AzureSubscriptionService(simulation_mode=simulation_mode)
     
-    return {
-        "subscriptionId": subscription_id,
-        "subscriptionStatus": "Active",
-        "message": f"Subscription '{subscription_name}' created successfully"
-    }
+    # Get additional parameters from environment or use defaults
+    # In production, these should come from the process variables
+    responsible = os.environ.get("DEFAULT_RESPONSIBLE", "Admin")
+    responsible_email = os.environ.get("DEFAULT_RESPONSIBLE_EMAIL", "admin@example.com")
+    orgunit = os.environ.get("DEFAULT_ORGUNIT", "IT")
+    cost_center = os.environ.get("DEFAULT_COST_CENTER", "1000")
+    
+    # Create subscription with governance tags
+    result = service.create_subscription(
+        subscription_name=subscription_name,
+        workload=workload,
+        responsible=responsible,
+        responsible_email=responsible_email,
+        orgunit=orgunit,
+        cost_center=cost_center
+    )
+    
+    if result.get("success"):
+        logger.info(f"Subscription created successfully: {result.get('subscription_id')}")
+    else:
+        logger.error(f"Subscription creation failed: {result.get('error')}")
+    
+    return result
 
 
 def process_subscription_task(task: Dict[str, Any], worker: CamundaExternalTaskWorker):
@@ -236,13 +706,45 @@ def process_subscription_task(task: Dict[str, Any], worker: CamundaExternalTaskW
         subscription_name = variables.get("subscriptionName", {}).get("value", "Unknown")
         workload = variables.get("workload", {}).get("value", "DevTest")
         responsible = variables.get("responsible", {}).get("value", "")
+        responsible_email = variables.get("responsibleEmail", {}).get("value", "")
+        orgunit = variables.get("orgunit", {}).get("value", "")
+        cost_center = variables.get("cost_center", {}).get("value", "")
         
         logger.info(f"   Subscription: {subscription_name}")
         logger.info(f"   Workload: {workload}")
         logger.info(f"   Responsible: {responsible}")
+        logger.info(f"   OrgUnit: {orgunit}")
+        logger.info(f"   Cost Center: {cost_center}")
         
-        result = create_azure_subscription(subscription_name, workload)
-        worker.complete_task(task_id, result)
+        # Check if simulation mode is enabled
+        simulation_mode = os.environ.get("SIMULATION_MODE", "false").lower() == "true"
+        
+        # Initialize Azure Subscription Service
+        service = AzureSubscriptionService(simulation_mode=simulation_mode)
+        
+        # Create subscription with all governance parameters
+        result = service.create_subscription(
+            subscription_name=subscription_name,
+            workload=workload,
+            responsible=responsible,
+            responsible_email=responsible_email,
+            orgunit=orgunit,
+            cost_center=cost_center
+        )
+        
+        if result.get("success"):
+            # Return only serializable data to Camunda
+            camunda_result = {
+                "subscriptionId": result.get("subscription_id"),
+                "subscriptionStatus": "Active",
+                "message": result.get("message"),
+                "simulationMode": str(result.get("simulation_mode"))
+            }
+            worker.complete_task(task_id, camunda_result)
+        else:
+            error_msg = result.get("error", "Unknown error")
+            logger.error(f"Subscription creation failed: {error_msg}")
+            worker.fail_task(task_id, error_msg, retries=3)
         
     except Exception as e:
         error_msg = f"Failed to create subscription: {str(e)}"
@@ -271,3 +773,120 @@ def subscription_worker_handler(mytimer: func.TimerRequest) -> None:
         process_subscription_task(task, worker)
     
     logger.info("Worker cycle completed")
+
+
+# =============================================================================
+# FUNCTION 3: health - Health Check Endpoint
+# =============================================================================
+
+@app.function_name(name="Health")
+@app.route(route="health", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
+def health_check(req: func.HttpRequest) -> func.HttpResponse:
+    """Health check endpoint for liveness probe"""
+    try:
+        # Check if we can connect to Camunda
+        camunda_url = os.environ.get('CAMUNDA_URL', '')
+        camunda_healthy = False
+        
+        if camunda_url:
+            try:
+                health_url = f"{camunda_url}/engine/default/metrics"
+                response = requests.get(health_url, timeout=5)
+                camunda_healthy = response.status_code == 200
+            except Exception as e:
+                logger.warning(f"Camunda health check failed: {e}")
+                camunda_healthy = False
+        
+        # Build response
+        health_data = {
+            "status": "healthy" if camunda_healthy else "degraded",
+            "timestamp": datetime.now().isoformat(),
+            "version": "1.0.0",
+            "checks": {
+                "camunda": "healthy" if camunda_healthy else "unhealthy",
+                "function": "healthy",
+                "simulation_mode": os.environ.get("SIMULATION_MODE", "false").lower() == "true"
+            }
+        }
+        
+        status_code = 200 if camunda_healthy else 503
+        
+        return func.HttpResponse(
+            json.dumps(health_data),
+            status_code=status_code,
+            mimetype="application/json"
+        )
+        
+    except Exception as e:
+        logger.error(f"Health check error: {e}")
+        return func.HttpResponse(
+            json.dumps({
+                "status": "unhealthy",
+                "error": str(e)
+            }),
+            status_code=503,
+            mimetype="application/json"
+        )
+
+
+# =============================================================================
+# FUNCTION 4: process-status - Get Process Status
+# =============================================================================
+
+@app.function_name(name="ProcessStatus")
+@app.route(route="process-status/{processInstanceId}", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
+def get_process_status(req: func.HttpRequest) -> func.HttpResponse:
+    """Get status of a Camunda process instance"""
+    try:
+        process_instance_id = req.route_params.get("processInstanceId")
+        
+        if not process_instance_id:
+            return func.HttpResponse(
+                json.dumps({"error": "Missing processInstanceId"}),
+                status_code=400,
+                mimetype="application/json"
+            )
+        
+        camunda_url = os.environ.get(
+            'CAMUNDA_URL',
+            'http://camunda-dev-marlob.northeurope.azurecontainer.io:8080/engine-rest'
+        )
+        
+        # Query process instance from Camunda
+        status_url = f"{camunda_url}/process-instance/{process_instance_id}"
+        
+        session = create_session_with_retry(max_retries=2)
+        response = session.get(
+            status_url,
+            headers={'Content-Type': 'application/json'},
+            timeout=10
+        )
+        
+        if response.ok:
+            data = response.json()
+            return func.HttpResponse(
+                json.dumps({
+                    "processInstanceId": data.get("id"),
+                    "status": "completed" if data.get("ended") else "in-progress",
+                    "ended": data.get("ended", False),
+                    "endTime": data.get("endTime"),
+                    "businessKey": data.get("businessKey"),
+                    "completed": data.get("ended", False)
+                }),
+                status_code=200,
+                mimetype="application/json"
+            )
+        else:
+            return func.HttpResponse(
+                json.dumps({"error": f"Process not found: {response.status_code}"}),
+                status_code=404,
+                mimetype="application/json"
+            )
+            
+    except Exception as e:
+        logger.error(f"Error getting process status: {e}")
+        return func.HttpResponse(
+            json.dumps({"error": str(e)}),
+            status_code=500,
+            mimetype="application/json"
+        )

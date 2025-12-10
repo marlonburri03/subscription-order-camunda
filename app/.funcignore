@@ -1,0 +1,70 @@
+# Azure Functions Core Tools .funcignore file
+# This file specifies which files should NOT be deployed to Azure Functions
+
+# Version control
+.git/
+.gitignore
+.gitattributes
+
+# Python virtual environments and cache
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.python_packages/
+.egg-info
+
+# IDE and editors
+.vscode/
+.vs/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+.env
+.env.local
+
+# Test and development files
+local.settings.json
+test_*.py
+*_test.py
+pytest.ini
+.pytest_cache/
+
+# Build artifacts
+dist/
+build/
+
+# DEPRECATED: These are now inline in function_app.py
+# DO NOT DEPLOY SEPARATELY
+azure_subscription_service.py
+input_validator.py
+
+# Documentation
+README.md
+*.md
+
+# Temporary files
+*.tmp
+*.bak
+.tmp/
+
+# Development scripts
+run_local.py
+run.sh
+Makefile
+
+# Node modules (if any)
+node_modules/
+package.json
+package-lock.json
+
+# Terraform (should not be in function app)
+*.tf
+*.tfvars

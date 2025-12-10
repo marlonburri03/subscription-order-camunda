@@ -258,109 +258,123 @@ deploy-function-app:
   - apt-get update -y
   - apt-get install -y curl gnupg software-properties-common wget zip unzip python3 python3-pip python3-venv
   - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
-  - echo "Installing Azure Functions Core Tools"
-  - wget -q https://packages.microsoft.com/config/ubuntu/22.04/packages-microsoft-prod.deb
-  - dpkg -i packages-microsoft-prod.deb
-  - apt-get update
-  - apt-get install -y azure-functions-core-tools-4
+  - echo "Installing OpenTofu for Terraform outputs"
+  - curl --proto '=https' --tlsv1.2 -fsSL https://get.opentofu.org/install-opentofu.sh -o install-opentofu.sh
+  - chmod +x install-opentofu.sh
+  - ./install-opentofu.sh --install-method deb
+  - export ARM_CLIENT_ID="${AZURE_CLIENT_ID}"
+  - export ARM_CLIENT_SECRET="${AZURE_CLIENT_SECRET}"
+  - export ARM_TENANT_ID="${AZURE_TENANT_ID}"
+  - export ARM_SUBSCRIPTION_ID="${AZURE_SUBSCRIPTION_ID}"
   script:
-  - echo "Deploying Azure Function App..."
+  - echo "======================================"
+  - echo "Azure Function App Deployment"
+  - echo "======================================"
   - cd ${FUNCTION_APP_SOURCE_PATH}
-  - echo "Login to Azure"
+  - echo "Step 1:Authenticate with Azure"
   - az login --service-principal -u "${AZURE_CLIENT_ID}" -p "${AZURE_CLIENT_SECRET}" --tenant "${AZURE_TENANT_ID}"
   - az account set --subscription "${AZURE_SUBSCRIPTION_ID}"
-  - echo "Installing Python dependencies..."
-  - python3 -m venv .venv
-  - source .venv/bin/activate
-  - pip install --upgrade pip
-  - pip install -r requirements.txt
-  - echo "Getting Function App details from Terraform outputs"
+  - echo "✓ Azure login successful"
+
+  - echo ""
+  - echo "Step 2:Get Function App name from Terraform"
   - cd ${TF_ROOT}
+  - tofu init > /dev/null 2>&1
   - export FUNCTION_APP_NAME=$(tofu output -raw function_app_name 2>/dev/null || echo "${AZURE_FUNCTION_APP_NAME}")
   - cd ${FUNCTION_APP_SOURCE_PATH}
-  - echo "Stopping any existing deployments..."
-  - az functionapp stop --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" || true
-  - sleep 10
-  - echo "Removing conflicting app settings..."
-  - az functionapp config appsettings delete --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --setting-names WEBSITE_RUN_FROM_PACKAGE ENABLE_ORYX_BUILD || true
-  - echo "Configuring Function App settings..."
-  - az functionapp config appsettings set --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --settings "SIMULATION_MODE=${SIMULATION_MODE:-true}" "SCM_DO_BUILD_DURING_DEPLOYMENT=true" "ENABLE_ORYX_BUILD=true"
-  - echo "Getting Camunda hostname for CORS"
-  - export CAMUNDA_HOSTNAME=$(az container show --name $(az container list --resource-group "${AZURE_RESOURCE_GROUP}" --query "[0].name" -o tsv) --resource-group "${AZURE_RESOURCE_GROUP}" --query 'ipAddress.fqdn' -o tsv)
-  - echo "Camunda hostname:${CAMUNDA_HOSTNAME}"
-  - echo "Updating CORS configuration..."
-  - az functionapp cors add --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --allowed-origins "http://${CAMUNDA_HOSTNAME}:8080" || true
-  - az functionapp cors add --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --allowed-origins "http://localhost:3000" || true
-  - echo "Creating deployment package (only start_process and subscription_worker)..."
+  - echo "✓ Function App Name:${FUNCTION_APP_NAME}"
+
+  - echo ""
+  - echo "Step 3:Prepare deployment package"
   - mkdir -p ${CI_PROJECT_DIR}/function-deploy
   - cp function_app.py ${CI_PROJECT_DIR}/function-deploy/
   - cp host.json ${CI_PROJECT_DIR}/function-deploy/
   - cp requirements.txt ${CI_PROJECT_DIR}/function-deploy/
-  # Create .funcignore to exclude unnecessary files
+  - echo "✓ Files copied to deployment directory"
+
+  - echo ""
+  - echo "Step 4:Validate Python syntax"
+  - python3 -m py_compile ${CI_PROJECT_DIR}/function-deploy/function_app.py
+  - echo "✓ Python syntax valid"
+
+  - echo ""
+  - echo "Step 5:Create deployment ZIP package"
+  - cd ${CI_PROJECT_DIR}/function-deploy
   - |
-    cat > ${CI_PROJECT_DIR}/function-deploy/.funcignore <<EOF
+    cat > .funcignore <<'EOF'
     .git/
     .venv/
     __pycache__/
     *.pyc
     .python_packages/
     .vscode/
-    tests/
-    .env
+    .DS_Store
     local.settings.json
+    azure_subscription_service.py
+    input_validator.py
+    test_*.py
     EOF
-  - cd ${CI_PROJECT_DIR}/function-deploy
-  - echo "Package structure:"
-  - ls -la
-  - echo "Validating function_app.py syntax..."
-  - |
-    if ! python3 -m py_compile function_app.py; then
-      echo "ERROR: Syntax error in function_app.py"
-      exit 1
-    fi
-  - echo "Creating zip package"
-  - zip -r function-app.zip . -x "*.pyc" -x "__pycache__/*" -x ".venv/*" -x ".git/*" -x ".python_packages/*"
-  - echo "Deploying Function App package with remote build..."
-  # Stop app first to avoid 409 conflicts
-  - |
-    echo "Stopping Function App to avoid conflicts..."
-    az functionapp stop --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" || true
-    sleep 10
+  - zip -r function-app.zip . -x "*.pyc" "__pycache__/*" ".venv/*" ".git/*" ".python_packages/*"
+  - ls -lh function-app.zip
+  - echo "✓ ZIP package created"
 
-    echo "Starting deployment..."
-    if ! az functionapp deployment source config-zip \
-      --name "${FUNCTION_APP_NAME}" \
-      --resource-group "${AZURE_RESOURCE_GROUP}" \
-      --src function-app.zip \
-      --build-remote \
-      --timeout 600; then
-      echo "ERROR: Deployment failed"
-      exit 1
-    fi
+  - echo ""
+  - echo "Step 6:Configure Function App settings"
+  - az functionapp config appsettings set \ --name "${FUNCTION_APP_NAME}" \ --resource-group "${AZURE_RESOURCE_GROUP}" \ --settings \ "SIMULATION_MODE=true" \ "SCM_DO_BUILD_DURING_DEPLOYMENT=false" \ "WEBSITE_RUN_FROM_PACKAGE=0" \ "ENABLE_ORYX_BUILD=false" \ "PYTHON_ENABLE_WORKER_EXTENSIONS=1" \ "AzureWebJobsFeatureFlags=EnableWorkerIndexing"
+  - echo "✓ App settings configured"
 
-    echo "Starting Function App..."
-    az functionapp start --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}"
-  - echo "Deployment command successful"
-  - echo "Waiting for Functions runtime to initialize..."
-  - sleep 60
-  - echo "Checking deployment status..."
+  - echo ""
+  - echo "Step 7:Deploy Function App ZIP"
   - |
-    for i in {1..5}; do
-      echo "Attempt $i/5: Checking if functions are registered..."
-      FUNC_COUNT=$(az functionapp function list --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --query 'length(@)' -o tsv 2>/dev/null || echo "0")
-      if [ "$FUNC_COUNT" -ge "2" ]; then
-        echo "✓ Found $FUNC_COUNT functions registered"
+    echo "Attempting deployment (this may take 2-5 minutes)..."
+    for attempt in {1..3}; do
+      echo "Deployment attempt $attempt/3..."
+      if az functionapp deployment source config-zip \
+          --name "${FUNCTION_APP_NAME}" \
+          --resource-group "${AZURE_RESOURCE_GROUP}" \
+          --src ${CI_PROJECT_DIR}/function-deploy/function-app.zip \
+          --timeout 600; then
+        echo "✓ Deployment succeeded"
+        break
+      else
+        EXIT_CODE=$?
+        if [ $attempt -lt 3 ]; then
+          echo "Deployment attempt $attempt failed, retrying in 30 seconds..."
+          sleep 30
+        else
+          echo "✗ Deployment failed after 3 attempts"
+          exit $EXIT_CODE
+        fi
+      fi
+    done
+
+  - echo ""
+  - echo "Step 8:Wait for runtime initialization"
+  - sleep 45
+  - echo "✓ Runtime initialization delay complete"
+
+  - echo ""
+  - echo "Step 9:Verify deployment"
+  - |
+    for i in {1..10}; do
+      echo "Verification attempt $i/10..."
+      HEALTH=$(curl -s -o /dev/null -w "%{http_code}" "https://${FUNCTION_APP_NAME}.azurewebsites.net/api/health" || echo "000")
+      if [ "$HEALTH" = "200" ] || [ "$HEALTH" = "503" ]; then
+        echo "✓ Health endpoint responding with HTTP $HEALTH"
         break
       fi
-      echo "Only $FUNC_COUNT functions found, waiting 15 seconds..."
-      sleep 15
+      if [ $i -lt 10 ]; then
+        echo "Health endpoint not ready (HTTP $HEALTH), waiting 15 seconds..."
+        sleep 15
+      fi
     done
-  - echo "Verifying Function App deployment..."
-  - az functionapp show --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --query '{name:name, state:state, defaultHostName:defaultHostName}' -o json
-  - echo "Listing deployed functions..."
-  - az functionapp function list --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --query "[].{name:name, type:config.bindings[0].type, direction:config.bindings[0].direction}" -o table || echo "Warning - Unable to list functions"
-  - echo "Function App deployed successfully!"
-  - echo "Function App URL:https://${FUNCTION_APP_NAME}.azurewebsites.net"
+
+  - echo ""
+  - echo "======================================"
+  - echo "Deployment Complete!"
+  - echo "Function App:https://${FUNCTION_APP_NAME}.azurewebsites.net"
+  - echo "Health Check:https://${FUNCTION_APP_NAME}.azurewebsites.net/api/health"
+  - echo "======================================"
 
   artifacts:
     name: "function-app-deploy-${CI_COMMIT_REF_SLUG}"
