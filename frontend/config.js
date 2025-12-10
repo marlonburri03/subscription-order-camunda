@@ -3,9 +3,7 @@
 
 window.CONFIG = {
     // Camunda REST API endpoint - direct calls (no Azure Function middleware)
-    CAMUNDA_BASE_URL: window.location.hostname === 'localhost' 
-        ? 'http://localhost:8080'
-        : 'http://camunda-dev-marlob.northeurope.azurecontainer.io:8080',
+    CAMUNDA_BASE_URL: 'http://camunda-dev-marlob.northeurope.azurecontainer.io:8080',
     
     // Process definition key
     PROCESS_KEY: 'SubscriptionOrderProcess',

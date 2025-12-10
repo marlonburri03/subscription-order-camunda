@@ -8,6 +8,9 @@ COPY lib/Subscription_Order_Process_Final.bpmn /camunda/configuration/resources/
 # Copy Frontend to Camunda webapps for public access
 COPY frontend/ /camunda/webapps/frontend/
 
+# Enable CORS for REST API (Frontend access)
+COPY camunda-cors-config.xml /camunda/webapps/engine-rest/WEB-INF/web.xml
+
 # Expose Camunda port
 EXPOSE 8080
 
