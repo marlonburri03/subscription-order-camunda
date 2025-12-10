@@ -320,7 +320,17 @@ deploy-function-app:
 
   - echo ""
   - echo "Step 6:Configure Function App settings"
-  - az functionapp config appsettings set \ --name "${FUNCTION_APP_NAME}" \ --resource-group "${AZURE_RESOURCE_GROUP}" \ --settings \ "SIMULATION_MODE=true" \ "SCM_DO_BUILD_DURING_DEPLOYMENT=false" \ "WEBSITE_RUN_FROM_PACKAGE=0" \ "ENABLE_ORYX_BUILD=false" \ "PYTHON_ENABLE_WORKER_EXTENSIONS=1" \ "AzureWebJobsFeatureFlags=EnableWorkerIndexing"
+  - |
+    az functionapp config appsettings set \
+      --name "${FUNCTION_APP_NAME}" \
+      --resource-group "${AZURE_RESOURCE_GROUP}" \
+      --settings \
+        "SIMULATION_MODE=true" \
+        "SCM_DO_BUILD_DURING_DEPLOYMENT=false" \
+        "WEBSITE_RUN_FROM_PACKAGE=0" \
+        "ENABLE_ORYX_BUILD=false" \
+        "PYTHON_ENABLE_WORKER_EXTENSIONS=1" \
+        "AzureWebJobsFeatureFlags=EnableWorkerIndexing"
   - echo "✓ App settings configured"
 
   - echo ""
