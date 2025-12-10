@@ -361,7 +361,7 @@ deploy-function-app:
       --resource-group "${AZURE_RESOURCE_GROUP}" \
       --name "function-worker-${CI_COMMIT_SHORT_SHA}" \
       --query ipAddress.fqdn -o tsv 2>/dev/null || echo "")
-    
+
     if [ -n "$CONTAINER_IP" ]; then
       echo "Container FQDN: $CONTAINER_IP"
       for i in {1..10}; do
@@ -388,9 +388,8 @@ deploy-function-app:
   - echo "======================================"
 
   needs:
-  - deploy-bpmn
-  dependencies:
   - apply
+  - deploy-bpmn
   when: on_success
   environment:
     name: function-worker
