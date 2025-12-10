@@ -1,5 +1,5 @@
 # GitLab CI/CD Pipeline for Azure Subscription Ordering System
-# 
+#
 # IMPORTANT: This pipeline manages ONLY the infrastructure state (bin/)
 # The Service Principal bootstrap state (bootstrap/) is managed
 # LOCALLY by Admin accounts - NOT by CI/CD!
@@ -24,17 +24,19 @@ stages:
 - plan
 - apply
 - build-container
+- deploy-bpmn
 - deploy-function
+- health-check
 
 workflow:
   rules:
-  - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
-    when: always
+  #- if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
+  #  when: always
   - if: '$CI_PIPELINE_SOURCE == "web"'
     when: always
-  - if: '$CI_PIPELINE_SOURCE == "api"'
-    when: always
   - when: never
+  #- if: '$CI_PIPELINE_SOURCE == "api"'
+  #  when: always
 
 variables:
   TF_ROOT: ${CI_PROJECT_DIR}/bin
@@ -45,6 +47,9 @@ variables:
   AZURE_FUNCTION_APP_NAME: "func-camunda-dev-ne-01"
   FUNCTION_APP_SOURCE_PATH: "${CI_PROJECT_DIR}/app"
   PYTHON_VERSION: "3.11"
+  ACR_NAME: "acrcamundadevne01"
+  CONTAINER_NAME: "aci-camunda-dev-ne-01"
+  CAMUNDA_URL: "http://camunda-dev-marlob.northeurope.azurecontainer.io:8080"
 
 image: ubuntu:22.04
 
@@ -281,9 +286,11 @@ deploy-function-app:
   - echo "Updating CORS configuration..."
   - az functionapp cors add --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --allowed-origins "http://${CAMUNDA_HOSTNAME}:8080" || true
   - az functionapp cors add --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --allowed-origins "http://localhost:3000" || true
-  - echo "Creating deployment package..."
-  - mkdir -p ${CI_PROJECT_DIR}/function-deploy
-  - cp -r functions ${CI_PROJECT_DIR}/function-deploy/
+  - echo "Creating deployment package (only start_process and subscription_worker)..."
+  - mkdir -p ${CI_PROJECT_DIR}/function-deploy/functions
+  - cp -r functions/start_process ${CI_PROJECT_DIR}/function-deploy/functions/
+  - cp -r functions/subscription_worker ${CI_PROJECT_DIR}/function-deploy/functions/
+  - cp -r functions/shared ${CI_PROJECT_DIR}/function-deploy/functions/
   - cp host.json ${CI_PROJECT_DIR}/function-deploy/
   - cp requirements.txt ${CI_PROJECT_DIR}/function-deploy/
   - cp .funcignore ${CI_PROJECT_DIR}/function-deploy/ 2>/dev/null || echo ".funcignore not found, skipping"
@@ -300,7 +307,7 @@ deploy-function-app:
   - az functionapp function list --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" -o table || echo "Unable to list functions (may need a moment to sync)"
   - echo "Function App deployed successfully!"
   - echo "Function App URL:https://${FUNCTION_APP_NAME}.azurewebsites.net"
-  
+
   artifacts:
     name: "function-app-deploy-${CI_COMMIT_REF_SLUG}"
     paths:
@@ -316,3 +323,77 @@ deploy-function-app:
     url: "https://${AZURE_FUNCTION_APP_NAME}.azurewebsites.net"
     action: prepare
   allow_failure: false
+
+# ============================================================================
+# BPMN Deployment & Health Check Stages
+# ============================================================================
+
+deploy-bpmn:
+  stage: deploy-bpmn
+  image: ubuntu:22.04
+  before_script:
+  - apt-get update -y
+  - apt-get install -y curl ca-certificates
+  script:
+  - echo "Deploying BPMN process to Camunda..."
+  - echo "Camunda URL - ${CAMUNDA_URL}"
+  - echo "Waiting for Camunda to be ready..."
+  - sleep 30
+  - |
+    # Deploy Final BPMN (simplified version with integrated form)
+    echo "Deploying Subscription_Order_Process_Final.bpmn..."
+    curl -X POST "${CAMUNDA_URL}/engine-rest/deployment/create" \
+      -F "deployment-name=GitLab-CI-Final-${CI_COMMIT_SHORT_SHA}" \
+      -F "deploy-changed-only=true" \
+      -F "deployment-source=GitLab-CI" \
+      -F "file=@lib/Subscription_Order_Process_Final.bpmn;type=text/xml" \
+      --fail-with-body || echo "Warning: Failed to deploy BPMN"
+  - echo "BPMN deployment completed!"
+  needs:
+  - build-and-push-container
+  allow_failure: false
+
+health-check:
+  stage: health-check
+  image: ubuntu:22.04
+  before_script:
+  - apt-get update -y
+  - apt-get install -y curl jq
+  script:
+  - echo "Running health checks..."
+  - echo "1. Checking Camunda Engine..."
+  - |
+    CAMUNDA_HEALTH=$(curl -s "${CAMUNDA_URL}/engine-rest/engine" || echo "FAILED")
+    echo "Camunda Response: $CAMUNDA_HEALTH"
+    if echo "$CAMUNDA_HEALTH" | grep -q "default"; then
+      echo "✅ Camunda is healthy!"
+    else
+      echo "❌ Camunda health check failed!"
+      exit 1
+    fi
+  - echo "2. Checking deployed process definitions..."
+  - |
+    PROCESSES=$(curl -s "${CAMUNDA_URL}/engine-rest/process-definition?latestVersion=true" | jq -r '.[].key' || echo "")
+    echo "Deployed Processes: $PROCESSES"
+    if echo "$PROCESSES" | grep -q "SubscriptionOrderProcess"; then
+      echo "✅ SubscriptionOrderProcess is deployed!"
+    else
+      echo "⚠️  Warning: SubscriptionOrderProcess not found in deployed processes"
+    fi
+  - echo "3. Checking Function App..."
+  - |
+    FUNC_HEALTH=$(curl -s -o /dev/null -w "%{http_code}" "https://${AZURE_FUNCTION_APP_NAME}.azurewebsites.net/api/start_process" || echo "000")
+    if [ "$FUNC_HEALTH" = "405" ] || [ "$FUNC_HEALTH" = "200" ]; then
+      echo "✅ Function App is reachable! (HTTP $FUNC_HEALTH)"
+    else
+      echo "⚠️  Warning: Function App returned HTTP $FUNC_HEALTH"
+    fi
+  - echo "============================================"
+  - echo "Health checks completed!"
+  - echo "Camunda URL - ${CAMUNDA_URL}/camunda/app/tasklist/"
+  - echo "Function App - https://${AZURE_FUNCTION_APP_NAME}.azurewebsites.net"
+  - echo "============================================"
+  needs:
+  - deploy-bpmn
+  - deploy-function-app
+  allow_failure: true

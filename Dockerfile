@@ -1,9 +1,12 @@
-# Custom Camunda Platform with integrated Frontend
-FROM camunda/camunda-bpm-platform:latest
+# Custom Camunda Platform with Frontend Integration
+# External Task Pattern: Camunda orchestrates, Azure Functions execute
+FROM camunda/camunda-bpm-platform:7.23.0
 
-# Copy frontend files to Camunda's webapps directory
-# This makes the frontend available at http://<camunda-url>:8080/order-portal/
-COPY frontend/ /camunda/webapps/order-portal/
+# Copy BPMN process (Final version with integrated form)
+COPY lib/Subscription_Order_Process_Final.bpmn /camunda/configuration/resources/
+
+# Copy Frontend to Camunda webapps for public access
+COPY frontend/ /camunda/webapps/frontend/
 
 # Expose Camunda port
 EXPOSE 8080
