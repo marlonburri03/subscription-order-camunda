@@ -1,12 +1,13 @@
 // Azure Subscription Order Form - JavaScript
 
-// Configuration: Use Azure Function as API Gateway (NO direct Camunda calls!)
-const API_BASE_URL = window.CONFIG?.API_BASE_URL || 'https://func-camunda-dev-ne-01.azurewebsites.net/api';
-const START_PROCESS_URL = `${API_BASE_URL}/start_process`;
+// Configuration: Direct Camunda REST API calls
+const CAMUNDA_BASE_URL = window.CONFIG?.CAMUNDA_BASE_URL || 'http://localhost:8080';
+const PROCESS_KEY = window.CONFIG?.PROCESS_KEY || 'SubscriptionOrderProcess';
+const START_PROCESS_URL = `${CAMUNDA_BASE_URL}/engine-rest/process-definition/key/${PROCESS_KEY}/start`;
 const SIMULATION_MODE = window.CONFIG?.SIMULATION_MODE !== undefined ? window.CONFIG.SIMULATION_MODE : true;
 
 console.log('Frontend initialized');
-console.log('API Base URL:', API_BASE_URL);
+console.log('Camunda Base URL:', CAMUNDA_BASE_URL);
 console.log('Start Process URL:', START_PROCESS_URL);
 console.log('Simulation Mode:', SIMULATION_MODE);
 
@@ -68,6 +69,9 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!validateField('institute', 'Bitte Institut auswählen')) {
             isValid = false;
         }
+        if (!validateField('projectName', 'Bitte Projekt-Name eingeben')) {
+            isValid = false;
+        }
         if (!validateField('initialCostcenter', 'Bitte Kostenstelle eingeben')) {
             isValid = false;
         }
@@ -76,6 +80,13 @@ document.addEventListener('DOMContentLoaded', function() {
         const subscriptionType = document.querySelector('input[name="subscriptionType"]:checked');
         if (!subscriptionType) {
             showError('subscriptionType', 'Bitte Subscription-Typ auswählen');
+            isValid = false;
+        }
+
+        // Validate Environments (at least one must be selected)
+        const selectedEnvironments = getSelectedEnvironments();
+        if (selectedEnvironments.length === 0) {
+            showError('environments', 'Bitte mindestens eine Umgebung auswählen');
             isValid = false;
         }
 
@@ -146,57 +157,124 @@ document.addEventListener('DOMContentLoaded', function() {
         const buttonText = submitButton.querySelector('span') || submitButton;
         const originalText = buttonText.textContent;
         submitButton.disabled = true;
-        buttonText.textContent = 'Submitting...';
+        buttonText.textContent = 'Wird gesendet...';
         
-        // Collect form data - FLAT structure for Azure Function (NOT Camunda format)
-        const formData = {
-            "responsible": `${document.getElementById('firstResponsibleName').value} (${document.getElementById('firstResponsibleShortname').value})`,
-            "responsibleEmail": document.getElementById('firstResponsibleEmail').value,
-            "orgunit": document.getElementById('institute').value,
-            "cost_center": document.getElementById('initialCostcenter').value,
-            "subscriptionType": document.querySelector('input[name="subscriptionType"]:checked').value,
-            "workload": document.querySelector('input[name="subscriptionType"]:checked').value === 'production' ? 'Production' : 'DevTest',
-            "environments": getSelectedEnvironments().join(','),
-            "termsAgreed": document.getElementById('termsAgreed').checked
-        };
-
-        console.log('=== Azure Subscription Order ===');
-        console.log('Submitting to Azure Function:', START_PROCESS_URL);
-        console.log('Form Data:', formData);
-        console.log('Simulation Mode:', SIMULATION_MODE);
-        console.log('================================');
-
-        // Send to Azure Function (acts as API Gateway to Camunda)
-        fetch(START_PROCESS_URL, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(formData)
-        })
-        .then(response => {
-            if (!response.ok) {
-                return response.json().then(errorData => {
-                    throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
-                }).catch(() => {
-                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-                });
-            }
-            return response.json();
-        })
-        .then(data => {
-            console.log('Success - Process started:', data);
-            showSuccess(data.id || 'N/A');
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            showError('formErrors', `Order submission failed: ${error.message}. Please try again or contact IT support.`);
-        })
-        .finally(() => {
-            // Reset button state
+        // Get form values
+        const subscriptionType = document.querySelector('input[name="subscriptionType"]:checked').value;
+        const institute = document.getElementById('institute').value;
+        const projectName = document.getElementById('projectName').value;
+        const selectedEnvironments = getSelectedEnvironments();
+        
+        // Validate that at least one environment is selected
+        if (selectedEnvironments.length === 0) {
+            showError('formErrors', 'Bitte mindestens eine Umgebung auswählen');
             submitButton.disabled = false;
             buttonText.textContent = originalText;
+            return;
+        }
+        
+        // Extract environment from subscription type (devtest/production)
+        const baseEnvironment = subscriptionType === 'with-network' || subscriptionType === 'devtest' ? 'dev' : 'prod';
+        
+        // Create a process instance for each selected environment
+        const processPromises = selectedEnvironments.map(environment => {
+            // Generate subscription name: institut-projekt-environment
+            const subscriptionName = `${institute}-${projectName}-${environment}`.toLowerCase();
+            
+            // Create form data for this environment
+            const formData = {
+                variables: {
+                    subscriptionName: {
+                        value: subscriptionName
+                    },
+                    projectName: {
+                        value: projectName
+                    },
+                    responsible: {
+                        value: `${document.getElementById('firstResponsibleName').value} (${document.getElementById('firstResponsibleShortname').value})`
+                    },
+                    responsibleEmail: {
+                        value: document.getElementById('firstResponsibleEmail').value
+                    },
+                    secondResponsible: {
+                        value: `${document.getElementById('secondResponsibleName').value} (${document.getElementById('secondResponsibleShortname').value})`
+                    },
+                    secondResponsibleEmail: {
+                        value: document.getElementById('secondResponsibleEmail').value
+                    },
+                    orgunit: {
+                        value: document.getElementById('institute').value
+                    },
+                    cost_center: {
+                        value: document.getElementById('initialCostcenter').value
+                    },
+                    subscriptionType: {
+                        value: subscriptionType
+                    },
+                    workload: {
+                        value: subscriptionType === 'production' ? 'Production' : 'DevTest'
+                    },
+                    environment: {
+                        value: environment
+                    },
+                    allEnvironments: {
+                        value: selectedEnvironments.join(',')
+                    },
+                    simulationMode: {
+                        value: SIMULATION_MODE
+                    }
+                }
+            };
+
+            console.log(`=== Camunda Subscription Order (${environment}) ===`);
+            console.log('Submitting to Camunda:', START_PROCESS_URL);
+            console.log('Subscription Name:', subscriptionName);
+            console.log('Environment:', environment);
+            console.log('Simulation Mode:', SIMULATION_MODE);
+            console.log('=====================================');
+
+            // Send directly to Camunda REST API
+            return fetch(START_PROCESS_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    return response.text().then(text => {
+                        throw new Error(`HTTP ${response.status}: ${text || response.statusText}`);
+                    });
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log(`✓ Process started for ${environment}:`, data);
+                return {
+                    environment: environment,
+                    processId: data.id,
+                    success: true
+                };
+            });
         });
+
+        // Execute all promises and handle results
+        Promise.all(processPromises)
+            .then(results => {
+                // All processes started successfully
+                const successCount = results.filter(r => r.success).length;
+                showMultiSuccess(results);
+            })
+            .catch(error => {
+                console.error('✗ Submission error:', error);
+                showError('formErrors', `Fehler beim Absenden: ${error.message}`);
+            })
+            .finally(() => {
+                // Reset button state
+                submitButton.disabled = false;
+                buttonText.textContent = originalText;
+            });
     }
 
     function getSelectedEnvironments() {
@@ -244,5 +322,55 @@ document.addEventListener('DOMContentLoaded', function() {
             submitButton.disabled = false;
             successBanner.classList.remove('show');
         }, 3000);
+    }
+
+    function showMultiSuccess(results) {
+        // Disable submit button
+        submitButton.disabled = true;
+        
+        // Update success message with all process instance IDs
+        const messageElement = successBanner.querySelector('.success-message') || successBanner;
+        const baseMessage = 'Ihre Bestellungen wurden erfolgreich übermittelt!';
+        
+        // Build list of environments and their process IDs
+        const envDetails = results
+            .filter(r => r.success)
+            .map(r => `<li><strong>${r.environment}:</strong> ${r.processId}</li>`)
+            .join('');
+        
+        if (SIMULATION_MODE) {
+            messageElement.innerHTML = `
+                <strong>${baseMessage}</strong><br>
+                <span style="font-size: 0.9em; opacity: 0.9;">
+                    Simulation Mode - Erstellte Subscriptions:
+                </span>
+                <ul style="margin-top: 0.5em; margin-left: 1em;">
+                    ${envDetails}
+                </ul>
+            `;
+        } else {
+            messageElement.innerHTML = `
+                <strong>${baseMessage}</strong><br>
+                <span style="font-size: 0.9em; opacity: 0.9;">
+                    Erstellte Subscriptions:
+                </span>
+                <ul style="margin-top: 0.5em; margin-left: 1em;">
+                    ${envDetails}
+                </ul>
+            `;
+        }
+        
+        // Show success banner
+        successBanner.classList.add('show');
+        
+        // Scroll to top
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        // Reset form after 4 seconds
+        setTimeout(() => {
+            form.reset();
+            submitButton.disabled = false;
+            successBanner.classList.remove('show');
+        }, 4000);
     }
 });

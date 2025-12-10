@@ -1,21 +1,24 @@
 // Frontend Configuration
-// This file is replaced during CI/CD deployment with actual values
+// Azure Subscription Order Portal Configuration
 
 window.CONFIG = {
-    // API endpoint - replaced during deployment
-    API_BASE_URL: window.location.hostname === 'localhost' 
-        ? 'http://localhost:7071/api'
-        : '${API_BASE_URL}',  // Replaced by CI/CD
+    // Camunda REST API endpoint - direct calls (no Azure Function middleware)
+    CAMUNDA_BASE_URL: window.location.hostname === 'localhost' 
+        ? 'http://localhost:8080'
+        : 'http://camunda-dev-marlob.northeurope.azurecontainer.io:8080',
+    
+    // Process definition key
+    PROCESS_KEY: 'SubscriptionOrderProcess',
     
     // Environment indicator
-    ENVIRONMENT: '${ENVIRONMENT}',  // Replaced by CI/CD
+    ENVIRONMENT: 'development',
     
-    // Simulation mode flag
-    SIMULATION_MODE: '${SIMULATION_MODE}' === 'true',  // Replaced by CI/CD - converted to boolean
+    // Simulation mode flag (no actual subscriptions created)
+    SIMULATION_MODE: true,
     
     // Application metadata
     VERSION: '1.0.0',
-    BUILD_DATE: '${BUILD_DATE}'  // Replaced by CI/CD
+    BUILD_DATE: new Date().toISOString()
 };
 
 // Log configuration in development

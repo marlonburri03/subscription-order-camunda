@@ -243,6 +243,21 @@
 
                         <div class="space-y-2">
                             <label class="block text-gray-700 font-medium">
+                                Vorhaben / Projekt <span class="text-red-600">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                id="projectName"
+                                name="projectName"
+                                placeholder="Enter project name (e.g., DataAnalytics, MachinelearningPlatform)"
+                                class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg transition-all"
+                                required
+                            />
+                            <p class="error-message text-red-600 text-sm" id="error-projectName"></p>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="block text-gray-700 font-medium">
                                 Initial Costcenter <span class="text-red-600">*</span>
                             </label>
                             <input
