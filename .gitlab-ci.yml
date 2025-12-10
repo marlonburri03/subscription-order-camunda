@@ -291,17 +291,61 @@ deploy-function-app:
   - cp function_app.py ${CI_PROJECT_DIR}/function-deploy/
   - cp host.json ${CI_PROJECT_DIR}/function-deploy/
   - cp requirements.txt ${CI_PROJECT_DIR}/function-deploy/
+  # Create .funcignore to exclude unnecessary files
+  - |
+    cat > ${CI_PROJECT_DIR}/function-deploy/.funcignore <<EOF
+    .git/
+    .venv/
+    __pycache__/
+    *.pyc
+    .python_packages/
+    .vscode/
+    tests/
+    .env
+    local.settings.json
+    EOF
   - cd ${CI_PROJECT_DIR}/function-deploy
   - echo "Package structure:"
   - ls -la
+  - echo "Validating function_app.py syntax..."
+  - |
+    if ! python3 -m py_compile function_app.py; then
+      echo "ERROR: Syntax error in function_app.py"
+      exit 1
+    fi
   - echo "Creating zip package"
-  - zip -r function-app.zip . -x "*.pyc" -x "__pycache__/*" -x ".venv/*"
-  - echo "Deploying Function App package..."
-  - az functionapp deployment source config-zip --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --src function-app.zip --timeout 600 || az functionapp deployment source config-zip --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --src function-app.zip --build-remote
-  - echo "Waiting for deployment to complete..."
-  - sleep 30
+  - zip -r function-app.zip . -x "*.pyc" -x "__pycache__/*" -x ".venv/*" -x ".git/*" -x ".python_packages/*"
+  - echo "Deploying Function App package with remote build..."
+  # Use --build-remote to ensure Oryx builds the app correctly
+  - |
+    if ! az functionapp deployment source config-zip \
+      --name "${FUNCTION_APP_NAME}" \
+      --resource-group "${AZURE_RESOURCE_GROUP}" \
+      --src function-app.zip \
+      --build-remote \
+      --timeout 600; then
+      echo "ERROR: Deployment failed"
+      exit 1
+    fi
+  - echo "Deployment command successful"
+  - echo "Waiting for Functions runtime to initialize..."
+  - sleep 60
+  - echo "Checking deployment status..."
+  - |
+    for i in {1..5}; do
+      echo "Attempt $i/5: Checking if functions are registered..."
+      FUNC_COUNT=$(az functionapp function list --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --query 'length(@)' -o tsv 2>/dev/null || echo "0")
+      if [ "$FUNC_COUNT" -ge "2" ]; then
+        echo "✓ Found $FUNC_COUNT functions registered"
+        break
+      fi
+      echo "Only $FUNC_COUNT functions found, waiting 15 seconds..."
+      sleep 15
+    done
   - echo "Verifying Function App deployment..."
   - az functionapp show --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --query '{name:name, state:state, defaultHostName:defaultHostName}' -o json
+  - echo "Listing deployed functions..."
+  - az functionapp function list --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --query "[].{name:name, type:config.bindings[0].type, direction:config.bindings[0].direction}" -o table || echo "Warning - Unable to list functions"
   - echo "Function App deployed successfully!"
   - echo "Function App URL:https://${FUNCTION_APP_NAME}.azurewebsites.net"
 

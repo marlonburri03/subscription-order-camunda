@@ -54,7 +54,7 @@ resource "azurerm_role_assignment" "storage_blob_contributor" {
   lifecycle {
     create_before_destroy = true
   }
-} 
+}
 
 // assign contributor to the Service Principal on Target Subscription (Camunda-Dev)
 resource "azurerm_role_assignment" "camunda_contributor_target" {
@@ -71,10 +71,10 @@ resource "azurerm_role_assignment" "camunda_contributor_target" {
 
 // assign User Access Administrator role for Service Principal on Target Subscription
 resource "azurerm_role_assignment" "user_access_admin_target" {
-  count                = var.target_subscription_id != "" ? 1 : 0
-  scope                = "/subscriptions/${var.target_subscription_id}"
-  role_definition_name = "User Access Administrator"
-  principal_id         = azuread_service_principal.camunda_sp.object_id
+  count                            = var.target_subscription_id != "" ? 1 : 0
+  scope                            = "/subscriptions/${var.target_subscription_id}"
+  role_definition_name             = "User Access Administrator"
+  principal_id                     = azuread_service_principal.camunda_sp.object_id
   skip_service_principal_aad_check = true
 
   lifecycle {

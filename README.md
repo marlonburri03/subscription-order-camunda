@@ -490,116 +490,517 @@ Diese Architektur ermöglicht eine vollständige Entkopplung der einzelnen Kompo
 
 # 5 Umsetzung
 
-Im Verlauf von Sprint 2 wurde die ursprüngliche Architektur grundlegend erarbeitet. Die Architektur wurde auf einen Camunda-fokussierten Ansatz (ca. 80% Camunda, 20% Azure) erstellt, bei dem das **External Task Pattern** die zentrale Rolle spielt.
+Dieser Abschnitt beschreibt die technische Umsetzung des automatisierten Subscription-Bestellprozesses. Die Lösung besteht aus mehreren zusammenspielenden Komponenten, die im Folgenden detailliert erläutert werden. Dabei wird sowohl auf die Infrastruktur, die Prozessmodellierung als auch auf die Deployment-Pipeline eingegangen.
 
-## 5.1 Infrastructure as Code mit OpenTofu
+## 5.1 Übersicht der Systemarchitektur
 
-Die gesamte Azure-Infrastruktur wird mit **OpenTofu** (Terraform) verwaltet und ist in zwei Hauptbereiche gegliedert:
+Die Gesamtlösung besteht aus folgenden Hauptkomponenten:
 
-### Bootstrap-Infrastruktur (`bootstrap/`)
+1. **Camunda Platform (Docker Container):** Zentrale Workflow-Engine, die den BPMN-Prozess ausführt
+2. **Azure Functions (Python):** Serverlose Funktionen für API-Integration und externe Aufgaben
+3. **Static Web App:** Öffentlich zugängliches Frontend für Bestellformular
+4. **PostgreSQL Datenbank:** Persistente Speicherung der Prozesshistorie und -variablen
+5. **Infrastructure as Code (OpenTofu/Terraform):** Automatisierte Bereitstellung aller Azure-Ressourcen
+6. **GitLab CI/CD Pipeline:** Automatisches Deployment von Code und Infrastruktur
 
-Die Bootstrap-Umgebung wird **lokal von einem Admin-Account** deployed und dient als Basis für die CI/CD-Pipeline:
+Diese Komponenten arbeiten nach dem **External Task Pattern** zusammen, bei dem Camunda als Orchestrator fungiert und Azure Functions asynchron Aufgaben abholen und verarbeiten.
 
-- **Service Principal:** Zentrale Identität für GitLab CI/CD mit Contributor-Rechten auf Management und Target Subscription
-- **Storage Account:** Remote State Backend für OpenTofu mit Blob Container und State Locking
-- **Key Vault:** Sichere Verwaltung von Secrets (Client Secret, DB Passwörter)
+### Architektur-Prinzipien
 
-**Wichtig:** Der Bootstrap-Prozess wird nur einmal ausgeführt und ist **nicht Teil der CI/CD-Pipeline**, da er privilegierte Admin-Rechte erfordert.
+Im Verlauf von Sprint 2 wurde die ursprüngliche Architektur grundlegend überarbeitet. Der initiale Entwurf sah fünf Azure Functions vor, die über HTTP Service Tasks direkt aus Camunda aufgerufen wurden. Diese Architektur erwies sich jedoch als zu Azure-lastig und nutzte die Stärken von Camunda nicht optimal aus.
 
-### Haupt-Infrastruktur (`bin/`)
+**Entscheidung für External Task Pattern:**
 
-Die Haupt-Infrastruktur wird vollständig über **GitLab CI/CD** verwaltet:
+Die finale Architektur folgt einem **Camunda-fokussierten Ansatz (ca. 80% Camunda, 20% Azure)** mit folgenden Vorteilen:
 
-- **Resource Group:** Container für alle Azure-Ressourcen
-- **Virtual Network (VNet):** Privates Netzwerk mit 2 Subnets (ACI Subnet mit Delegation für Container Instance, Default Subnet für zukünftige Ressourcen)
-- **Container Registry & Instance:** Hosting der Camunda Platform 7.23.0 als Docker Container
-- **PostgreSQL Flexible Server:** Persistente Datenbank für Camunda-Prozesse und -Historie
-- **Function App:** Nur 2 Azure Functions (start_process, subscription_worker) statt ursprünglich 5
-- **Static Web App:** Öffentliches Frontend für Self-Service-Bestellungen
-- **Application Insights:** Monitoring und Logging aller Komponenten
+- **Lose Kopplung:** Camunda kennt nur Topics, nicht die konkrete Azure-Infrastruktur
+- **Pull statt Push:** Functions holen sich Arbeit ab, statt aufgerufen zu werden
+- **Bessere Skalierbarkeit:** Mehrere Worker können parallel auf dasselbe Topic zugreifen
+- **Robuste Fehlerbehandlung:** Tasks können wiederholt werden, ohne den Prozess zu blockieren
+- **Einfachere Wartung:** Nur 2 statt 5 Azure Functions erforderlich
 
-**Modularisierung:** Die Infrastruktur ist in wiederverwendbare Terraform-Module strukturiert (`modules/container`, `modules/postgres`, `modules/function_app`, etc.).
+**Wichtige Deployment-Konfiguration:**
 
-## 5.2 BPMN-Prozess mit External Task Pattern
+Die Azure Functions werden mit dem **Azure Functions v2 Programming Model** deployed und benötigen folgende kritische App Settings:
 
-Der Subscription-Bestellprozess wurde nach BPMN 2.0 Standard modelliert und im Verlauf der Entwicklung stark vereinfacht. Die finale Version (Version 5) nutzt das **External Task Pattern** von Camunda, wodurch die Azure Functions von HTTP-basierten Service Tasks entkoppelt wurden.
+- `FUNCTIONS_EXTENSION_VERSION=~4` - Verwendet Extension Bundle v4
+- `FUNCTIONS_WORKER_RUNTIME=python` - Python Runtime
+- `AzureWebJobsStorage` - Erforderlich für Function App Runtime
+- `SCM_DO_BUILD_DURING_DEPLOYMENT=true` - Aktiviert Oryx Build während Deployment
+- `ENABLE_ORYX_BUILD=true` - Ermöglicht automatisches Dependency-Management
 
-### Prozess-Key: `SubscriptionOrderProcess_Final`
+Das Deployment erfolgt mit `--build-remote` Flag, damit Azure die Python-Dependencies automatisch installiert und die Functions korrekt registriert werden.
 
-Der BPMN-Prozess besteht aus nur drei zentralen Tasks:
+## 5.2 Infrastructure as Code mit OpenTofu
 
-**1. User Task: Task_ApproveSubscription**
-- Manuelle Genehmigung durch das Cloud Services Team
-- Integriertes Camunda-Formular (embedded form) direkt im BPMN
-- Approval-Entscheidung wird als Prozessvariable `approved` (boolean) gespeichert
+Die gesamte Azure-Infrastruktur wird als Code definiert und mit **OpenTofu** (Terraform-kompatibler Fork) verwaltet. Dies ermöglicht eine reproduzierbare, versionierte und automatisierte Bereitstellung aller benötigten Cloud-Ressourcen.
 
-**2. Exclusive Gateway: Approved?**
-- Routing basierend auf der Genehmigungsentscheidung
-- Bei `approved == false` → Prozess endet mit "Rejected"
-- Bei `approved == true` → Weiter zu External Task
+### 5.2.1 Repository-Struktur
 
-**3. External Task: Task_CreateSubscription**
+Das Repository ist in zwei Terraform-Bereiche gegliedert:
+
+```
+subscription-order-camunda/
+├── bootstrap/              # Einmalige Admin-Infrastruktur
+│   ├── main.tf            # Service Principal & Storage Account
+│   ├── backend.tf         # Lokaler State (lokal ausgeführt)
+│   └── modules/
+│       └── service_principal/
+├── bin/                   # Hauptinfrastruktur (CI/CD deployed)
+│   ├── main.tf           # Resource Groups, VNet, Container, Functions
+│   ├── backend.tf        # Remote State (Azure Blob Storage)
+│   ├── providers.tf      # Azure Provider Konfiguration
+│   └── modules/          # Wiederverwendbare Module
+│       ├── container/
+│       ├── postgres/
+│       ├── function_app/
+│       ├── vnet/
+│       └── ...
+└── .gitlab-ci.yml        # CI/CD Pipeline Definition
+```
+
+### 5.2.2 Bootstrap-Infrastruktur (`bootstrap/`)
+
+Die Bootstrap-Umgebung wird **einmalig lokal von einem Admin-Account** deployed und bildet die Grundlage für die CI/CD-Pipeline:
+
+**Komponenten:**
+
+1. **Service Principal:** Zentrale Identität für GitLab CI/CD mit folgenden Berechtigungen:
+   - Contributor-Rolle auf der Management Subscription (für Subscription-Erstellung)
+   - Contributor-Rolle auf der Target Subscription (für Infrastruktur-Deployment)
+   
+2. **Storage Account mit Blob Container:** 
+   - Remote State Backend für Terraform State Files
+   - Blob Lease für State Locking (verhindert parallele Änderungen)
+   - Versionierung aktiviert für Rollback-Fähigkeit
+
+3. **Azure Key Vault:**
+   - Sichere Speicherung des Service Principal Client Secrets
+   - PostgreSQL Admin-Passwörter
+   - Andere sensible Konfigurationswerte
+
+**Wichtig:** Diese Infrastruktur wird **nicht** über GitLab CI/CD verwaltet, da sie privilegierte Admin-Rechte erfordert. Sie wird manuell über `tofu apply` bereitgestellt.
+
+### 5.2.3 Haupt-Infrastruktur (`bin/`)
+
+Die produktive Infrastruktur wird vollständig über **GitLab CI/CD** verwaltet und bei jedem Push auf den `main`-Branch automatisch deployed:
+
+**Kern-Ressourcen:**
+
+| Ressource | Beschreibung | Modul |
+|-----------|--------------|-------|
+| **Resource Group** | Logischer Container für alle Ressourcen | `modules/resource_group` |
+| **Virtual Network** | Privates Netzwerk (10.20.7.0/24) mit 2 Subnets | `modules/vnet` |
+| **Container Registry** | Docker Image Registry für Custom Camunda Image | `modules/container` |
+| **Container Instance** | Camunda Platform 7.23.0 mit PostgreSQL Backend | `modules/container` |
+| **PostgreSQL Server** | Flexible Server für Prozess-Persistenz | `modules/postgres` |
+| **Function App** | Python 3.11 Runtime für 2 Azure Functions | `modules/function_app` |
+| **Static Web App** | Frontend Hosting (HTML/CSS/JS) | `modules/web_app` |
+| **Application Insights** | Monitoring und Logging aller Komponenten | Integriert |
+| **Private DNS Zone** | `camunda.internal` für stabilen FQDN | `modules/private_dns` |
+
+**Modularisierung:**
+
+Jede Ressource ist als wiederverwendbares Terraform-Modul strukturiert:
+
+```hcl
+# Beispiel: modules/container/main.tf (vereinfacht)
+resource "azurerm_container_group" "camunda" {
+  name                = var.container_name
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  os_type             = "Linux"
+  
+  container {
+    name   = "camunda"
+    image  = "${var.acr_login_server}/camunda-custom:latest"
+    cpu    = "2.0"
+    memory = "4.0"
+    
+    environment_variables = {
+      DB_DRIVER   = "org.postgresql.Driver"
+      DB_URL      = var.db_connection_string
+      DB_USERNAME = var.db_username
+    }
+  }
+  
+  identity {
+    type = "UserAssigned"
+    identity_ids = [var.managed_identity_id]
+  }
+}
+```
+
+**Vorteile dieser Struktur:**
+
+- **Reproduzierbarkeit:** Komplette Infrastruktur kann jederzeit neu erstellt werden
+- **Versionierung:** Alle Änderungen sind in Git nachvollziehbar
+- **Wiederverwendbarkeit:** Module können in anderen Projekten genutzt werden
+- **Testbarkeit:** Entwicklungs- und Produktionsumgebung identisch aufgebaut
+
+## 5.3 BPMN-Prozessmodellierung mit Camunda
+
+Der Subscription-Bestellprozess wurde nach **BPMN 2.0** Standard modelliert und im Verlauf der Entwicklung mehrfach vereinfacht. Die finale Version (Version 5) nutzt das **External Task Pattern**, wodurch eine lose Kopplung zwischen Camunda und Azure Functions erreicht wird.
+
+### 5.3.1 Prozess-Evolution: Von komplex zu einfach
+
+**Original-Entwurf (Version 1-3):**
+- 5 Service Tasks mit HTTP Connector
+- 4 separate HTML-Formulare im `/app/forms/` Ordner
+- Komplexe Notification-Tasks für E-Mail-Versand
+- Validierungs- und Fehlerbehandlungs-Tasks
+
+**Final Version 5:**
+- 3 Kern-Tasks (1 User Task, 1 External Task, 1 Gateway)
+- Integriertes Camunda-Formular (embedded form)
+- Keine Notifications (können später hinzugefügt werden)
+- Fokus auf Hauptfunktionalität
+
+### 5.3.2 BPMN-Struktur der finalen Version
+
+**Prozess-Key:** `SubscriptionOrderProcess_Final`
+
+**Prozess-Elemente:**
+
+```mermaid
+flowchart LR
+    Start([Start]) --> Approve[User Task:<br/>Approve Subscription]
+    Approve --> Gateway{Approved?}
+    Gateway -->|Yes| External[External Task:<br/>Create Subscription<br/>Topic: create-azure-subscription]
+    Gateway -->|No| Rejected([End: Rejected])
+    External --> Success([End: Success])
+```
+
+**1. Start Event**
+- Prozess wird über REST API gestartet (kein Form-Key)
+- Prozessvariablen werden von Frontend via `start_process` Function übergeben
+
+**2. User Task: Task_ApproveSubscription**
+- **Assignee:** `cloud-services-team` (Gruppe in Camunda)
+- **Embedded Form:** Genehmigungsformular direkt im BPMN definiert
+- **Output:** Boolean-Variable `approved` (true/false)
+- **UI:** Wird in Camunda Tasklist angezeigt und manuell bearbeitet
+
+**Beispiel Embedded Form Definition:**
+
+```xml
+<bpmn:userTask id="Task_ApproveSubscription" name="Review Subscription Request">
+  <bpmn:extensionElements>
+    <camunda:formData>
+      <camunda:formField id="subscriptionName" label="Subscription Name" type="string">
+        <camunda:properties>
+          <camunda:property id="readonly" value="true" />
+        </camunda:properties>
+      </camunda:formField>
+      <camunda:formField id="approved" label="Approve Request?" type="boolean" />
+      <camunda:formField id="comments" label="Comments" type="string" />
+    </camunda:formData>
+  </bpmn:extensionElements>
+</bpmn:userTask>
+```
+
+**3. Exclusive Gateway: Approved?**
+- **Condition:** `${approved == true}`
+- Routing basierend auf Genehmigungsentscheidung
+- Keine komplexe Logik, nur einfache Boolean-Prüfung
+
+**4. External Task: Task_CreateSubscription**
+- **Type:** `external`
 - **Topic:** `create-azure-subscription`
-- Wird von der Azure Function `subscription_worker` abgeholt (Polling alle 30 Sekunden)
-- Keine direkte HTTP-Verbindung mehr zwischen Camunda und Function
-- Camunda bleibt völlig unabhängig von der Azure-Infrastruktur
+- **Keine HTTP-Konfiguration erforderlich** (im Gegensatz zu Service Tasks)
+- Wird von Azure Function `subscription_worker` abgeholt
 
-### Beispiel-Code des External Task Workers (subscription_worker):
+**Camunda BPMN Definition (vereinfacht):**
+
+```xml
+<bpmn:serviceTask id="Task_CreateSubscription" name="Create Azure Subscription">
+  <bpmn:extensionElements>
+    <camunda:type>external</camunda:type>
+    <camunda:topic>create-azure-subscription</camunda:topic>
+  </bpmn:extensionElements>
+</bpmn:serviceTask>
+```
+
+### 5.3.3 Deployment des BPMN-Prozesses
+
+Der BPMN-Prozess wird auf zwei Arten deployed:
+
+**Methode 1: Automatisches Deployment beim Container-Start**
+
+Das Custom Camunda Docker Image enthält die BPMN-Datei im `resources/` Verzeichnis:
+
+```dockerfile
+FROM camunda/camunda-bpm-platform:7.23.0
+
+# BPMN wird beim Start automatisch deployed
+COPY lib/Subscription_Order_Process_Final.bpmn /camunda/configuration/resources/
+
+# Frontend wird in Webapps-Verzeichnis kopiert
+COPY frontend/ /camunda/webapps/frontend/
+```
+
+**Methode 2: REST API Deployment (für Updates)**
+
+Die GitLab Pipeline deployed Updates über die Camunda REST API:
+
+```bash
+# Pipeline-Schritt: deploy-bpmn
+curl -X POST \
+  -F "deployment-name=Subscription Order Process v${CI_COMMIT_SHORT_SHA}" \
+  -F "deployment-source=GitLab CI/CD" \
+  -F "data=@lib/Subscription_Order_Process_Final.bpmn" \
+  http://camunda-dev-marlob.northeurope.azurecontainer.io:8080/engine-rest/deployment/create
+```
+
+**Vorteile:**
+- BPMN-Updates ohne Container-Neustart möglich
+- Versionierung in Camunda automatisch (Deployment ID)
+- Rollback zu früheren Versionen über Camunda Cockpit möglich
+
+### 5.3.4 Warum External Task Pattern?
+
+Das External Task Pattern bietet entscheidende Vorteile gegenüber HTTP Service Tasks:
+
+| Aspekt | HTTP Service Task | External Task Pattern |
+|--------|-------------------|------------------------|
+| **Kopplung** | Tight (Camunda muss URL kennen) | Loose (nur Topic-Name) |
+| **Aufrufrichtung** | Push (Camunda ruft auf) | Pull (Worker holt ab) |
+| **Fehlerbehandlung** | Komplexe Timeouts & Retries | Automatisches Re-Locking |
+| **Skalierung** | 1:1 Verhältnis | N Worker pro Topic möglich |
+| **Deployment** | URL-Änderungen erfordern BPMN-Update | Nur Worker-Code ändern |
+
+**Praxisbeispiel:**
 
 ```python
+# subscription_worker holt sich Tasks alle 30 Sekunden
+tasks = client.fetch_and_lock_tasks(
+    worker_id="subscription-worker-01",
+    topics=["create-azure-subscription"],
+    lock_duration=60000  # Lock für 60 Sekunden
+)
+
+# Camunda "hält" den Task, bis Worker ihn abschließt oder Lock abläuft
+# Bei Absturz wird Task automatisch wieder verfügbar
+```
+
+## 5.4 Azure Functions: Backend-Integration
+
+Die Azure Functions bilden die Brücke zwischen dem öffentlichen Frontend und der internen Camunda-Instanz. Nach mehrfachem Refactoring wurde die Anzahl der Functions von ursprünglich 5 auf **2 Functions** reduziert.
+
+### 5.4.1 Migration zu Azure Functions v2 Programming Model
+
+Ein kritischer Punkt während der Entwicklung war die Migration von **Azure Functions v1** (function.json-basiert) zu **v2** (decorator-basiert). Die ursprüngliche Implementierung verwendete das v1-Modell:
+
+**v1-Ansatz (funktionierte nicht):**
+```python
+# app/functions/start_process/__init__.py
+def main(req: func.HttpRequest) -> func.HttpResponse:
+    # Function-Logik
+    pass
+```
+
+**Problem:** Azure Functions v2 mit Extension Bundle 4.x erwartet Decorators statt `function.json`-Dateien. Die Functions wurden zwar deployed, aber nicht gefunden (HTTP 404).
+
+**v2-Lösung (funktioniert):**
+```python
+# app/function_app.py
 import azure.functions as func
-from ..shared.camunda_client import CamundaClient
 
 app = func.FunctionApp()
 
-@app.timer_trigger(schedule="*/30 * * * * *", arg_name="myTimer")
-def subscription_worker(myTimer: func.TimerRequest):
-    """Polls Camunda for External Tasks and processes them."""
-    
-    client = CamundaClient()
-    
-    # Fetch and lock external tasks
-    tasks = client.fetch_and_lock_tasks(
-        worker_id="subscription-worker-01",
-        topics=["create-azure-subscription"],
-        lock_duration=60000  # 60 seconds
-    )
-    
-    for task in tasks:
-        try:
-            # Get process variables
-            subscription_name = task.get("variables", {}).get("subscriptionName", {}).get("value")
-            environment = task.get("variables", {}).get("environment", {}).get("value")
-            
-            # Create Azure Subscription (simplified for MVP)
-            subscription_id = f"sub-{int(time.time())}"
-            
-            # Complete task in Camunda
-            client.complete_task(
-                task_id=task["id"],
-                variables={
-                    "subscriptionId": subscription_id,
-                    "status": "created"
-                }
-            )
-        except Exception as e:
-            # Handle failure
-            client.handle_bpmn_error(task["id"], "SUBSCRIPTION_CREATION_FAILED")
+@app.function_name(name="StartProcess")
+@app.route(route="start_process", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
+def start_process_handler(req: func.HttpRequest) -> func.HttpResponse:
+    # Function-Logik
+    pass
 ```
 
-**Wichtiger Architektur-Vorteil:** Das External Task Pattern ermöglicht es, dass Camunda selbst keine Kenntnis über die Azure Functions haben muss. Die Functions holen sich aktiv die Arbeit ab, statt dass Camunda sie aufrufen muss. Dies verbessert die Entkopplung, Skalierbarkeit und Fehlerbehandlung erheblich.
+**Vorteil:** Alle Functions in einer einzigen `function_app.py` Datei → Einfacher zu deployen und zu warten.
 
-### Entfernte Komplexität
+### 5.4.2 Function 1: StartProcess (HTTP Trigger)
 
-Im Vergleich zur ursprünglichen Version wurden folgende Elemente entfernt:
-- ❌ Notification Tasks (Benachrichtigungen per E-Mail) - können später wieder hinzugefügt werden
-- ❌ HTTP Service Tasks - ersetzt durch External Tasks
-- ❌ 3 zusätzliche Azure Functions (approve_task, get_pending_approvals, create_subscription) - in subscription_worker konsolidiert
-- ❌ Externe HTML-Formulare in `app/forms/` - durch embedded Camunda-Form ersetzt
+**Zweck:** Öffentlicher API-Endpunkt für das Frontend, um Camunda-Prozesse zu starten
 
-Die reduzierte Komplexität führt zu einem wartbareren, verständlicheren Prozess, der die Kernfunktionalität klar in den Vordergrund stellt.
+**Trigger:** HTTP POST auf `/api/start_process`
 
-## 5.3 Frontend-Entwicklung: Öffentliches Self-Service Portal
+**Ablauf:**
+1. Empfängt JSON-Formulardaten vom Frontend
+2. Validiert Eingaben (Server-seitig)
+3. Formatiert Daten für Camunda REST API (Variables-Wrapper)
+4. Startet Prozess via POST zu `/engine-rest/process-definition/key/SubscriptionOrderProcess_Final/start`
+5. Gibt Process Instance ID zurück
+
+**Code-Struktur:**
+
+```python
+@app.function_name(name="StartProcess")
+@app.route(route="start_process", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
+def start_process_handler(req: func.HttpRequest) -> func.HttpResponse:
+    """Public API endpoint to start Camunda process from frontend"""
+    
+    camunda_url = os.environ.get('CAMUNDA_URL')
+    start_process_url = f"{camunda_url}/process-definition/key/SubscriptionOrderProcess_Final/start"
+    
+    try:
+        data = req.get_json()
+        
+        # Camunda erwartet Variables in diesem Format:
+        camunda_payload = {
+            "variables": {
+                "subscriptionName": {"value": data.get("subscriptionName"), "type": "String"},
+                "environment": {"value": data.get("environment"), "type": "String"},
+                "costCenter": {"value": data.get("costCenter"), "type": "String"},
+                # ... weitere Variablen
+            }
+        }
+        
+        response = requests.post(start_process_url, json=camunda_payload, timeout=30)
+        
+        if response.ok:
+            result = response.json()
+            return func.HttpResponse(
+                json.dumps({"processInstanceId": result.get("id"), "success": True}),
+                status_code=200,
+                mimetype="application/json"
+            )
+        else:
+            # Fehlerbehandlung
+            return func.HttpResponse(
+                json.dumps({"error": "Camunda error", "success": False}),
+                status_code=response.status_code,
+                mimetype="application/json"
+            )
+            
+    except Exception as e:
+        logging.error(f"Error: {str(e)}")
+        return func.HttpResponse(
+            json.dumps({"error": str(e), "success": False}),
+            status_code=500,
+            mimetype="application/json"
+        )
+```
+
+**Wichtige Konfiguration:**
+
+- **CORS:** Static Web App Hostname wird automatisch in Allowed Origins eingetragen (via Pipeline)
+- **Auth Level:** `FUNCTION` → Erfordert Function Key im Request Header
+- **Timeout:** 30 Sekunden für Camunda REST API Call
+
+### 5.4.3 Function 2: SubscriptionWorker (Timer Trigger)
+
+**Zweck:** External Task Worker, der alle 30 Sekunden bei Camunda nach Aufgaben fragt
+
+**Trigger:** Timer (`*/30 * * * * *` = alle 30 Sekunden)
+
+**Ablauf:**
+1. Sendet `fetch-and-lock` Request an Camunda
+2. Empfängt 0-N External Tasks mit Topic `create-azure-subscription`
+3. Verarbeitet jeden Task:
+   - Extrahiert Prozessvariablen (subscriptionName, workload, etc.)
+   - Erstellt Azure Subscription (aktuell simuliert)
+   - Meldet Erfolg/Fehler zurück an Camunda
+4. Camunda aktualisiert Prozess-Status
+
+**Code-Struktur:**
+
+```python
+@app.function_name(name="SubscriptionWorker")
+@app.timer_trigger(schedule="*/30 * * * * *", arg_name="mytimer", run_on_startup=False)
+def subscription_worker_handler(mytimer: func.TimerRequest) -> None:
+    """External Task Worker - Polls Camunda every 30 seconds"""
+    
+    worker = CamundaExternalTaskWorker(CAMUNDA_URL, WORKER_ID)
+    tasks = worker.fetch_and_lock(TOPIC_NAME, LOCK_DURATION)
+    
+    if not tasks:
+        logger.info("No tasks available")
+        return
+    
+    logger.info(f"Found {len(tasks)} task(s)")
+    
+    for task in tasks:
+        process_subscription_task(task, worker)
+
+def process_subscription_task(task: Dict, worker: CamundaExternalTaskWorker):
+    """Process a single subscription creation task"""
+    task_id = task.get("id")
+    variables = task.get("variables", {})
+    
+    subscription_name = variables.get("subscriptionName", {}).get("value")
+    workload = variables.get("workload", {}).get("value", "DevTest")
+    
+    try:
+        # Subscription erstellen (aktuell simuliert)
+        result = create_azure_subscription(subscription_name, workload)
+        
+        # Task als erfolgreich melden
+        worker.complete_task(task_id, {
+            "subscriptionId": result["subscriptionId"],
+            "subscriptionStatus": "Active",
+            "message": f"Subscription '{subscription_name}' created successfully"
+        })
+        
+    except Exception as e:
+        # Task als fehlgeschlagen melden (mit Retries)
+        worker.fail_task(task_id, str(e), retries=3)
+```
+
+**CamundaExternalTaskWorker Helper-Klasse:**
+
+```python
+class CamundaExternalTaskWorker:
+    def __init__(self, base_url: str, worker_id: str):
+        self.base_url = base_url
+        self.worker_id = worker_id
+        self.fetch_url = f"{base_url}/external-task/fetchAndLock"
+    
+    def fetch_and_lock(self, topic: str, lock_duration: int) -> list:
+        """Holt External Tasks von Camunda und lockt sie für diesen Worker"""
+        payload = {
+            "workerId": self.worker_id,
+            "maxTasks": 10,
+            "topics": [{
+                "topicName": topic,
+                "lockDuration": lock_duration,
+                "variables": ["subscriptionName", "workload", "responsible"]
+            }]
+        }
+        
+        response = requests.post(self.fetch_url, json=payload, timeout=10)
+        return response.json() if response.ok else []
+    
+    def complete_task(self, task_id: str, variables: Dict):
+        """Meldet Task-Abschluss an Camunda"""
+        url = f"{self.base_url}/external-task/{task_id}/complete"
+        payload = {
+            "workerId": self.worker_id,
+            "variables": self._format_variables(variables)
+        }
+        requests.post(url, json=payload)
+    
+    def fail_task(self, task_id: str, error_message: str, retries: int = 3):
+        """Meldet Task-Fehler an Camunda (mit Retry-Möglichkeit)"""
+        url = f"{self.base_url}/external-task/{task_id}/failure"
+        payload = {
+            "workerId": self.worker_id,
+            "errorMessage": error_message,
+            "retries": retries,
+            "retryTimeout": 10000  # 10 Sekunden bis zum nächsten Versuch
+        }
+        requests.post(url, json=payload)
+```
+
+### 5.4.4 Entfernte Functions (Refactoring-Ergebnis)
+
+Folgende 3 Functions aus dem Original-Entwurf wurden entfernt:
+
+| Function | Ursprünglicher Zweck | Ersetzt durch |
+|----------|----------------------|---------------|
+| `approve_task` | Task-Completion via API | Camunda Tasklist UI (manuelle Genehmigung) |
+| `get_pending_approvals` | Liste offener Tasks abrufen | Camunda Tasklist UI |
+| `create_subscription` | HTTP Service Task für Subscription-Erstellung | `subscription_worker` External Task Worker |
+
+**Begründung:** Diese Functions waren Teil des HTTP Service Task-Ansatzes und wurden durch das External Task Pattern oder native Camunda-Features überflüssig.
 
 Das Frontend wurde bewusst als **öffentlich zugängliche Webanwendung** konzipiert, um einen Self-Service-Bestellprozess ohne Camunda-Login zu ermöglichen. Dies unterscheidet sich vom ursprünglichen Konzept, bei dem Benutzer sich in Camunda Tasklist einloggen mussten.
 

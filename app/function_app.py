@@ -18,9 +18,18 @@ app = func.FunctionApp()
 # =============================================================================
 
 @app.function_name(name="StartProcess")
-@app.route(route="start_process", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
+@app.route(route="start_process", methods=["POST", "OPTIONS"], auth_level=func.AuthLevel.ANONYMOUS)
 def start_process_handler(req: func.HttpRequest) -> func.HttpResponse:
     """Public API endpoint to start Camunda process from frontend"""
+    
+    # Handle CORS preflight
+    if req.method == "OPTIONS":
+        return func.HttpResponse(status_code=200, headers={
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "POST, OPTIONS",
+            "Access-Control-Allow-Headers": "Content-Type"
+        })
+    
     logging.info('Start process function triggered - acting as CORS proxy to Camunda.')
     
     camunda_url = os.environ.get(

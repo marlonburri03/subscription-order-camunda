@@ -70,8 +70,16 @@ resource "azurerm_linux_function_app" "main" {
   }
 
   app_settings = merge(var.app_settings, {
-    "FUNCTIONS_WORKER_RUNTIME"              = "python"
-    "APPLICATIONINSIGHTS_CONNECTION_STRING" = azurerm_application_insights.main.connection_string
+    "FUNCTIONS_WORKER_RUNTIME"                 = "python"
+    "FUNCTIONS_EXTENSION_VERSION"              = "~4"
+    "AzureWebJobsStorage"                      = "DefaultEndpointsProtocol=https;AccountName=${azurerm_storage_account.functions.name};AccountKey=${azurerm_storage_account.functions.primary_access_key};EndpointSuffix=core.windows.net"
+    "WEBSITE_CONTENTAZUREFILECONNECTIONSTRING" = "DefaultEndpointsProtocol=https;AccountName=${azurerm_storage_account.functions.name};AccountKey=${azurerm_storage_account.functions.primary_access_key};EndpointSuffix=core.windows.net"
+    "WEBSITE_CONTENTSHARE"                     = "${var.function_app_name}-content"
+    "APPLICATIONINSIGHTS_CONNECTION_STRING"    = azurerm_application_insights.main.connection_string
+    "SCM_DO_BUILD_DURING_DEPLOYMENT"           = "true"
+    "ENABLE_ORYX_BUILD"                        = "true"
+    "PYTHON_ENABLE_WORKER_EXTENSIONS"          = "1"
+    "WEBSITE_RUN_FROM_PACKAGE"                 = "0"
 
     // key vault references for sp credentials
     "AZURE_CLIENT_ID"     = var.key_vault_sp_client_id_uri != "" ? "@Microsoft.KeyVault(SecretUri=${var.key_vault_sp_client_id_uri})" : ""
