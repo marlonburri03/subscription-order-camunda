@@ -288,15 +288,12 @@ deploy-function-app:
   - az functionapp cors add --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --allowed-origins "http://localhost:3000" || true
   - echo "Creating deployment package (only start_process and subscription_worker)..."
   - mkdir -p ${CI_PROJECT_DIR}/function-deploy
-  - cp -r functions ${CI_PROJECT_DIR}/function-deploy/
+  - cp function_app.py ${CI_PROJECT_DIR}/function-deploy/
   - cp host.json ${CI_PROJECT_DIR}/function-deploy/
   - cp requirements.txt ${CI_PROJECT_DIR}/function-deploy/
   - cd ${CI_PROJECT_DIR}/function-deploy
-  - echo "Removing unwanted functions from package..."
-  - rm -rf functions/approve_task functions/get_pending_approvals functions/create_subscription 2>/dev/null || true
   - echo "Package structure:"
   - ls -la
-  - ls -la functions/
   - echo "Creating zip package"
   - zip -r function-app.zip . -x "*.pyc" -x "__pycache__/*" -x ".venv/*"
   - echo "Deploying Function App package..."
@@ -305,8 +302,6 @@ deploy-function-app:
   - sleep 30
   - echo "Verifying Function App deployment..."
   - az functionapp show --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --query '{name:name, state:state, defaultHostName:defaultHostName}' -o json
-  - echo "Listing deployed functions"
-  - az functionapp function list --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" -o table || echo "Unable to list functions (may need a moment to sync)"
   - echo "Function App deployed successfully!"
   - echo "Function App URL:https://${FUNCTION_APP_NAME}.azurewebsites.net"
 
