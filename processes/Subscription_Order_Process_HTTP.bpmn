@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" 
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" 
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" 
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI" 
+                  xmlns:camunda="http://camunda.org/schema/1.0/bpmn" 
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+                  id="Definitions_HTTP" 
+                  targetNamespace="http://bpmn.io/schema/bpmn" 
+                  exporter="Camunda Modeler" 
+                  exporterVersion="5.38.1">
+  
+  <bpmn:process id="SubscriptionOrderProcess" name="Azure Subscription Order Process" isExecutable="true" camunda:historyTimeToLive="180">
+    
+    <!-- Start Event -->
+    <bpmn:startEvent id="StartEvent_1" name="Order Received">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    
+    <!-- Service Task: Create Azure Subscription (HTTP Connector) -->
+    <bpmn:serviceTask id="Task_CreateSubscription" name="Create Azure Subscription">
+      <bpmn:extensionElements>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <!-- HTTP Method -->
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            
+            <!-- Function App URL (replace with your actual URL) -->
+            <camunda:inputParameter name="url">
+              https://func-camunda-dev-ne-01.azurewebsites.net/api/create_subscription
+            </camunda:inputParameter>
+            
+            <!-- Headers -->
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            
+            <!-- Request Body (JSON) -->
+            <camunda:inputParameter name="payload">
+              <camunda:script scriptFormat="javascript">
+                <![CDATA[
+                  var subscriptionName = execution.getVariable("subscriptionName") || "TestSub-" + new Date().getTime();
+                  var workload = execution.getVariable("workload") || "DevTest";
+                  var costCenter = execution.getVariable("cost_center") || "1000";
+                  var responsible = execution.getVariable("responsible") || "Test User";
+                  
+                  JSON.stringify({
+                    "subscriptionName": subscriptionName,
+                    "workload": workload,
+                    "costCenter": costCenter,
+                    "responsibleName": responsible
+                  });
+                ]]>
+              </camunda:script>
+            </camunda:inputParameter>
+            
+            <!-- Output: Parse Response -->
+            <camunda:outputParameter name="subscriptionId">
+              <camunda:script scriptFormat="javascript">
+                <![CDATA[
+                  var response = connector.getVariable("response");
+                  var responseObj = JSON.parse(response);
+                  responseObj.subscription_id || "UNKNOWN";
+                ]]>
+              </camunda:script>
+            </camunda:outputParameter>
+            
+            <camunda:outputParameter name="subscriptionName">
+              <camunda:script scriptFormat="javascript">
+                <![CDATA[
+                  var response = connector.getVariable("response");
+                  var responseObj = JSON.parse(response);
+                  responseObj.subscription_name || "UNKNOWN";
+                ]]>
+              </camunda:script>
+            </camunda:outputParameter>
+            
+            <camunda:outputParameter name="creationSuccess">
+              <camunda:script scriptFormat="javascript">
+                <![CDATA[
+                  var response = connector.getVariable("response");
+                  var responseObj = JSON.parse(response);
+                  responseObj.success || false;
+                ]]>
+              </camunda:script>
+            </camunda:outputParameter>
+          </camunda:inputOutput>
+          
+          <!-- Connector ID (required) -->
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+      
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    
+    <!-- Gateway: Check Success -->
+    <bpmn:exclusiveGateway id="Gateway_CheckSuccess" name="Success?">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_Success</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Error</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    
+    <!-- End Event: Success -->
+    <bpmn:endEvent id="EndEvent_Success" name="Subscription Created">
+      <bpmn:incoming>Flow_Success</bpmn:incoming>
+    </bpmn:endEvent>
+    
+    <!-- End Event: Error -->
+    <bpmn:endEvent id="EndEvent_Error" name="Creation Failed">
+      <bpmn:incoming>Flow_Error</bpmn:incoming>
+      <bpmn:errorEventDefinition errorRef="Error_CreationFailed" />
+    </bpmn:endEvent>
+    
+    <!-- Sequence Flows -->
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="StartEvent_1" targetRef="Task_CreateSubscription" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_CreateSubscription" targetRef="Gateway_CheckSuccess" />
+    
+    <bpmn:sequenceFlow id="Flow_Success" name="Yes" sourceRef="Gateway_CheckSuccess" targetRef="EndEvent_Success">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">
+        ${creationSuccess == true}
+      </bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    
+    <bpmn:sequenceFlow id="Flow_Error" name="No" sourceRef="Gateway_CheckSuccess" targetRef="EndEvent_Error">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">
+        ${creationSuccess == false}
+      </bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    
+  </bpmn:process>
+  
+  <!-- Error Definition -->
+  <bpmn:error id="Error_CreationFailed" name="Creation Failed" errorCode="CREATION_ERROR" />
+  
+  <!-- BPMN Diagram (Visual Layout) -->
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="SubscriptionOrderProcess">
+      <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1">
+        <dc:Bounds x="152" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="133" y="145" width="75" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      
+      <bpmndi:BPMNShape id="Task_CreateSubscription_di" bpmnElement="Task_CreateSubscription">
+        <dc:Bounds x="240" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      
+      <bpmndi:BPMNShape id="Gateway_CheckSuccess_di" bpmnElement="Gateway_CheckSuccess" isMarkerVisible="true">
+        <dc:Bounds x="395" y="95" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="396" y="71" width="48" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      
+      <bpmndi:BPMNShape id="EndEvent_Success_di" bpmnElement="EndEvent_Success">
+        <dc:Bounds x="502" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="477" y="145" width="87" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      
+      <bpmndi:BPMNShape id="EndEvent_Error_di" bpmnElement="EndEvent_Error">
+        <dc:Bounds x="502" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="481" y="245" width="78" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+        <di:waypoint x="188" y="120" />
+        <di:waypoint x="240" y="120" />
+      </bpmndi:BPMNEdge>
+      
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2">
+        <di:waypoint x="340" y="120" />
+        <di:waypoint x="395" y="120" />
+      </bpmndi:BPMNEdge>
+      
+      <bpmndi:BPMNEdge id="Flow_Success_di" bpmnElement="Flow_Success">
+        <di:waypoint x="445" y="120" />
+        <di:waypoint x="502" y="120" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="465" y="102" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      
+      <bpmndi:BPMNEdge id="Flow_Error_di" bpmnElement="Flow_Error">
+        <di:waypoint x="420" y="145" />
+        <di:waypoint x="420" y="220" />
+        <di:waypoint x="502" y="220" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="428" y="180" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

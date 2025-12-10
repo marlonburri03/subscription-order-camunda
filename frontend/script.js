@@ -220,6 +220,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     allEnvironments: {
                         value: selectedEnvironments.join(',')
                     },
+                    termsAgreed: {
+                        value: document.getElementById('termsAgreed').checked
+                    },
                     simulationMode: {
                         value: SIMULATION_MODE
                     }

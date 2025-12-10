@@ -32,6 +32,7 @@ class SubscriptionInputValidator:
     """Validiert Subscription Order Request Daten"""
     
     REQUIRED_FIELDS = [
+        'subscriptionName',
         'responsible',
         'responsibleEmail',
         'orgunit',
@@ -484,6 +485,7 @@ def start_process_handler(req: func.HttpRequest) -> func.HttpResponse:
         
         camunda_payload = {
             "variables": {
+                "subscriptionName": {"value": data.get("subscriptionName", ""), "type": "String"},
                 "responsible": {"value": data.get("responsible", ""), "type": "String"},
                 "responsibleEmail": {"value": data.get("responsibleEmail", ""), "type": "String"},
                 "orgunit": {"value": data.get("orgunit", ""), "type": "String"},

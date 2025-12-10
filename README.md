@@ -759,7 +759,7 @@ Custom Camunda Docker Image enthält BPMN:
 ```dockerfile
 FROM camunda/camunda-bpm-platform:7.23.0
 
-COPY lib/Subscription_Order_Process_Final.bpmn \
+COPY processes/Subscription_Order_Process_Final.bpmn \
      /camunda/configuration/resources/
 
 COPY frontend/ /camunda/webapps/frontend/
@@ -770,7 +770,7 @@ COPY frontend/ /camunda/webapps/frontend/
 ```bash
 curl -X POST \
   -F "deployment-name=Subscription Order v${CI_COMMIT_SHORT_SHA}" \
-  -F "data=@lib/Subscription_Order_Process_Final.bpmn" \
+  -F "data=@processes/Subscription_Order_Process_Final.bpmn" \
   "http://camunda-dev-marlob.northeurope.azurecontainer.io:8080/engine-rest/deployment/create"
 ```
 

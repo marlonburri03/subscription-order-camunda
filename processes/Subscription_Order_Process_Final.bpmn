@@ -22,23 +22,46 @@
                    camunda:assignee="${responsibleEmail}">
       <bpmn:extensionElements>
         <camunda:formData>
-          <camunda:formField id="subscriptionName" label="Subscription Name" type="string">
+          <!-- Read-Only Fields: Order Details -->
+          <camunda:formField id="responsible" label="👤 Responsible Person" type="string">
             <camunda:validation>
               <camunda:constraint name="readonly" />
             </camunda:validation>
           </camunda:formField>
-          <camunda:formField id="subscriptionType" label="Subscription Type" type="string">
+          <camunda:formField id="responsibleEmail" label="📧 Email" type="string">
             <camunda:validation>
               <camunda:constraint name="readonly" />
             </camunda:validation>
           </camunda:formField>
-          <camunda:formField id="responsible" label="Responsible Person" type="string">
+          <camunda:formField id="orgunit" label="🏢 Organizational Unit" type="string">
             <camunda:validation>
               <camunda:constraint name="readonly" />
             </camunda:validation>
           </camunda:formField>
-          <camunda:formField id="approved" label="Approve?" type="boolean" defaultValue="false" />
-          <camunda:formField id="rejectionReason" label="Rejection Reason (if denied)" type="string" />
+          <camunda:formField id="cost_center" label="💰 Cost Center" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="subscriptionType" label="🔧 Subscription Type" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="workload" label="⚙️ Workload" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="environments" label="🌍 Environments" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          
+          <!-- Decision Fields -->
+          <camunda:formField id="approved" label="✅ Approve this Request?" type="boolean" defaultValue="false" />
+          <camunda:formField id="rejectionReason" label="❌ Rejection Reason (if denied)" type="string" />
         </camunda:formData>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_ToApproval</bpmn:incoming>

@@ -269,7 +269,7 @@ deploy-bpmn:
       -F "deployment-name=GitLab-CI-Final-${CI_COMMIT_SHORT_SHA}" \
       -F "deploy-changed-only=true" \
       -F "deployment-source=GitLab-CI" \
-      -F "file=@lib/Subscription_Order_Process_Final.bpmn;type=text/xml" \
+      -F "file=@processes/Subscription_Order_Process_Final.bpmn;type=text/xml" \
       --fail-with-body || echo "Warning: Failed to deploy BPMN"
   - echo "BPMN deployment completed!"
   needs:

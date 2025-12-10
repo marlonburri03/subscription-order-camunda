@@ -80,6 +80,7 @@ def test_start_process_valid():
     
     try:
         valid_data = {
+            "subscriptionName": "MyDevTestSub",
             "responsible": "John Doe",
             "responsibleEmail": "john@example.com",
             "orgunit": "IT Department",
@@ -157,6 +158,7 @@ def test_idempotency():
     
     try:
         valid_data = {
+            "subscriptionName": "MyProdSub",
             "responsible": "Jane Smith",
             "responsibleEmail": "jane@example.com",
             "orgunit": "Finance",
