@@ -291,7 +291,6 @@ deploy-function-app:
   - cp -r functions ${CI_PROJECT_DIR}/function-deploy/
   - cp host.json ${CI_PROJECT_DIR}/function-deploy/
   - cp requirements.txt ${CI_PROJECT_DIR}/function-deploy/
-  - cp .funcignore ${CI_PROJECT_DIR}/function-deploy/ 2>/dev/null || echo ".funcignore not found, skipping"
   - cd ${CI_PROJECT_DIR}/function-deploy
   - echo "Removing unwanted functions from package..."
   - rm -rf functions/approve_task functions/get_pending_approvals functions/create_subscription 2>/dev/null || true
@@ -299,9 +298,9 @@ deploy-function-app:
   - ls -la
   - ls -la functions/
   - echo "Creating zip package"
-  - zip -r function-app.zip .
+  - zip -r function-app.zip . -x "*.pyc" -x "__pycache__/*" -x ".venv/*"
   - echo "Deploying Function App package..."
-  - az functionapp deployment source config-zip --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --src function-app.zip
+  - az functionapp deployment source config-zip --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --src function-app.zip --timeout 600 || az functionapp deployment source config-zip --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --src function-app.zip --build-remote
   - echo "Waiting for deployment to complete..."
   - sleep 30
   - echo "Verifying Function App deployment..."
