@@ -278,8 +278,13 @@ deploy-function-app:
   - cd ${TF_ROOT}
   - export FUNCTION_APP_NAME=$(tofu output -raw function_app_name 2>/dev/null || echo "${AZURE_FUNCTION_APP_NAME}")
   - cd ${FUNCTION_APP_SOURCE_PATH}
+  - echo "Stopping any existing deployments..."
+  - az functionapp stop --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" || true
+  - sleep 10
+  - echo "Removing conflicting app settings..."
+  - az functionapp config appsettings delete --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --setting-names WEBSITE_RUN_FROM_PACKAGE ENABLE_ORYX_BUILD || true
   - echo "Configuring Function App settings..."
-  - az functionapp config appsettings set --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --settings "SIMULATION_MODE=${SIMULATION_MODE:-true}"
+  - az functionapp config appsettings set --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --settings "SIMULATION_MODE=${SIMULATION_MODE:-true}" "SCM_DO_BUILD_DURING_DEPLOYMENT=true" "ENABLE_ORYX_BUILD=true"
   - echo "Getting Camunda hostname for CORS"
   - export CAMUNDA_HOSTNAME=$(az container show --name $(az container list --resource-group "${AZURE_RESOURCE_GROUP}" --query "[0].name" -o tsv) --resource-group "${AZURE_RESOURCE_GROUP}" --query 'ipAddress.fqdn' -o tsv)
   - echo "Camunda hostname:${CAMUNDA_HOSTNAME}"
@@ -316,8 +321,13 @@ deploy-function-app:
   - echo "Creating zip package"
   - zip -r function-app.zip . -x "*.pyc" -x "__pycache__/*" -x ".venv/*" -x ".git/*" -x ".python_packages/*"
   - echo "Deploying Function App package with remote build..."
-  # Use --build-remote to ensure Oryx builds the app correctly
+  # Stop app first to avoid 409 conflicts
   - |
+    echo "Stopping Function App to avoid conflicts..."
+    az functionapp stop --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" || true
+    sleep 10
+
+    echo "Starting deployment..."
     if ! az functionapp deployment source config-zip \
       --name "${FUNCTION_APP_NAME}" \
       --resource-group "${AZURE_RESOURCE_GROUP}" \
@@ -327,6 +337,9 @@ deploy-function-app:
       echo "ERROR: Deployment failed"
       exit 1
     fi
+
+    echo "Starting Function App..."
+    az functionapp start --name "${FUNCTION_APP_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}"
   - echo "Deployment command successful"
   - echo "Waiting for Functions runtime to initialize..."
   - sleep 60
