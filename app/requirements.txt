@@ -1,4 +1,4 @@
- m# Azure Functions v2 requirements
+# Azure Functions v2 requirements
 azure-functions>=1.18.0,<2.0.0
 azure-identity>=1.15.0
 requests>=2.31.0
