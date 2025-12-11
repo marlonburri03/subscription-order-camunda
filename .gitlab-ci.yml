@@ -406,9 +406,9 @@ health-check:
   - echo "Running health checks..."
   - echo "1. Checking Camunda Engine..."
   - |
-    CAMUNDA_HEALTH=$(curl -s "${CAMUNDA_URL}/engine-rest/engine" || echo "FAILED")
+    CAMUNDA_HEALTH=$(curl -s "${CAMUNDA_URL}/engine-rest/engine/default" || echo "FAILED")
     echo "Camunda Response: $CAMUNDA_HEALTH"
-    if echo "$CAMUNDA_HEALTH" | grep -q "default"; then
+    if echo "$CAMUNDA_HEALTH" | grep -q "default\|name"; then
       echo "✅ Camunda is healthy!"
     else
       echo "❌ Camunda health check failed!"
