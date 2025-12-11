@@ -237,11 +237,22 @@ document.addEventListener('DOMContentLoaded', function() {
             console.log('=====================================');
 
             // Send directly to Camunda REST API
+            // Get CSRF token from cookie (set by Camunda automatically)
+            const csrfToken = getCookie('XSRF-TOKEN') || getCookie('X-CSRF-TOKEN') || '';
+            
+            const headers = {
+                'Content-Type': 'application/json'
+            };
+            
+            // Add CSRF token if available (required by Camunda's CSRFPreventionFilter)
+            if (csrfToken) {
+                headers['X-CSRF-TOKEN'] = csrfToken;
+            }
+            
             return fetch(START_PROCESS_URL, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
+                headers: headers,
+                credentials: 'include',  // Include cookies in request
                 body: JSON.stringify(formData)
             })
             .then(response => {
@@ -375,5 +386,18 @@ document.addEventListener('DOMContentLoaded', function() {
             submitButton.disabled = false;
             successBanner.classList.remove('show');
         }, 4000);
+    }
+    
+    // Helper function to read cookies
+    function getCookie(name) {
+        const nameEQ = name + '=';
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+            if (cookie.indexOf(nameEQ) === 0) {
+                return cookie.substring(nameEQ.length);
+            }
+        }
+        return '';
     }
 });
