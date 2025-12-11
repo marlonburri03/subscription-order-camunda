@@ -20,8 +20,7 @@
 # See: bootstrap/README.md
 
 stages:
-- validate
-- plan
+- validate-plan
 - apply
 - build-container
 - deploy-bpmn
@@ -67,8 +66,8 @@ cache:
   paths:
   - ${TF_ROOT}/.terraform
 
-validate:
-  stage: validate
+validate-and-plan:
+  stage: validate-plan
   before_script:
   - echo "Installing prerequisites, Azure CLI and OpenTofu"
   - apt-get update -y
@@ -105,41 +104,18 @@ validate:
       echo "tofu init fehlgeschlagen nach $MAX_RETRIES Versuchen - GitHub Provider-Registry möglicherweise nicht erreichbar"
       exit 1
     fi
+  - echo "=== Validating configuration ==="
   - tofu validate
-  artifacts: {}
-  allow_failure: false
-
-plan:
-  stage: plan
-  before_script:
-  - echo "Installing prerequisites, Azure CLI and OpenTofu"
-  - apt-get update -y
-  - apt-get install -y curl gnupg software-properties-common apt-transport-https lsb-release ca-certificates jq
-  - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
-  - cd ${CI_PROJECT_DIR}
-  - curl --proto '=https' --tlsv1.2 -fsSL https://get.opentofu.org/install-opentofu.sh -o install-opentofu.sh
-  - chmod +x install-opentofu.sh
-  - ./install-opentofu.sh --install-method deb
-  - tofu --version || true
-  - export ARM_CLIENT_ID="${AZURE_CLIENT_ID}"
-  - export ARM_CLIENT_SECRET="${AZURE_CLIENT_SECRET}"
-  - export ARM_TENANT_ID="${AZURE_TENANT_ID}"
-  - export ARM_SUBSCRIPTION_ID="${AZURE_SUBSCRIPTION_ID}"
-  script:
-  - if ! command -v tofu >/dev/null 2>&1; then echo "tofu not found"; exit 1; fi
-  - cd ${TF_ROOT}
+  - echo "=== Creating plan ==="
   - tofu plan -out=tfplan
   - tofu show -no-color tfplan > plan.txt
   artifacts:
-    name: "terraform-plan-${CI_COMMIT_REF_SLUG}"
+    name: "terraform-validate-plan-${CI_COMMIT_REF_SLUG}"
     paths:
     - ${TF_ROOT}/tfplan
     - ${TF_ROOT}/plan.txt
     expire_in: 1 week
-  needs:
-  - validate
-  dependencies:
-  - validate
+  allow_failure: false
 
 apply:
   stage: apply
@@ -160,7 +136,6 @@ apply:
   script:
   - if ! command -v tofu >/dev/null 2>&1; then echo "tofu not found"; exit 1; fi
   - cd ${TF_ROOT}
-  - tofu init
   - tofu apply -auto-approve
   - |
     cat > ${CI_PROJECT_DIR}/app/.env << EOF
@@ -175,11 +150,9 @@ apply:
     expire_in: 1 day
   when: on_success
   needs:
-  - validate
-  - plan
+  - validate-and-plan
   dependencies:
-  - validate
-  - plan
+  - validate-and-plan
   environment:
     name: production
     action: prepare
@@ -206,9 +179,9 @@ destroy:
   - tofu destroy -auto-approve
   when: manual
   needs:
-  - validate
+  - validate-and-plan
   dependencies:
-  - validate
+  - validate-and-plan
   environment:
     name: production
     action: stop
