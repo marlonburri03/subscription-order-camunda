@@ -87,7 +87,22 @@ validate:
   - if ! command -v tofu >/dev/null 2>&1; then echo "tofu not found"; exit 1; fi
   - tofu fmt -recursive
   - cd ${TF_ROOT}
-  - tofu init
+  - |
+    # tofu init mit Retry-Logik (transiente Netzwerkfehler möglich)
+    MAX_RETRIES=3
+    RETRY_COUNT=0
+    until [ $RETRY_COUNT -ge $MAX_RETRIES ]; do
+      tofu init && break
+      RETRY_COUNT=$((RETRY_COUNT + 1))
+      if [ $RETRY_COUNT -lt $MAX_RETRIES ]; then
+        echo "tofu init fehlgeschlagen, versuche erneut... (Versuch $((RETRY_COUNT + 1))/$MAX_RETRIES)"
+        sleep 10
+      fi
+    done
+    if [ $RETRY_COUNT -ge $MAX_RETRIES ]; then
+      echo "tofu init fehlgeschlagen nach $MAX_RETRIES Versuchen"
+      exit 1
+    fi
   - tofu validate
   artifacts:
     name: "terraform-init-${CI_COMMIT_REF_SLUG}"
