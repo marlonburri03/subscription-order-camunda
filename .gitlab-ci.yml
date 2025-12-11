@@ -88,19 +88,21 @@ validate:
   - tofu fmt -recursive
   - cd ${TF_ROOT}
   - |
-    # tofu init mit Retry-Logik (transiente Netzwerkfehler möglich)
-    MAX_RETRIES=3
+    # tofu init mit Retry-Logik (GitHub Provider-Downloads sind anfällig für 504 Timeouts)
+    MAX_RETRIES=5
     RETRY_COUNT=0
+    RETRY_DELAY=15
     until [ $RETRY_COUNT -ge $MAX_RETRIES ]; do
       tofu init && break
       RETRY_COUNT=$((RETRY_COUNT + 1))
       if [ $RETRY_COUNT -lt $MAX_RETRIES ]; then
-        echo "tofu init fehlgeschlagen, versuche erneut... (Versuch $((RETRY_COUNT + 1))/$MAX_RETRIES)"
-        sleep 10
+        echo "tofu init fehlgeschlagen (versuch $RETRY_COUNT/$MAX_RETRIES), warte ${RETRY_DELAY}s..."
+        sleep $RETRY_DELAY
+        RETRY_DELAY=$((RETRY_DELAY + 5))  # Exponentielles Backoff: 15s, 20s, 25s, 30s, 35s
       fi
     done
     if [ $RETRY_COUNT -ge $MAX_RETRIES ]; then
-      echo "tofu init fehlgeschlagen nach $MAX_RETRIES Versuchen"
+      echo "tofu init fehlgeschlagen nach $MAX_RETRIES Versuchen - GitHub Provider-Registry möglicherweise nicht erreichbar"
       exit 1
     fi
   - tofu validate

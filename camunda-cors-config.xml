@@ -4,7 +4,8 @@
          xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee http://xmlns.jcp.org/xml/ns/javaee/web-app_3_1.xsd"
          version="3.1">
 
-    <!-- CORS Filter for Frontend Access -->
+    <!-- CORS Filter for Frontend Access to Camunda REST API -->
+    <!-- This filter is prepended to the existing Camunda REST engine-rest web.xml -->
     <filter>
         <filter-name>CorsFilter</filter-name>
         <filter-class>org.apache.catalina.filters.CorsFilter</filter-class>
@@ -39,24 +40,8 @@
         <url-pattern>/*</url-pattern>
     </filter-mapping>
 
-    <!-- Camunda REST API Servlet -->
-    <servlet>
-        <servlet-name>RestProcessEngineDeployment</servlet-name>
-        <servlet-class>com.sun.jersey.spi.container.servlet.ServletContainer</servlet-class>
-        <init-param>
-            <param-name>com.sun.jersey.config.property.packages</param-name>
-            <param-value>org.camunda.bpm.engine.rest</param-value>
-        </init-param>
-        <init-param>
-            <param-name>com.sun.jersey.api.json.POJOMappingFeature</param-name>
-            <param-value>true</param-value>
-        </init-param>
-        <load-on-startup>1</load-on-startup>
-    </servlet>
-
-    <servlet-mapping>
-        <servlet-name>RestProcessEngineDeployment</servlet-name>
-        <url-pattern>/*</url-pattern>
-    </servlet-mapping>
+    <!-- NOTE: The Camunda REST API servlet (RestProcessEngineDeployment) is already 
+         defined in the original Camunda web.xml and does NOT need to be redefined here.
+         We only add the CORS filter to allow cross-origin requests from the frontend. -->
 
 </web-app>
