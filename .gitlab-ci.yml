@@ -107,9 +107,8 @@ validate:
     fi
   - tofu validate
   artifacts:
-    name: "terraform-init-${CI_COMMIT_REF_SLUG}"
+    name: "terraform-validate-${CI_COMMIT_REF_SLUG}"
     paths:
-    - ${TF_ROOT}/.terraform
     - ${TF_ROOT}/.terraform.lock.hcl
     expire_in: 1 hour
   allow_failure: false
