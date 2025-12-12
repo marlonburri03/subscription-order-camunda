@@ -218,7 +218,12 @@ build-and-push-container:
   - apt-get install -y ca-certificates curl apt-transport-https lsb-release gnupg
   - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
   - install -m 0755 -d /etc/apt/keyrings
-  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  - |
+    for i in {1..5}; do
+      curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc && break
+      echo "Retry docker gpg key fetch ($i/5)" && sleep 5
+    done
+    test -f /etc/apt/keyrings/docker.asc
   - chmod a+r /etc/apt/keyrings/docker.asc
   - echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | tee /etc/apt/sources.list.d/docker.list > /dev/null
   - apt-get update -y
@@ -297,7 +302,12 @@ deploy-function-app:
   - apt-get install -y ca-certificates curl apt-transport-https lsb-release gnupg
   - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
   - install -m 0755 -d /etc/apt/keyrings
-  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  - |
+    for i in {1..5}; do
+      curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc && break
+      echo "Retry docker gpg key fetch ($i/5)" && sleep 5
+    done
+    test -f /etc/apt/keyrings/docker.asc
   - chmod a+r /etc/apt/keyrings/docker.asc
   - echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | tee /etc/apt/sources.list.d/docker.list > /dev/null
   - apt-get update -y
