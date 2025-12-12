@@ -29,4 +29,5 @@ RUN chmod +x /camunda-startup/deploy-processes.sh
 EXPOSE 8080
 
 # Start Camunda with deployment hook
-CMD ["/bin/sh", "-c", "catalina.sh run & sleep 5 && /camunda-startup/deploy-processes.sh; wait"]
+# Start Tomcat in background, wait for it to be ready, deploy BPMN, then keep Tomcat running
+CMD ["/bin/sh", "-c", "catalina.sh run &>/dev/null & /camunda-startup/deploy-processes.sh; wait"]

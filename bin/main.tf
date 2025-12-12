@@ -58,6 +58,10 @@ module "container" {
   container_image             = var.container_image
   // Pass user-assigned identity ID for ACI authentication
   aci_identity_id = azurerm_user_assigned_identity.aci.id
+  // Pass PostgreSQL connection details for Camunda database
+  db_url      = module.postgres.connection_string
+  db_username = var.postgres_admin_username
+  db_password = var.postgres_admin_password
   // Enable VNet integration for Private IP
   subnet_ids = var.container_ip_address_type == "Private" ? [module.vnet.aci_subnet_id] : []
   // PostgreSQL connection details
