@@ -46,13 +46,6 @@ postgres_server_name    = "psql-camunda-dev-ne-01"
 postgres_admin_username = "camundaadmin"
 postgres_admin_password = "P@ssw0rd123!"
 
-// function app
-function_app_name    = "func-camunda-dev-ne-01"
-service_plan_name    = "asp-camunda-dev-ne-01"
-storage_account_name = "stfunccamundane01"
-app_insights_name    = "appi-camunda-dev-ne-01"
-log_analytics_name   = "log-camunda-dev-ne-01"
-
 // camunda credentials
 camunda_username = "demo"
 camunda_password = "demo"

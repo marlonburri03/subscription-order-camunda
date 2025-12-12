@@ -438,8 +438,8 @@ Der automatisierte Bestellprozess für Azure Subscriptions durchläuft mehrere t
 
 ```mermaid
 flowchart TD
-    Start([🧑‍💼 Benutzer startet<br/>Bestellung]) --> Form[📝 Bestellformular<br/>ausfüllen]
-    Form --> WebApp[🌐 Static Web App<br/>sendet Daten]
+    Start([Benutzer füllt Bestellformular aus]) --> Form[Bestellformular<br/>ausfüllen]
+    Form --> WebApp[Frontend<br/>sendet Daten]
     
     WebApp --> StartFunc[⚡ Azure Function<br/>startet Prozess]
     StartFunc --> Camunda[🔄 Camunda Workflow]
@@ -490,88 +490,21 @@ Diese Architektur ermöglicht eine vollständige Entkopplung der einzelnen Kompo
 
 # 5 Umsetzung
 
-Dieser Abschnitt beschreibt die technische Umsetzung des automatisierten Subscription-Bestellprozesses. Die Lösung besteht aus mehreren zusammenspielenden Komponenten, die im Folgenden detailliert erläutert werden. Dabei wird sowohl auf die Infrastruktur, die Prozessmodellierung als auch auf die Deployment-Pipeline eingegangen.
+Dieser Abschnitt beschreibt die technische Umsetzung des automatisierten Subscription-Bestellprozesses. Die Lösung besteht aus mehreren zusammenspielenden Komponenten, die im Folgenden abschnitt detailliert erläutert werden. Dabei wird sowohl auf die Infrastruktur, die Prozessmodellierung als auch auf das Deployment eingegangen.
 
 ## 5.1 Infrastructure as Code mit OpenTofu/Terraform
 
-Die gesamte Azure-Infrastruktur wird als Code definiert und mit **OpenTofu** (Terraform-kompatibler Fork) verwaltet. Dies ermöglicht eine reproduzierbare, versionierte und automatisierte Bereitstellung aller benötigten Cloud-Ressourcen.
+Die gesamte Azure-Infrastruktur wurde als Code definiert und mit **OpenTofu** (Terraform-Fork) verwaltet. Dies ermöglicht eine reproduzierbare und automatisierte Bereitstellung aller benötigten Ressourcen in Azure. Der aktuelle stand der Deployten Resourcen ist in einem sogenanten Statefile abgelegt welches sich ebenfalls in Azure in einem Blob Storage befindet. Der Terraform Code wurde strategisch in zwei Bereiche unterteilt, welche unterschiedliche Lebenszyklen und Deployment-Strategien haben.
 
-### 5.1.1 Repository-Struktur und Aufbau
+**Bootstrap:**
+Der bootstrap-Ordner dient dazu, die grundlegenden Voraussetzungen für die weitere Entwicklung zu schaffen. Dabei werden vor allem ein Service Principal und die dafür notwendigen Berechtigungen bereitgestellt. Dieser Schritt wird bewusst nur einmal ausgeführt und muss lokal mit einem Account erfolgen, der über erhöhte Rechte verfügt. Der Hintergedanke ist, dass principle of least privilege sicherzustellen. Der Service Principal erhält ausschliesslich die Rechte, die er für seine Aufgaben tatsächlich benötigt. Dadurch wird verhindert, dass unnötige oder zu weitreichende Berechtigungen vergeben werden.
 
-Das Repository ist strategisch in zwei **Infrastruktur-Bereiche** unterteilt, die unterschiedliche Lebenszyklen und Deployment-Strategien haben:
+Ein weiterer wichtiger Aspekt ist, dass sich der Service Principal nicht selbst zusätzliche Rechte zuweisen kann. Dies schützt die Umgebung vor unbeabsichtigten oder unerwünschten privilege escalation und trägt massgeblich zur Sicherheit der Plattform bei. Zudem wird die Bootstrap-Infrastruktur klar von der späteren Anwendungs-Infrastruktur getrennt, was sowohl die Sicherheit als auch die Wartbarkeit erhöht. Der komplette Bootstrap-Prozess wird daher vorgängig mit einem privilegierten Konto, wie etwa einem Domain Administrator oder einem User Access Administrator, durchgeführt. Detaillierte Informationen zu diesem Ablauf befinden sich im Dokument `bootstrap/README.md`. Die Trennung des Bootstraps von der eigentlichen Infrastruktur ist bewusst gewählt. Da der Service Principal bereits existieren muss, bevor die CI/CD-Pipeline arbeiten kann, entsteht ein klassisches Chicken-Egg-Problem, das durch eine einmalige, manuelle Bootstrap-Phase gelöst wird. Nur privilegierte Konten führen diesen Schritt aus, wodurch sichergestellt wird, dass der Service Principal anschliessend mit minimalen erforderlichen Rechten arbeitet. Danach übernimmt ausschliesslich die Pipeline die Verwaltung der Infrastruktur.
 
-```
-subscription-order-camunda/
-├── bootstrap/                    # Admin-Infrastruktur (einmalig lokal)
-│   ├── main.tf                  # Service Principal, Storage Account
-│   ├── backend.tf               # Lokaler State
-│   ├── variables.tf
-│   ├── outputs.tf
-│   ├── README.md
-│   └── modules/
-│       └── service_principal/   # Reusable Module für Service Principal
-│
-├── bin/                         # Haupt-Infrastruktur (CI/CD deployed)
-│   ├── main.tf                  # Ressourcen-Orchestrierung
-│   ├── backend.tf               # Remote State in Azure Blob Storage
-│   ├── providers.tf             # Azure Provider Konfiguration
-│   ├── variables.tf             # Input Variables
-│   ├── outputs.tf               # Output Variablen
-│   ├── terraform.tfvars         # Variable Values (nicht in Git)
-│   ├── README.md
-│   └── modules/                 # Wiederverwendbare Module
-│       ├── resource_group/      # Azure Resource Group
-│       ├── vnet/                # Virtual Network + Subnets
-│       ├── container/           # Container Registry + Container Instance
-│       ├── postgres/            # PostgreSQL Flexible Server
-│       ├── function_app/        # Azure Functions Runtime
-│       ├── web_app/             # Static Web App
-│       ├── private_dns/         # Private DNS Zone
-│       ├── key_vault/           # Azure Key Vault
-│       └── role_assignment/     # IAM Rollen für Managed Identities
-│
-└── .gitlab-ci.yml               # CI/CD Pipeline Definition
-```
+**Hauptinfrastruktur**
 
-### 5.1.2 Bootstrap-Phase: Grundlagen schaffen
+Die **produktive Infrastruktur** (`bin/`) wird vollständig über **GitLab CI/CD** verwaltet. Das ausführen der Pipeline musste auf manuell umgestellt werden, da ich nicht wollte, dass es bei jedem Push die Pipeline startet, da ich nicht immer etwas deploybares hatte. Dafür wurde in der Pipeline gewisse Regeln eingeführt, welches das automatische ausführen der Pipeline unterbindet. Dies wird über eine in Gitlab gesetzte Variable `TRIGGER_PIPELINE` gesteuert. Wenn die auf true ist wird die Pipeline bei jedem durchlauf ausgeführt. Momentan ist sie auf false, da ich ja nicht möchte, dass sie bei jedem Push ausgeführt wird. Wenn die Pipeline startet werden folgende Schritte ausgeführt: `init` → `validate` → `plan` → `apply`. Dabei wird die Konfiguration syntaktisch geprüft und ein Ausführungsplan erzeugt. Die Authentifizierung erfolgt dabei über den im bootstrap erstellten Service Principal, dessen Zugangsdaten über die CI-Variablen gesetzt werden. Der erzeugte Plan wird anschliessend als Artefakt gespeichert, um im apply Stage den Plan anzuwenden und die gesamte Azure-Infrastruktur zu erstellt oder aktualisieren. Da OpenTofu deklarativ arbeitet, werden nur tatsächlich notwendige Änderungen vorgenommen. Nach erfolgreicher Anwendung werden wichtige Outputs wie z.B Container-Registry-Namen oder Service-URLs generiert und für weitere Stages bereitgestellt.
 
-Die **Bootstrap-Infrastruktur** (`bootstrap/`) wird **einmalig lokal** von einem Admin-Account deployed und bildet die Grundlage für die automatisierte CI/CD-Pipeline. Sie wird **nicht** über GitLab CI/CD verwaltet, da sie privilegierte Admin-Rechte erfordert.
-
-**Komponenten der Bootstrap-Phase:**
-
-1. **Service Principal**
-   - Zentrale Identität für GitLab CI/CD
-   - Erhält Contributor-Rolle auf:
-     - Management Subscription (für Azure Subscription Alias API)
-     - Target Subscription (für Infrastruktur-Deployment)
-   - Client ID, Client Secret und Tenant ID werden als GitLab CI/CD Variables gespeichert
-   - **Sicherheit:** Secret wird nach Erstellung nur einmalig angezeigt und dann in Azure Key Vault gespeichert
-
-2. **Azure Storage Account mit Blob Container**
-   - Fungiert als Remote State Backend für Terraform
-   - Blob Lease aktiviert für State Locking (verhindert parallele Änderungen)
-   - Versionierung aktiviert für Rollback-Möglichkeit
-   - Minimale Retention Policy für alte Versionen
-   - Wird im `backend.tf` der Haupt-Infrastruktur referenziert
-
-3. **Deployment-Abfolge**
-   ```bash
-   # Lokal auf Admin-Maschine ausführen:
-   cd bootstrap
-   tofu init        # Initialisiert lokalen State
-   tofu apply       # Erstellt Service Principal + Storage Account
-   
-   # Outputs notieren für GitLab CI/CD Variables:
-   # - AZURE_CLIENT_ID
-   # - AZURE_TENANT_ID
-   # - AZURE_SUBSCRIPTION_ID
-   # - STORAGE_ACCOUNT_NAME
-   # - STORAGE_ACCOUNT_KEY
-   ```
-
-### 5.1.3 Haupt-Infrastruktur: Automatisierte Deployment
-
-Die **produktive Infrastruktur** (`bin/`) wird vollständig über **GitLab CI/CD** verwaltet. Bei jedem Push auf den `main`-Branch erfolgen automatisch die Schritte `validate` → `plan` → `apply`.
 
 **Kern-Ressourcen und deren Zweck:**
 
@@ -580,48 +513,11 @@ Die **produktive Infrastruktur** (`bin/`) wird vollständig über **GitLab CI/CD
 | **Resource Group** | Container | Logischer Container für alle Ressourcen in Region NorthEurope | `resource_group` |
 | **Virtual Network** | Netzwerk | Private Netzwerk-Range `10.20.7.0/24` mit 2 Subnets | `vnet` |
 | **Container Registry** | Registry | Azure Container Registry für Docker Images | `container` |
-| **Container Instance** | Compute | Camunda Platform 7.23.0 mit 2 vCPU, 4 GB RAM | `container` |
+| **Container Instance (camunda-container)** | Compute | Camunda Platform 7.23.0 mit 2 vCPU, 4 GB RAM | `container` |
 | **PostgreSQL Server** | Datenbank | Flexible Server für Camunda Process Engine | `postgres` |
-| **Function App** | Compute | Python 3.11 Runtime für 2 Serverless Functions | `function_app` |
-| **Static Web App** | Hosting | CDN-backed Frontend | `web_app` |
-| **Application Insights** | Monitoring | Zentral für Logging & Metriken | `web_app` |
-| **Private DNS Zone** | DNS | `camunda.internal` für stabilen FQDN | `private_dns` |
+| **Container Instance (function-worker)** | Compute | Python 3.11 Runtime für 2 Functions | `function_app` |
 
-**Modularisierung - Beispiel Container Module:**
-
-```hcl
-# bin/modules/container/main.tf (vereinfacht)
-resource "azurerm_container_group" "camunda" {
-  name                = "aci-camunda-${var.environment}-${var.location_short}"
-  location            = var.location
-  resource_group_name = var.resource_group_name
-  os_type             = "Linux"
-  
-  container {
-    name   = "camunda"
-    image  = "${var.acr_login_server}/camunda-platform:latest"
-    cpu    = "2.0"
-    memory = "4.0"
-    
-    environment_variables = {
-      DB_DRIVER   = "org.postgresql.Driver"
-      DB_URL      = "jdbc:postgresql://${var.postgres_fqdn}:5432/${var.db_name}"
-      DB_USERNAME = var.db_username
-    }
-  }
-  
-  identity {
-    type         = "UserAssigned"
-    identity_ids = [var.managed_identity_id]
-  }
-}
-```
-
-**Vorteile der Modularisierung:**
-- ✅ **Reproduzierbarkeit:** Infrastruktur kann exakt neu erstellt werden
-- ✅ **Versionierung:** Alle Änderungen in Git nachvollziehbar
-- ✅ **Wiederverwendbarkeit:** Module in anderen Projekten nutzbar
-- ✅ **Wartbarkeit:** Zentrale Konfiguration in `terraform.tfvars`
+Der Code wurde Modular aufgebaut und stellt dadurch sicher, dass der Code nicht redundant ist und Übersichtlich ist und fereinfacht die komplexität meiner Meinung nach. Ein weiterer entscheidender Vorteil besteht darin, dass alle relevanten Variablen, beispielsweise Umgebung, Region oder Verbindungsinformationen, zentral in der Datei `terraform.tfvars` gepflegt werden. Dadurch wird nicht nur eine klare Trennung von Konfiguration und Implementierungslogik erreicht, sondern auch eine flexible Wiederverwendbarkeit der Module ermöglicht. Sobald die Variablen angepasst werden, kann dieselbe modulare Infrastruktur theoretisch ohne weitere Anpassungen für mehrere Umgebungen wie z.B Development, Test oder Production ausgerollt werden. Der deklarative Terraform Code sorgt dafür, dass die Definitionen identisch bleiben und lediglich durch unterschiedliche Parameter neue, konsistente Umgebungen entstehen.
 
 &nbsp;
 
@@ -776,29 +672,47 @@ curl -X POST \
 
 &nbsp;
 
-## 5.3 Azure Functions: External Task Worker
+## 5.3 External Task Worker: Standalone Python Application
 
-Azure Functions bilden die Brücke zwischen Frontend und Camunda. Die Implementierung folgt dem **Azure Functions v2 Programming Model** mit Decorators.
+Der External Task Worker wurde als **Standalone Python Application** implementiert, die als Azure Container Instance läuft. Die ursprüngliche Azure Functions Architektur wurde durch einen direkten Python-Worker ersetzt.
 
-### 5.3.1 Architecture und v2 Programming Model
+### 5.3.1 Architektur-Entscheidung: Von Azure Functions zu Standalone Worker
 
-**✅ v2 Model (JETZT IN EINSATZ):**
+**❌ Ursprünglicher Ansatz (Azure Functions):**
+- Azure Functions Runtime mit Timer Trigger
+- Komplexe Deployment-Pipeline für Functions
+- Overhead durch Functions Framework
+
+**✅ Finaler Ansatz (Standalone Worker):**
+- Direkte Python-Ausführung in Container
+- Einfacheres Deployment (Docker Image)
+- Volle Kontrolle über Worker-Logik
+- Geringerer Resource-Footprint
+
+**Projekt-Struktur:**
 
 ```
 app/
-├── function_app.py          ← Single entry point mit allen Functions
-├── requirements.txt         ← Dependencies
-├── host.json               ← Host-Konfiguration
-└── local.settings.json     ← Lokale Secrets
+├── function_app.py          ← Standalone Worker + HTTP Functions
+├── requirements.txt         ← Python Dependencies
+├── Dockerfile              ← Container Image Definition
+└── host.json               ← (Legacy, nicht mehr verwendet)
 ```
 
-**Vorteile:**
-- ✅ Decorator-basiert (Python-Standard)
-- ✅ Alle Functions in einer Datei
-- ✅ Einfacheres Deployment
-- ✅ Besseres IDE-Support
+**Dockerfile:**
 
-### 5.3.2 Function 1: start_process (HTTP Trigger)
+```dockerfile
+FROM python:3.11-slim
+WORKDIR /app
+ENV PYTHONUNBUFFERED=1 SIMULATION_MODE=true
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY function_app.py .
+EXPOSE 7071
+CMD [ "python", "function_app.py" ]
+```
+
+### 5.3.2 HTTP Function: start_process (CORS Proxy)
 
 **Zweck:** Öffentlicher REST API Endpunkt für Frontend zum Starten eines Camunda-Prozesses
 
@@ -851,62 +765,143 @@ def start_process(req: func.HttpRequest) -> func.HttpResponse:
         )
 ```
 
-### 5.3.3 Function 2: subscription_worker (Timer Trigger)
+### 5.3.3 External Task Worker: Standalone Mode
 
-**Zweck:** External Task Worker - Polls Camunda alle 30 Sekunden für "create-subscription" Topic
+**Zweck:** External Task Worker - Polls Camunda alle 5 Sekunden für "create-azure-subscription" Topic
 
-**Trigger:** Timer (`*/30 * * * * *`)
+**Mode:** Standalone (`if __name__ == "__main__": run_worker()`)
 
-**Implementierung mit Helper-Klasse:**
+**Entry Point:**
 
 ```python
-# External Task Worker (Timer Trigger - alle 30 Sekunden)
-@app.function_name(name="SubscriptionWorker")
-@app.timer_trigger(schedule="*/30 * * * * *", arg_name="mytimer", run_on_startup=False)
-def subscription_worker_handler(mytimer: func.TimerRequest) -> None:
-    """External Task Worker - Polls Camunda every 30 seconds"""
+def run_worker():
+  """Run the External Task Worker in standalone mode"""
+  logger.info("Starting Camunda External Task Worker (Standalone Mode)")
+  logger.info(f"Camunda URL: {CAMUNDA_URL}")
+  logger.info(f"Topic: {TOPIC_NAME}")
+  logger.info(f"Worker ID: {WORKER_ID}")
     
-    CAMUNDA_URL = os.environ.get('CAMUNDA_URL')
-    WORKER_ID = "azure-function-worker-01"
-    TOPIC_NAME = "create-subscription"
-    LOCK_DURATION = 30000  # 30 Sekunden
+  worker = CamundaExternalTaskWorker(CAMUNDA_URL, WORKER_ID)
+  poll_interval = 5  # Poll every 5 seconds
     
-    worker = CamundaExternalTaskWorker(CAMUNDA_URL, WORKER_ID)
-    tasks = worker.fetch_and_lock(TOPIC_NAME, LOCK_DURATION)
-    
-    if not tasks:
-        logger.info("No tasks available")
-        return
-    
-    logger.info(f"Found {len(tasks)} task(s)")
-    
-    for task in tasks:
-        process_subscription_task(task, worker)
-
-def process_subscription_task(task: Dict, worker: CamundaExternalTaskWorker):
-    """Process a single subscription creation task"""
-    task_id = task.get("id")
-    variables = task.get("variables", {})
-    
-    subscription_name = variables.get("subscriptionName", {}).get("value")
-    workload = variables.get("workload", {}).get("value", "DevTest")
-    responsible = variables.get("responsible", {}).get("value", "")
-    
-    try:
-        # Create Azure Subscription (simuliert wenn SIMULATION_MODE=true)
-        result = create_azure_subscription(subscription_name, workload)
-        
-        # Complete task in Camunda
-        worker.complete_task(task_id, {
-            "subscriptionId": result["subscriptionId"],
-            "subscriptionStatus": "Active",
-            "message": f"Subscription '{subscription_name}' created"
-        })
-        
-    except Exception as e:
-        # Report failure to Camunda (mit Retry-Mechanismus)
-        worker.fail_task(task_id, str(e), retries=3)
+  try:
+    while True:
+      tasks = worker.fetch_and_lock(TOPIC_NAME, LOCK_DURATION)
+            
+      if tasks:
+        logger.info(f"Fetched {len(tasks)} tasks")
+        for task in tasks:
+          process_subscription_task(task, worker)
+            
+      time.sleep(poll_interval)
+  except KeyboardInterrupt:
+    logger.info("Worker shutting down (Ctrl+C)")
 ```
+**Task Processing mit E-Mail-Benachrichtigung:**
+
+```python
+for task in tasks:
+  try:
+    task_vars = task.get("variables", {})
+        
+    # Create subscription (simulation mode)
+    if os.environ.get("SIMULATION_MODE", "false").lower() == "true":
+      logger.info(f"SIMULATION MODE: Would create subscription {task_vars.get('subscriptionName')}")
+      process_variables = {
+        "subscriptionCreated": True,
+        "subscriptionId": f"sub-{uuid.uuid4().hex[:8]}",
+        "createdAt": datetime.now().isoformat()
+      }
+        
+    # Complete task in Camunda
+    worker.complete_task(task["id"], process_variables)
+    logger.info(f"Successfully completed task {task['id']}")
+        
+    # Send email notification to requester
+    requester_email = task_vars.get("responsibleEmail", {}).get("value")
+    requester_name = task_vars.get("responsible", {}).get("value")
+        
+    if requester_email:
+      mail_subject = f"Azure Subscription erstellt: {task_vars.get('subscriptionName', {}).get('value', '')}"
+      mail_body = (
+        f"Hallo {requester_name or ''},\n\n"
+        f"Ihre Bestellung wurde erfolgreich verarbeitet.\n"
+        f"Subscription-ID: {process_variables.get('subscriptionId')}\n"
+        f"Erstellt am: {process_variables.get('createdAt')}\n\n"
+        f"Freundliche Grüsse\nCamunda Automation"
+      )
+      send_email_notification(requester_email, mail_subject, mail_body)
+  except Exception as task_error:
+    logger.error(f"Error processing task {task['id']}: {task_error}")
+    worker.fail_task(task["id"], str(task_error), retries=2)
+```
+
+**Implementierung mit Helper-Klasse:**
+### 5.3.4 E-Mail-Benachrichtigung
+
+Der Worker sendet automatisch E-Mails an Antragsteller nach erfolgreicher Subscription-Erstellung.
+
+**SMTP-Konfiguration (Environment Variables):**
+
+```bash
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=your-email@gmail.com
+SMTP_PASS=app-password-here
+MAIL_FROM=noreply@yourcompany.com
+```
+
+**Implementierung:**
+
+```python
+def send_email_notification(to_email: str, subject: str, body: str) -> bool:
+  """Send an email via SMTP using environment configuration."""
+  try:
+    smtp_host = os.environ.get("SMTP_HOST")
+    smtp_port = int(os.environ.get("SMTP_PORT", "587"))
+    smtp_user = os.environ.get("SMTP_USER")
+    smtp_pass = os.environ.get("SMTP_PASS")
+    mail_from = os.environ.get("MAIL_FROM", smtp_user)
+
+    if not (smtp_host and smtp_user and smtp_pass and mail_from):
+      logger.warning("SMTP not configured, skipping email notification")
+      return False
+
+    msg = EmailMessage()
+    msg["From"] = mail_from
+    msg["To"] = to_email
+    msg["Subject"] = subject
+    msg.set_content(body)
+
+    with smtplib.SMTP(smtp_host, smtp_port) as server:
+      server.starttls()
+      server.login(smtp_user, smtp_pass)
+      server.send_message(msg)
+
+    logger.info(f"Notification email sent to {to_email}")
+    return True
+  except Exception as e:
+    logger.error(f"Failed to send email: {e}")
+    return False
+```
+
+**E-Mail-Inhalt:**
+
+```
+Von: noreply@yourcompany.com
+An: requester@example.com
+Betreff: Azure Subscription erstellt: test-subscription-001
+
+Hallo Max Mustermann,
+
+Ihre Bestellung wurde erfolgreich verarbeitet.
+Subscription-ID: sub-abc12345
+Erstellt am: 2025-12-12T14:30:00.123456
+
+Freundliche Grüsse
+Camunda Automation
+```
+### 5.3.5 CamundaExternalTaskWorker Helper-Klasse
 
 **CamundaExternalTaskWorker Helper-Klasse:**
 
@@ -927,6 +922,7 @@ class CamundaExternalTaskWorker:
                 "topicName": topic,
                 "lockDuration": lock_duration,
                 "variables": ["subscriptionName", "workload", "responsible", "orgunit", "cost_center"]
+                "variables": ["subscriptionName", "workload", "responsible", "responsibleEmail", "orgunit", "cost_center"]
             }]
         }
         
@@ -960,14 +956,53 @@ class CamundaExternalTaskWorker:
         requests.post(url, json=payload, timeout=10)
     
     def _format_variables(self, variables: Dict) -> Dict:
-        """Format variables for Camunda"""
-        formatted = {}
-        for key, value in variables.items():
-            formatted[key] = {
-                "value": value,
-                "type": "String" if isinstance(value, str) else "Integer" if isinstance(value, int) else "Boolean"
-            }
-        return formatted
+      """Format variables for Camunda with correct type detection"""
+      formatted = {}
+      for key, value in variables.items():
+        # CRITICAL: bool is subclass of int in Python; check bool FIRST
+        if isinstance(value, bool):
+          var_type = "Boolean"
+        elif isinstance(value, int):
+          var_type = "Integer"
+        elif isinstance(value, str):
+          var_type = "String"
+        else:
+          var_type = "String"
+        formatted[key] = {
+          "value": value,
+          "type": var_type
+        }
+      return formatted
+### 5.3.6 Deployment als Azure Container Instance
+
+Der Worker wird als Docker Container in Azure Container Instance deployed:
+
+```bash
+az container create \
+  --name function-worker \
+  --resource-group rg-camunda-dev-ne-01 \
+  --image acrcamundadev01.azurecr.io/function-worker:latest \
+  --cpu 1 \
+  --memory 1 \
+  --environment-variables \
+    SIMULATION_MODE=true \
+    CAMUNDA_URL=http://camunda-dev-marlob.northeurope.azurecontainer.io:8080/engine-rest \
+    SMTP_HOST=smtp.gmail.com \
+    SMTP_PORT=587 \
+    SMTP_USER=your-email@gmail.com \
+    SMTP_PASS=app-password \
+    MAIL_FROM=your-email@gmail.com \
+  --restart-policy Always
+```
+
+**Container-Eigenschaften:**
+- **Name:** `function-worker` (fest, wird bei jedem Deployment überschrieben)
+- **Image:** `acrcamundadev01.azurecr.io/function-worker:latest`
+- **Poll-Intervall:** 5 Sekunden
+- **Lock-Duration:** 60 Sekunden
+- **Restart-Policy:** Always (automatischer Neustart bei Absturz)
+
+**SIMULATION_MODE:**
 ```
 
 **SIMULATION_MODE:**
@@ -1063,26 +1098,39 @@ build-and-push-container:
 **Stage 6: DEPLOY-FUNCTION - Function Worker**
 
 ```yaml
-deploy-function:
+deploy-function-app:
   stage: deploy-function
-  image: ubuntu:22.04
-  services:
-  - docker:dind
   script:
-  - export ACR_LOGIN_SERVER=$(jq -r '.acr_login_server.value' bin/outputs.json)
+  # Build and push Docker image
   - docker build -t ${ACR_LOGIN_SERVER}/function-worker:latest app/
-  - az acr login --name $(echo $ACR_LOGIN_SERVER | cut -d. -f1)
   - docker push ${ACR_LOGIN_SERVER}/function-worker:latest
-  - az container create --name function-worker-${CI_COMMIT_SHORT_SHA} \
-      --resource-group rg-camunda-dev-ne-01 \
+  
+  # Delete old container if exists (fixed name strategy)
+  - |
+    EXISTING=$(az container list --query "[?name=='function-worker'].name" -o tsv)
+    if [ -n "$EXISTING" ]; then
+      az container delete --name function-worker --yes
+    fi
+  
+  # Create new container with SMTP variables
+  - |
+    az container create \
+      --name "function-worker" \
       --image ${ACR_LOGIN_SERVER}/function-worker:latest \
-      --environment-variables SIMULATION_MODE=true
-  needs:
-  - apply
-  - deploy-bpmn
-  dependencies:
-  - apply
+      --environment-variables \
+        SIMULATION_MODE=${SIMULATION_MODE:-true} \
+        SMTP_HOST=${SMTP_HOST} \
+        SMTP_PORT=${SMTP_PORT:-587} \
+        SMTP_USER=${SMTP_USER} \
+        SMTP_PASS=${SMTP_PASS} \
+        MAIL_FROM=${MAIL_FROM} \
+      --restart-policy Always
 ```
+
+**Änderungen:**
+- ✅ Fester Container-Name `function-worker`
+- ✅ Alte Container werden gelöscht
+- ✅ SMTP-Umgebungsvariablen
 
 ### 5.4.3 Trigger und CI/CD Variables
 
@@ -1100,13 +1148,29 @@ workflow:
 
 **CI/CD Variables (in GitLab UI konfigurieren):**
 
+**Pflicht (Azure):**
 ```
 AZURE_CLIENT_ID         = [Service Principal App ID]
-AZURE_CLIENT_SECRET     = [Service Principal Secret]
+AZURE_CLIENT_SECRET     = [Secret]  (MASKED)
 AZURE_TENANT_ID         = 00000000-0000-0000-0000-000000000011
-AZURE_SUBSCRIPTION_ID   = 00000000-0000-0000-0000-000000000012
+```
+
+**E-Mail-Benachrichtigungen (Empfohlen):**
+```
+SMTP_HOST               = smtp.gmail.com
+SMTP_PORT               = 587
+SMTP_USER               = your-email@gmail.com
+SMTP_PASS               = [Gmail App Password]  (MASKED)
+MAIL_FROM               = noreply@yourcompany.com
+```
+
+**Optional:**
+```
+SIMULATION_MODE         = true  (default)
 TRIGGER_PIPELINE        = true
 ```
+
+Siehe `PIPELINE.md` und `EMAIL_SETUP.md` für Details.
 
 &nbsp;
 
@@ -1204,7 +1268,7 @@ tasks = client.fetch_and_lock_tasks(
     lock_duration=60000  # Lock für 60 Sekunden
 )
 
-# Camunda "hält" den Task, bis Worker ihn abschließt oder Lock abläuft
+# Camunda "hält" den Task, bis Worker ihn abschliesst oder Lock abläuft
 # Bei Absturz wird Task automatisch wieder verfügbar
 ```
 

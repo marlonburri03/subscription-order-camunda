@@ -51,20 +51,7 @@ resource "azurerm_key_vault_access_policy" "terraform" {
   ]
 }
 
-// access policy for Function App (System Assigned Managed Identity)
-resource "azurerm_key_vault_access_policy" "function_app" {
-  count        = var.function_app_principal_id != "" ? 1 : 0
-  key_vault_id = azurerm_key_vault.vault.id
-  tenant_id    = data.azurerm_client_config.current.tenant_id
-  object_id    = var.function_app_principal_id
-
-  secret_permissions = [
-    "Get",
-    "List"
-  ]
-}
-
-// access policy for ACI User Assigned Managed Identity (if needed)
+// access policy for ACI User Assigned Managed Identity
 resource "azurerm_key_vault_access_policy" "aci" {
   count        = var.aci_principal_id != "" ? 1 : 0
   key_vault_id = azurerm_key_vault.vault.id

@@ -102,19 +102,3 @@ output "postgres_connection_string" {
   value       = module.postgres.connection_string
   sensitive   = true
 }
-
-// function app outputs
-output "function_app_name" {
-  description = "The name of the Function App"
-  value       = module.function_app.function_app_name
-}
-
-output "function_app_default_hostname" {
-  description = "The default hostname of the Function App"
-  value       = module.function_app.function_app_default_hostname
-}
-
-output "function_app_identity_principal_id" {
-  description = "The Principal ID of the Function App Managed Identity"
-  value       = module.function_app.function_app_identity_principal_id
-}

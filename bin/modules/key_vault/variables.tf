@@ -73,12 +73,6 @@ variable "allowed_subnet_ids" {
   default     = []
 }
 
-variable "function_app_principal_id" {
-  description = "The principal ID (object ID) of the Function App's Managed Identity."
-  type        = string
-  default     = ""
-}
-
 variable "aci_principal_id" {
   description = "The principal ID (object ID) of the ACI's User Assigned Managed Identity."
   type        = string

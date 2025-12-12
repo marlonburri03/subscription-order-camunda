@@ -103,42 +103,6 @@ resource "azurerm_role_assignment" "sp_acr_push" {
   principal_id         = data.terraform_remote_state.bootstrap.outputs.service_principal_object_id
 }
 
-// create function app for camunda integration
-module "function_app" {
-  source               = "./modules/function_app"
-  function_app_name    = var.function_app_name
-  resource_group_name  = module.resource_group.resource_group_name
-  location             = var.default_location
-  service_plan_name    = var.service_plan_name
-  storage_account_name = var.storage_account_name
-  app_insights_name    = var.app_insights_name
-  log_analytics_name   = var.log_analytics_name
-
-  // cors configuration - allow camunda container
-  cors_allowed_origins = [
-    "http://${module.container.container_fqdn}:8080",
-    "http://localhost:3000" // for local development
-  ]
-
-  // simulation mode
-  simulation_mode = var.simulation_mode
-
-  // key vault secret URIs (will be populated after key_vault module is created)
-  key_vault_sp_client_id_uri          = "" // populated in second apply after key_vault exists
-  key_vault_sp_client_secret_uri      = ""
-  key_vault_sp_tenant_id_uri          = ""
-  key_vault_enrollment_account_id_uri = ""
-
-  app_settings = {
-    "CAMUNDA_URL"      = var.container_ip_address_type == "Private" ? "http://${var.dns_record_name}.${var.private_dns_zone_name}:8080/engine-rest" : "http://${module.container.container_ip_address}:8080/engine-rest"
-    "CAMUNDA_USERNAME" = var.camunda_username
-    "CAMUNDA_PASSWORD" = var.camunda_password
-  }
-  tags = var.tags
-
-  depends_on = [module.container]
-}
-
 // Reference Service Principal from Bootstrap State
 // The Service Principal is managed separately by Admin accounts in bin-bootstrap/
 data "terraform_remote_state" "bootstrap" {
@@ -179,10 +143,7 @@ module "key_vault" {
   sp_client_secret = data.terraform_remote_state.bootstrap.outputs.service_principal_client_secret
   sp_tenant_id     = data.terraform_remote_state.bootstrap.outputs.service_principal_tenant_id
 
-  // pass function app principal ID for access policy
-  function_app_principal_id = module.function_app.function_app_identity_principal_id
-
-  // pass ACI principal ID for access policy (optional)
+  // pass ACI principal ID for access policy
   aci_principal_id = azurerm_user_assigned_identity.aci.principal_id
 
   // store enrollment account ID
@@ -194,5 +155,5 @@ module "key_vault" {
 
   tags = var.tags
 
-  depends_on = [module.function_app]
+  depends_on = [module.vnet]
 }
