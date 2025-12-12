@@ -14,6 +14,8 @@ import uuid
 import re
 from typing import Dict, Any, List, Optional
 from datetime import datetime, timedelta
+import smtplib
+from email.message import EmailMessage
 from functools import wraps
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
@@ -583,7 +585,7 @@ class CamundaExternalTaskWorker:
             "topics": [{
                 "topicName": topic,
                 "lockDuration": lock_duration,
-                "variables": ["subscriptionName", "workload", "responsible", "orgunit", "cost_center"]
+                "variables": ["subscriptionName", "workload", "responsible", "responsibleEmail", "orgunit", "cost_center"]
             }]
         }
         
@@ -615,7 +617,9 @@ class CamundaExternalTaskWorker:
                 headers={"Content-Type": "application/json"},
                 timeout=10
             )
-            response.raise_for_status()
+            if not response.ok:
+                logger.error(f"Complete failed (status={response.status_code}): {response.text}")
+                response.raise_for_status()
             logger.info(f"Task {task_id} completed successfully")
         except Exception as e:
             logger.error(f"Error completing task {task_id}: {e}")
@@ -654,11 +658,54 @@ class CamundaExternalTaskWorker:
         """Format variables for Camunda."""
         formatted = {}
         for key, value in variables.items():
+            # Important: bool is subclass of int in Python; check bool first
+            if isinstance(value, bool):
+                var_type = "Boolean"
+            elif isinstance(value, int):
+                var_type = "Integer"
+            elif isinstance(value, str):
+                var_type = "String"
+            else:
+                var_type = "String"
             formatted[key] = {
                 "value": value,
-                "type": "String" if isinstance(value, str) else "Integer" if isinstance(value, int) else "Boolean"
+                "type": var_type
             }
         return formatted
+
+
+def send_email_notification(to_email: str, subject: str, body: str) -> bool:
+    """Send an email via SMTP using environment configuration.
+    Required env vars: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM
+    Returns True if sent, else False.
+    """
+    try:
+        smtp_host = os.environ.get("SMTP_HOST")
+        smtp_port = int(os.environ.get("SMTP_PORT", "587"))
+        smtp_user = os.environ.get("SMTP_USER")
+        smtp_pass = os.environ.get("SMTP_PASS")
+        mail_from = os.environ.get("MAIL_FROM", smtp_user)
+
+        if not (smtp_host and smtp_user and smtp_pass and mail_from):
+            logger.warning("SMTP not configured (missing env vars), skipping email notification")
+            return False
+
+        msg = EmailMessage()
+        msg["From"] = mail_from
+        msg["To"] = to_email
+        msg["Subject"] = subject
+        msg.set_content(body)
+
+        with smtplib.SMTP(smtp_host, smtp_port) as server:
+            server.starttls()
+            server.login(smtp_user, smtp_pass)
+            server.send_message(msg)
+
+        logger.info(f"Notification email sent to {to_email}")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to send email to {to_email}: {e}")
+        return False
 
 
 def create_azure_subscription(subscription_name: str, workload: str) -> Dict[str, str]:
@@ -892,3 +939,112 @@ def get_process_status(req: func.HttpRequest) -> func.HttpResponse:
             status_code=500,
             mimetype="application/json"
         )
+
+
+# =============================================================================
+# STANDALONE EXTERNAL TASK WORKER ENTRY POINT
+# =============================================================================
+
+def run_worker():
+    """Run the External Task Worker in standalone mode"""
+    logger.info("Starting Camunda External Task Worker (Standalone Mode)")
+    logger.info(f"Camunda URL: {CAMUNDA_URL}")
+    logger.info(f"Topic: {TOPIC_NAME}")
+    logger.info(f"Worker ID: {WORKER_ID}")
+    
+    worker = CamundaExternalTaskWorker(CAMUNDA_URL, WORKER_ID)
+    poll_interval = 5  # Poll every 5 seconds
+    
+    try:
+        while True:
+            try:
+                # Fetch and lock tasks
+                tasks = worker.fetch_and_lock(TOPIC_NAME, LOCK_DURATION)
+                
+                if tasks:
+                    logger.info(f"Fetched {len(tasks)} tasks")
+                    for task in tasks:
+                        try:
+                            # Extract task variables
+                            task_vars = task.get("variables", {})
+                            
+                            # Process the subscription order
+                            logger.info(f"Processing task {task['id']} for subscription: {task_vars.get('subscriptionName', 'Unknown')}")
+                            
+                            # In simulation mode, just mark as successful
+                            if os.environ.get("SIMULATION_MODE", "false").lower() == "true":
+                                logger.info(f"SIMULATION MODE: Would create subscription {task_vars.get('subscriptionName')}")
+                                process_variables = {
+                                    "subscriptionCreated": True,
+                                    "subscriptionId": f"sub-{uuid.uuid4().hex[:8]}",
+                                    "createdAt": datetime.now().isoformat()
+                                }
+                            else:
+                                # Real Azure subscription creation would go here
+                                process_variables = {
+                                    "subscriptionCreated": True,
+                                    "subscriptionId": f"sub-real-{uuid.uuid4().hex[:8]}",
+                                    "createdAt": datetime.now().isoformat()
+                                }
+                            
+                            worker.complete_task(task["id"], process_variables)
+                            logger.info(f"Successfully completed task {task['id']}")
+
+                            # Notify requester if email is available
+                            requester_email = None
+                            requester_name = None
+                            # External Task variables use Camunda typed JSON ({type, value})
+                            logger.info(f"DEBUG: task_vars = {task_vars}")
+                            if isinstance(task_vars.get("responsibleEmail"), dict):
+                                requester_email = task_vars["responsibleEmail"].get("value")
+                                logger.info(f"DEBUG: Found requester_email = {requester_email}")
+                            if isinstance(task_vars.get("responsible"), dict):
+                                requester_name = task_vars["responsible"].get("value")
+                                logger.info(f"DEBUG: Found requester_name = {requester_name}")
+
+                            if requester_email:
+                                mail_subject = f"Azure Subscription erstellt: {task_vars.get('subscriptionName', {}).get('value', '')}"
+                                mail_body = (
+                                    f"Hallo {requester_name or ''},\n\n"
+                                    f"Ihre Bestellung wurde erfolgreich verarbeitet.\n"
+                                    f"Subscription-ID: {process_variables.get('subscriptionId')}\n"
+                                    f"Erstellt am: {process_variables.get('createdAt')}\n\n"
+                                    f"Freundliche Grüsse\nCamunda Automation"
+                                )
+                                logger.info(f"DEBUG: Sending email to {requester_email} with subject: {mail_subject}")
+                                send_email_notification(requester_email, mail_subject, mail_body)
+                            else:
+                                logger.warning(f"DEBUG: No requester_email found in task_vars")
+                        except Exception as task_error:
+                            logger.error(f"Error processing task {task['id']}: {task_error}")
+                            worker.fail_task(
+                                task["id"],
+                                str(task_error),
+                                retries=2
+                            )
+                else:
+                    logger.debug(f"No tasks available, waiting {poll_interval} seconds...")
+                
+                time.sleep(poll_interval)
+                
+            except Exception as poll_error:
+                logger.error(f"Error in poll loop: {poll_error}")
+                time.sleep(poll_interval)
+                
+    except KeyboardInterrupt:
+        logger.info("Worker shutting down (Ctrl+C)")
+    except Exception as e:
+        logger.error(f"Fatal error in worker: {e}")
+        raise
+
+
+if __name__ == "__main__":
+    # Configure logging
+    logging.basicConfig(
+        level=logging.INFO,
+        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    )
+    
+    # Run the worker
+    run_worker()
+

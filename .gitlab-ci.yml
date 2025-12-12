@@ -10,6 +10,13 @@
 # - AZURE_TENANT_ID: Azure AD Tenant ID (00000000-0000-0000-0000-000000000011)
 # - SIMULATION_MODE: Enable simulation mode for testing (default: true)
 #
+# Email Notification Variables (Recommended for production):
+# - SMTP_HOST: SMTP server hostname (e.g., smtp.gmail.com)
+# - SMTP_PORT: SMTP server port (default: 587)
+# - SMTP_USER: SMTP username (e.g., your-email@gmail.com)
+# - SMTP_PASS: SMTP password or App Password (MASKED!)
+# - MAIL_FROM: Email sender address (e.g., noreply@yourcompany.com)
+#
 # Optional Variables:
 # - TF_VAR_enrollment_account_id: EA Enrollment Account ID for production subscription creation
 #
@@ -17,7 +24,7 @@
 # 1. cd bootstrap
 # 2. tofu init && tofu apply
 # 3. Set GitLab CI/CD variables from Terraform outputs
-# See: bootstrap/README.md
+# See: bootstrap/README.md and PIPELINE.md for detailed setup instructions
 
 stages:
 - validate-plan
@@ -347,19 +354,39 @@ deploy-function-app:
   - echo ""
   - echo "Step 5:Deploy Azure Container Instance for Function Worker"
   - |
+    # Delete old function-worker container if it exists
+    echo "Checking for existing function-worker container..."
+    EXISTING_CONTAINER=$(az container list --resource-group "${AZURE_RESOURCE_GROUP}" --query "[?name=='function-worker'].name" -o tsv)
+    if [ -n "$EXISTING_CONTAINER" ]; then
+      echo "Found existing container, deleting..."
+      az container delete --name function-worker --resource-group "${AZURE_RESOURCE_GROUP}" --yes
+      echo "✓ Old container deleted"
+      sleep 10
+    else
+      echo "No existing container found"
+    fi
+
+    echo "Creating new function-worker container..."
     az container create \
-      --name "function-worker-${CI_COMMIT_SHORT_SHA}" \
+      --name "function-worker" \
       --resource-group "${AZURE_RESOURCE_GROUP}" \
       --image ${ACR_LOGIN_SERVER}/function-worker:latest \
       --cpu 1 \
       --memory 1 \
       --ports 7071 \
-      --environment-variables SIMULATION_MODE=true CAMUNDA_URL=http://camunda-dev-marlob.northeurope.azurecontainer.io:8080/engine-rest \
+      --environment-variables \
+        SIMULATION_MODE=${SIMULATION_MODE:-true} \
+        CAMUNDA_URL=http://camunda-dev-marlob.northeurope.azurecontainer.io:8080/engine-rest \
+        SMTP_HOST=${SMTP_HOST} \
+        SMTP_PORT=${SMTP_PORT:-587} \
+        SMTP_USER=${SMTP_USER} \
+        SMTP_PASS=${SMTP_PASS} \
+        MAIL_FROM=${MAIL_FROM} \
       --registry-login-server ${ACR_LOGIN_SERVER} \
       --registry-username $(az acr credential show --resource-group "${AZURE_RESOURCE_GROUP}" --name "${ACR_NAME}" --query username -o tsv) \
       --registry-password $(az acr credential show --resource-group "${AZURE_RESOURCE_GROUP}" --name "${ACR_NAME}" --query "passwords[0].value" -o tsv) \
       --dns-name-label "function-worker-${AZURE_RESOURCE_GROUP}" \
-      --restart-policy Always || echo "Container might already exist, attempting update..."
+      --restart-policy Always
   - echo "✓ Container Instance deployed"
 
   - echo ""
@@ -372,7 +399,7 @@ deploy-function-app:
   - |
     CONTAINER_IP=$(az container show \
       --resource-group "${AZURE_RESOURCE_GROUP}" \
-      --name "function-worker-${CI_COMMIT_SHORT_SHA}" \
+      --name "function-worker" \
       --query ipAddress.fqdn -o tsv 2>/dev/null || echo "")
 
     if [ -n "$CONTAINER_IP" ]; then

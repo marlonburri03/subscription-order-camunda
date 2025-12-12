@@ -1,13 +1,11 @@
-# Azure Functions Python Runtime with External Task Worker
-FROM mcr.microsoft.com/azure-functions/python:4-python3.11
+# External Task Worker for Camunda
+FROM python:3.11-slim
 
 # Set the working directory
-WORKDIR /home/site/wwwroot
+WORKDIR /app
 
 # Set environment variables
-ENV AzureWebJobsScriptRoot=/home/site/wwwroot \
-    AzureFunctionsVersion=4 \
-    PYTHON_ENABLE_WORKER_EXTENSIONS=1 \
+ENV PYTHONUNBUFFERED=1 \
     SIMULATION_MODE=true
 
 # Copy requirements first for better caching
@@ -18,14 +16,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application code
 COPY function_app.py .
-COPY host.json .
 
-# Expose the port
+# Expose port (if needed for monitoring)
 EXPOSE 7071
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:7071/api/health || exit 1
-
-# Start the Azure Functions runtime
-CMD [ "func", "start", "--python" ]
+# Start the External Task Worker directly
+CMD [ "python", "function_app.py" ]
