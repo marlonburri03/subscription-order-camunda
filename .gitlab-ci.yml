@@ -236,7 +236,7 @@ build-and-push-container:
   - echo "Logging into ACR..."
   - az acr login --name "${ACR_NAME}"
   - echo "Building Docker image..."
-  - docker build -t ${ACR_LOGIN_SERVER}/camunda-platform:${CI_COMMIT_SHORT_SHA} -t ${ACR_LOGIN_SERVER}/camunda-platform:latest .
+  - docker build -f docker/Dockerfile -t ${ACR_LOGIN_SERVER}/camunda-platform:${CI_COMMIT_SHORT_SHA} -t ${ACR_LOGIN_SERVER}/camunda-platform:latest .
   - echo "Pushing image to ACR..."
   - docker push ${ACR_LOGIN_SERVER}/camunda-platform:${CI_COMMIT_SHORT_SHA}
   - docker push ${ACR_LOGIN_SERVER}/camunda-platform:latest
@@ -407,24 +407,48 @@ health-check:
   - apt-get install -y curl jq
   script:
   - echo "Running health checks..."
-  - echo "1. Checking Camunda Engine..."
+  - echo "Waiting for Camunda container to be ready after restart..."
+  - sleep 60
+  - echo "1. Checking Camunda Engine availability..."
   - |
-    CAMUNDA_HEALTH=$(curl -s "${CAMUNDA_URL}/engine-rest/engine/default" || echo "FAILED")
-    echo "Camunda Response: $CAMUNDA_HEALTH"
-    if echo "$CAMUNDA_HEALTH" | grep -q "default\|name"; then
-      echo "✅ Camunda is healthy!"
-    else
-      echo "❌ Camunda health check failed!"
+    # Retry-Logik: Bis zu 10 Versuche mit 15 Sekunden Pause
+    MAX_ATTEMPTS=10
+    ATTEMPT=1
+    CAMUNDA_READY=false
+
+    while [ $ATTEMPT -le $MAX_ATTEMPTS ]; do
+      echo "Health check attempt $ATTEMPT/$MAX_ATTEMPTS..."
+      CAMUNDA_HEALTH=$(curl -s "${CAMUNDA_URL}/engine-rest/engine/default" 2>&1 || echo "FAILED")
+      echo "Camunda Response: $CAMUNDA_HEALTH"
+      
+      if echo "$CAMUNDA_HEALTH" | grep -q "default\|name"; then
+        echo "✅ Camunda is healthy!"
+        CAMUNDA_READY=true
+        break
+      else
+        echo "⏳ Camunda not ready yet (attempt $ATTEMPT/$MAX_ATTEMPTS)"
+        if [ $ATTEMPT -lt $MAX_ATTEMPTS ]; then
+          echo "Waiting 15 seconds before retry..."
+          sleep 15
+        fi
+        ATTEMPT=$((ATTEMPT + 1))
+      fi
+    done
+
+    if [ "$CAMUNDA_READY" = false ]; then
+      echo "❌ Camunda health check failed after $MAX_ATTEMPTS attempts!"
+      echo "Container may still be starting. Check Azure Portal for container logs."
       exit 1
     fi
   - echo "2. Checking deployed process definitions..."
   - |
-    PROCESSES=$(curl -s "${CAMUNDA_URL}/engine-rest/process-definition?latestVersion=true" | jq -r '.[].key' || echo "")
+    PROCESSES=$(curl -s "${CAMUNDA_URL}/engine-rest/process-definition?latestVersion=true" | jq -r '.[].key' 2>/dev/null || echo "")
     echo "Deployed Processes: $PROCESSES"
     if echo "$PROCESSES" | grep -q "SubscriptionOrderProcess"; then
       echo "✅ SubscriptionOrderProcess is deployed!"
     else
       echo "⚠️  Warning: SubscriptionOrderProcess not found in deployed processes"
+      echo "This is expected if camunda-startup.sh deploys it on first container start."
     fi
   - echo "============================================"
   - echo "Health checks completed!"
