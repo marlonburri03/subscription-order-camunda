@@ -15,6 +15,7 @@ output "postgres_server_id" {
 
 output "connection_string" {
   description = "PostgreSQL Connection String"
-  value       = "jdbc:postgresql://${azurerm_postgresql_flexible_server.camunda.fqdn}:5432/${azurerm_postgresql_flexible_server_database.camunda.name}"
+  # Enforce SSL for Azure PostgreSQL Flexible Server
+  value       = "jdbc:postgresql://${azurerm_postgresql_flexible_server.camunda.fqdn}:5432/${azurerm_postgresql_flexible_server_database.camunda.name}?sslmode=require"
   sensitive   = true
 }

@@ -29,6 +29,6 @@ USER camunda
 # Expose Camunda port
 EXPOSE 8080
 
-# Start Camunda with deployment hook
-# Use the explicit catalina path provided by the image
-CMD ["/bin/sh", "-c", "/camunda/bin/catalina.sh run & CATALINA_PID=$!; /camunda-startup/deploy-processes.sh; wait $CATALINA_PID"]
+# Start Camunda as main process; run BPMN deployment in background (matches local behavior)
+# Main process remains Camunda; startup script waits for readiness then deploys.
+CMD ["/bin/sh", "-lc", "/camunda-startup/deploy-processes.sh & exec /camunda/camunda.sh"]
