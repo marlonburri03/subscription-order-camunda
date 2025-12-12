@@ -64,7 +64,7 @@ module "container" {
   db_password = var.postgres_admin_password
   // Enable VNet integration for Private IP
   subnet_ids = var.container_ip_address_type == "Private" ? [module.vnet.aci_subnet_id] : []
-  tags        = var.tags
+  tags       = var.tags
 
   depends_on = [module.vnet, module.postgres]
 }
