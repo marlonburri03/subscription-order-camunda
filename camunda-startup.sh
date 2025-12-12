@@ -24,7 +24,8 @@ fi
 # Deploy BPMN processes via REST API
 echo "Deploying BPMN processes..."
 deployed=0
-for bpmn_file in /bpmn-deployments/*.bpmn; do
+# Look for BPMN files in /tmp (where they were copied during Docker build)
+for bpmn_file in /tmp/*.bpmn; do
   if [ -f "$bpmn_file" ]; then
     echo "  → Deploying $(basename "$bpmn_file")..."
     response=$(curl -s -X POST \
