@@ -30,7 +30,7 @@ override.tf.json
 *.out
 
 # Local editor settings
-.vscode/
+
 .idea/
 *.swp
 *.swo

@@ -1,8 +1,9 @@
 // Azure Subscription Order Form - JavaScript
 
 // Configuration: Direct Camunda REST API calls
-const CAMUNDA_BASE_URL = window.CONFIG?.CAMUNDA_BASE_URL || 'http://localhost:8080';
-const PROCESS_KEY = window.CONFIG?.PROCESS_KEY || 'SubscriptionOrderProcess';
+const CAMUNDA_BASE_URL = window.CONFIG?.CAMUNDA_BASE_URL || '';
+// Hardcode the process key to avoid config mismatch
+const PROCESS_KEY = 'SubscriptionOrderProcess';
 const START_PROCESS_URL = `${CAMUNDA_BASE_URL}/engine-rest/process-definition/key/${PROCESS_KEY}/start`;
 const SIMULATION_MODE = window.CONFIG?.SIMULATION_MODE !== undefined ? window.CONFIG.SIMULATION_MODE : true;
 
@@ -152,7 +153,7 @@ document.addEventListener('DOMContentLoaded', function() {
         formErrors.classList.add('hidden');
     }
 
-    function submitForm() {
+    async function submitForm() {
         // Show loading state
         const buttonText = submitButton.querySelector('span') || submitButton;
         const originalText = buttonText.textContent;
@@ -177,7 +178,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const baseEnvironment = subscriptionType === 'with-network' || subscriptionType === 'devtest' ? 'dev' : 'prod';
         
         // Create a process instance for each selected environment
-        const processPromises = selectedEnvironments.map(environment => {
+        const processPromises = selectedEnvironments.map(async environment => {
             // Generate subscription name: institut-projekt-environment
             const subscriptionName = `${institute}-${projectName}-${environment}`.toLowerCase();
             
@@ -217,8 +218,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     environment: {
                         value: environment
                     },
-                    allEnvironments: {
-                        value: selectedEnvironments.join(',')
+                    environments: {
+                        value: selectedEnvironments.join(', ')
                     },
                     termsAgreed: {
                         value: document.getElementById('termsAgreed').checked
@@ -236,17 +237,46 @@ document.addEventListener('DOMContentLoaded', function() {
             console.log('Simulation Mode:', SIMULATION_MODE);
             console.log('=====================================');
 
-            // Send directly to Camunda REST API
-            // Get CSRF token from cookie (set by Camunda automatically)
-            const csrfToken = getCookie('XSRF-TOKEN') || getCookie('X-CSRF-TOKEN') || '';
+            // Step 1: Fetch CSRF token by making a GET request to Camunda REST endpoint
+            // This ensures the XSRF-TOKEN cookie is set by Camunda and exposes the X-XSRF-TOKEN header
+            let csrfToken = '';
+            try {
+                console.log('Fetching CSRF token from Camunda...');
+                console.log('Cookies BEFORE fetch:', document.cookie);
+                // Call version endpoint: returns 200 and sets XSRF-TOKEN cookie
+                const response = await fetch(`${CAMUNDA_BASE_URL}/engine-rest/version`, {
+                    method: 'GET',
+                    credentials: 'include'
+                });
+                console.log('Response status:', response.status);
+                console.log('Cookies AFTER fetch:', document.cookie);
+                
+                // Get CSRF token from response header
+                csrfToken = response.headers.get('X-XSRF-TOKEN') || '';
+                console.log('CSRF Token from header:', csrfToken ? 'YES (' + csrfToken.substring(0, 20) + '...)' : 'NO');
+            } catch (e) {
+                console.warn('Warning: Could not prefetch CSRF token:', e);
+            }
+
+            // Step 2: Fallback to cookie if header didn't provide token
+            if (!csrfToken) {
+                csrfToken = getCookie('XSRF-TOKEN') || getCookie('X-CSRF-TOKEN') || '';
+                console.log(`CSRF Token from cookie: ${csrfToken ? 'YES (' + csrfToken.substring(0, 20) + '...)' : 'NO'}`);
+            }
+            
+            console.log(`Final CSRF Token: ${csrfToken ? 'YES (' + csrfToken.substring(0, 20) + '...)' : 'NO - CSRF validation may fail'}`);
+            console.log('All cookies:', document.cookie);
             
             const headers = {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
             };
             
             // Add CSRF token if available (required by Camunda's CSRFPreventionFilter)
             if (csrfToken) {
+                // Camunda variants observed: some expect X-CSRF-TOKEN, others X-XSRF-TOKEN
                 headers['X-CSRF-TOKEN'] = csrfToken;
+                headers['X-XSRF-TOKEN'] = csrfToken;
             }
             
             return fetch(START_PROCESS_URL, {
@@ -274,11 +304,21 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         // Execute all promises and handle results
-        Promise.all(processPromises)
+        Promise.allSettled(processPromises)
             .then(results => {
-                // All processes started successfully
-                const successCount = results.filter(r => r.success).length;
-                showMultiSuccess(results);
+                // Filter successful and failed results
+                const successful = results.filter(r => r.status === 'fulfilled' && r.value?.success);
+                const failed = results.filter(r => r.status === 'rejected' || !r.value?.success);
+                
+                if (successful.length > 0) {
+                    const successCount = successful.length;
+                    showMultiSuccess(successful.map(r => r.value));
+                }
+                
+                if (failed.length > 0) {
+                    const failureMessage = failed.map(r => r.reason?.message || 'Unbekannter Fehler').join(', ');
+                    showError('formErrors', `Fehler beim Absenden: ${failureMessage}`);
+                }
             })
             .catch(error => {
                 console.error('✗ Submission error:', error);

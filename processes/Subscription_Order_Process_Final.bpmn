@@ -23,12 +23,32 @@
       <bpmn:extensionElements>
         <camunda:formData>
           <!-- Read-Only Fields: Order Details -->
+          <camunda:formField id="subscriptionName" label="📋 Subscription Name" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="projectName" label="🎯 Project Name" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
           <camunda:formField id="responsible" label="👤 Responsible Person" type="string">
             <camunda:validation>
               <camunda:constraint name="readonly" />
             </camunda:validation>
           </camunda:formField>
           <camunda:formField id="responsibleEmail" label="📧 Email" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="secondResponsible" label="👥 Second Responsible Person" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="secondResponsibleEmail" label="📧 Second Email" type="string">
             <camunda:validation>
               <camunda:constraint name="readonly" />
             </camunda:validation>

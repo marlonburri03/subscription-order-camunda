@@ -2,9 +2,9 @@
 // Azure Subscription Order Portal Configuration
 
 window.CONFIG = {
-    // Camunda REST API endpoint - using relative path (frontend at /frontend/, API at /camunda/)
-    // Same origin = no CORS issues, same-site cookies work
-    CAMUNDA_BASE_URL: '/camunda',
+    // Camunda REST API endpoint - using relative path (frontend at /camunda/webapps/frontend/, API at /engine-rest/)
+    // REST API is at root: /engine-rest, not /camunda/engine-rest
+    CAMUNDA_BASE_URL: '',
     
     // Process definition key
     PROCESS_KEY: 'SubscriptionOrderProcess',
