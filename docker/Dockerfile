@@ -30,5 +30,5 @@ USER camunda
 EXPOSE 8080
 
 # Start Camunda with deployment hook
-# Strategy: Start Camunda in background, wait for readiness, deploy BPMN, then bring Camunda to foreground
-CMD ["/bin/sh", "-c", "catalina.sh run & CATALINA_PID=$!; /camunda-startup/deploy-processes.sh; wait $CATALINA_PID"]
+# Use the explicit catalina path provided by the image
+CMD ["/bin/sh", "-c", "/camunda/bin/catalina.sh run & CATALINA_PID=$!; /camunda-startup/deploy-processes.sh; wait $CATALINA_PID"]
