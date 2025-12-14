@@ -492,11 +492,12 @@ Diese Architektur ermöglicht eine vollständige Entkopplung der einzelnen Kompo
 
 Dieser Abschnitt beschreibt die technische Umsetzung des automatisierten Subscription-Bestellprozesses. Die Lösung besteht aus mehreren zusammenspielenden Komponenten, die im Folgenden abschnitt detailliert erläutert werden. Dabei wird sowohl auf die Infrastruktur, die Prozessmodellierung als auch auf das Deployment eingegangen.
 
-## 5.1 Infrastructure as Code mit OpenTofu/Terraform
+## 5.1 Infrastructure as Code mit Terraform
 
 Die gesamte Azure-Infrastruktur wurde als Code definiert und mit **OpenTofu** (Terraform-Fork) verwaltet. Dies ermöglicht eine reproduzierbare und automatisierte Bereitstellung aller benötigten Ressourcen in Azure. Der aktuelle stand der Deployten Resourcen ist in einem sogenanten Statefile abgelegt welches sich ebenfalls in Azure in einem Blob Storage befindet. Der Terraform Code wurde strategisch in zwei Bereiche unterteilt, welche unterschiedliche Lebenszyklen und Deployment-Strategien haben.
 
-**Bootstrap:**
+**Bootstrap:**  
+
 Der bootstrap-Ordner dient dazu, die grundlegenden Voraussetzungen für die weitere Entwicklung zu schaffen. Dabei werden vor allem ein Service Principal und die dafür notwendigen Berechtigungen bereitgestellt. Dieser Schritt wird bewusst nur einmal ausgeführt und muss lokal mit einem Account erfolgen, der über erhöhte Rechte verfügt. Der Hintergedanke ist, dass principle of least privilege sicherzustellen. Der Service Principal erhält ausschliesslich die Rechte, die er für seine Aufgaben tatsächlich benötigt. Dadurch wird verhindert, dass unnötige oder zu weitreichende Berechtigungen vergeben werden.
 
 Ein weiterer wichtiger Aspekt ist, dass sich der Service Principal nicht selbst zusätzliche Rechte zuweisen kann. Dies schützt die Umgebung vor unbeabsichtigten oder unerwünschten privilege escalation und trägt massgeblich zur Sicherheit der Plattform bei. Zudem wird die Bootstrap-Infrastruktur klar von der späteren Anwendungs-Infrastruktur getrennt, was sowohl die Sicherheit als auch die Wartbarkeit erhöht. Der komplette Bootstrap-Prozess wird daher vorgängig mit einem privilegierten Konto, wie etwa einem Domain Administrator oder einem User Access Administrator, durchgeführt. Detaillierte Informationen zu diesem Ablauf befinden sich im Dokument `bootstrap/README.md`. Die Trennung des Bootstraps von der eigentlichen Infrastruktur ist bewusst gewählt. Da der Service Principal bereits existieren muss, bevor die CI/CD-Pipeline arbeiten kann, entsteht ein klassisches Chicken-Egg-Problem, das durch eine einmalige, manuelle Bootstrap-Phase gelöst wird. Nur privilegierte Konten führen diesen Schritt aus, wodurch sichergestellt wird, dass der Service Principal anschliessend mit minimalen erforderlichen Rechten arbeitet. Danach übernimmt ausschliesslich die Pipeline die Verwaltung der Infrastruktur.
@@ -525,154 +526,30 @@ Terraform liest den Remote State des Bootstrap-Projekts, um Service Principal Cr
 
 ## 5.2 Prozessmodellierung mit BPMN und Camunda
 
-Der Subscription-Bestellprozess wurde nach **BPMN 2.0** Standard modelliert und folgt einem klaren, schlanken Design. Die finale Version nutzt das **External Task Pattern** für lose Kopplung zwischen Camunda und Azure Functions.
+Der Bestellprozess wurde nach dem BPMN 2.0 standart modelliert und nuzt das External Task Pattern um den Prozess von der technischen Ausführung zu trennen. Ziel ist es ein stabiles und verständliches Prozessmodell zu haben das sich nur selten ändert, während die technische logik im Worker-Container weiterentwickelt und unabhängig deployt werden kann. Der BPMN Prozess wurde schrittweise aufgebaut und entsprechend deployed. Fokus lag dabei darauf, dass der Prozess schlussendlich funktioniert. Ich habe bemerkt, dass der zuvor Modellierte Prozess welcher ich im letzten Sprint gemacht habe nicht ganz so realistisch war und vorallem für den Bestellprozess nicht ganz passend. 
 
-### 5.2.1 BPMN-Architektur und Design-Prinzipien
+**External Task:**
 
-Der Prozess folgt dem **80/20-Prinzip:**
-- **80% Camunda-Logik:** Prozess-Orchestrierung, Task-Management, Fehlerbehandlung
-- **20% Azure-Integration:** Nur notwendige External Tasks
+Im Prozessmodell ist der Service Task `Create Azure Subscription` als External Task mit dem Topic `create-azure-subscription` definiert. Sobald der Task im Prozess erreicht wird, legt Camunda dafür einen offenen External Task an. Die Python Function im worker-container prüft alle 5 Sekunden mit fetchAndLock ob ein Task mit dem Topic `create-azure-subscription` ansteht. Damit bemerkt der Worker neue Aufgaben nicht per Push, sondern durch zyklisches Polling. Camunda liefert nur Tasks, die gerade anstehen und zum Topic passen. Wenn ein Task mit dem entsprechenden Topic reinkommt extrahiert der Input Validator Abschnitt in der Python Function die notwendigen Prozess-Variablen wie z.B `subscriptionName`, `responsible`, `orgunit` usw. Da ich meinem Service Principal in Azure nicht die notwendigen Berechtigungen geben kann, damit er die Azure Subscriptions erstellen kann, wurde die Function in einen Simulation Mode versetzt. Dadurch wird die erstellung einer Subscription Simuliert ohne effektiv eine zu erstellen. Zurück kommt eine fake Subscription-ID und quittiert den Task als erfolgreich completed und übergibt die Ergebnisvariablen (ID, Timestamp und responsibleEmail) um die Bestätigung an die antragstellende Person zu verschicken. Im Realmodul, wenn der Service Principal die notwendigen Berechtigungen hat, muss die Function mit einem Azure-Call erweitert werden. Bei fehlern gibt der External Task den status fail mit Retries und Backoff zurück, damit Camunda den Task später erneut versuchen kann.
 
-**Design-Evolution:**
+**Eckpunkte**
+- Prozess-Key: `SubscriptionOrderProcess` (BPMN-Datei: [processes/Subscription_Order_Process_Final.bpmn](processes/Subscription_Order_Process_Final.bpmn)).
+- Externer Task: Topic `create-azure-subscription`, verarbeitet vom Standalone Python-Worker (Azure Container Instance), Poll-Intervall ~5 s, Lock-Duration 60 s.
+- Bestellformular: Das im Camunda-Container (Tomcat) gehostete Frontend sammelt die Formulardaten und ruft den HTTP-Endpunkt `POST /api/start_process` des Workers auf. Der Worker validiert die Eingaben serverseitig und startet den Camunda-Prozess über die REST API (`/process-definition/key/SubscriptionOrderProcess/start`).
+- User Task (Approval): Manueller Task in Camunda, der vom Cloud-Team bearbeitet wird. Erst nach Genehmigung wird der External Task zur Subscription-Erstellung ausgeführt.
+- Ergebnisvariablen: `subscriptionCreated` (Boolean), `subscriptionId`, `createdAt`; E-Mail-Bestätigung an die antragstellende Person (sofern `responsibleEmail` vorhanden).
 
-| Version | Ansatz | Probleme | Lernpunkt |
-|---------|--------|----------|-----------|
-| v1-v3 | 5 HTTP Service Tasks | Enge Kopplung, BPMN-Update nötig | Zu Azure-zentriert |
-| v4 | 3 Service Tasks + Fehlerbehandlung | Komplexe Retry-Logik | Zu viel Komplexität |
-| v5 | **External Task Pattern** | ✅ Gelöst | **Finale Lösung** |
 
-### 5.2.2 Prozess-Struktur (Final Version)
+**Ablauf (vereinfacht)**
+1) **Start** – Bestellung per Formular oder REST; Pflichtfelder werden geprüft.  
+2) **Review / Approval** – Manuelle Freigabe durch das Cloud-Team.  
+3) **External Task** – Topic `create-azure-subscription`; der Worker erstellt (oder simuliert) die Subscription, setzt Governance-Tags und meldet Status/IDs zurück.  
+4) **Abschluss** – Prozess endet mit Erfolg oder Ablehnung; Benachrichtigung erfolgt über den Worker.
 
-**Prozess-Key:** `SubscriptionOrderProcess` (Datei: `Subscription_Order_Process_Final.bpmn`)
-
-**Ablauf:**
-
-```
-1. START - HTTP REST API Trigger
-   └─ Prozessvariablen: subscriptionName, environment, responsible, etc.
-
-2. USER TASK - Review Subscription Request
-   ├─ Assignee: cloud-services-team
-   ├─ Zeigt: subscriptionName, environment, responsible
-   └─ Output: approved (true/false)
-
-3. GATEWAY - Entscheidung
-   ├─ approved == true  → zu External Task
-   └─ approved != true  → zu End: Rejected
-
-4. EXTERNAL TASK - Create Subscription (Topic)
-   ├─ Topic: create-azure-subscription
-   ├─ Worker: subscription_worker (Azure Function)
-   └─ Outputs: subscriptionId, subscriptionStatus
-
-5. END - Prozess abgeschlossen
-```
-
-### 5.2.3 Kernkomponenten im Detail
-
-**1. Start Event - REST API Trigger**
-
-Prozess wird direkt vom Frontend aufgerufen (kein Formular):
-
-```bash
-POST /engine-rest/process-definition/key/SubscriptionOrderProcess/start
-
-{
-  "variables": {
-    "subscriptionName": {"value": "it-myproject-dev"},
-    "projectName": {"value": "MyProject"},
-    "environment": {"value": "dev"},
-    "responsible": {"value": "John Doe"},
-    "cost_center": {"value": "CC-123"}
-  }
-}
-```
-
-**2. User Task - Review Subscription Request**
-
-```xml
-<bpmn:userTask id="Task_ApproveSubscription" 
-               name="Review Subscription Request">
-  
-  <!-- Zuweisung an Gruppe -->
-  <bpmn:performer>
-    <bpmn:resourceAssignmentExpression>
-      <bpmn:formalExpression>cloud-services-team</bpmn:formalExpression>
-    </bpmn:resourceAssignmentExpression>
-  </bpmn:performer>
-  
-  <!-- Embedded Form -->
-  <bpmn:extensionElements>
-    <camunda:formData>
-      <!-- Read-Only Kontextfelder -->
-      <camunda:formField id="subscriptionName" 
-                        label="Subscription Name" 
-                        type="string">
-        <camunda:properties>
-          <camunda:property id="readonly" value="true" />
-        </camunda:properties>
-      </camunda:formField>
-      
-      <!-- Approval-Entscheidung -->
-      <camunda:formField id="approved" 
-                        label="Approve?" 
-                        type="boolean" 
-                        required="true" />
-    </camunda:formData>
-  </bpmn:extensionElements>
-</bpmn:userTask>
-```
-
-**3. Exclusive Gateway - Routing**
-
-```xml
-<bpmn:exclusiveGateway id="Gateway_Decision" name="Approved?">
-</bpmn:exclusiveGateway>
-
-<bpmn:sequenceFlow id="Flow_Approved" 
-                   sourceRef="Gateway_Decision" 
-                   targetRef="Task_CreateSubscription">
-  <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">
-    ${approved == true}
-  </bpmn:conditionExpression>
-</bpmn:sequenceFlow>
-```
-
-**4. External Task - Subscription Creation**
-
-```xml
-<bpmn:serviceTask id="Task_CreateSubscription"
-                  name="Create Azure Subscription"
-                  camunda:type="external"
-                  camunda:topic="create-azure-subscription">
-</bpmn:serviceTask>
-```
-
-### 5.2.4 Deployment des BPMN-Prozesses
-
-**Methode 1: Automatisch beim Container-Start**
-
-Custom Camunda Docker Image enthält BPMN:
-
-```dockerfile
-FROM camunda/camunda-bpm-platform:7.23.0
-
-COPY processes/Subscription_Order_Process_Final.bpmn \
-     /camunda/configuration/resources/
-
-COPY frontend/ /camunda/webapps/frontend/
-```
-
-**Methode 2: Runtime-Deployment via REST API**
-
-```bash
-curl -X POST \
-  -F "deployment-name=Subscription Order v${CI_COMMIT_SHORT_SHA}" \
-  -F "data=@processes/Subscription_Order_Process_Final.bpmn" \
-  "http://camunda-dev-marlob.northeurope.azurecontainer.io:8080/engine-rest/deployment/create"
-```
-
-&nbsp;
+**Design-Entscheidungen**
+- **Lose Kopplung:** Nur ein External Task statt vieler Service Tasks, damit das BPMN stabil bleibt und Änderungen primär im Worker-Code erfolgen.
+- **Minimale Pflichtvariablen:** subscriptionName, responsible, responsibleEmail, orgunit, cost_center, workload/environment – klare Schnittstelle zwischen Formular, Prozess und Worker.
+- **Deployment simpel:** Das BPMN wird über die Pipeline-Stufe `deploy-bpmn` per Camunda REST API bereitgestellt; das Custom-Image kann die Datei zusätzlich beim Container-Start laden.
 
 ## 5.3 External Task Worker: Standalone Python Application
 
