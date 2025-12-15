@@ -524,7 +524,34 @@ Terraform liest den Remote State des Bootstrap-Projekts, um Service Principal Cr
 
 &nbsp;
 
-## 5.2 Prozessmodellierung mit BPMN und Camunda
+## 5.2 Camunda Docker Container
+
+Der Camunda Docker Container bildet das zentrale Element des Subscription-Bestellsystems. In ihm läuft die Camunda Platform 7.23.0 auf Basis von Tomcat. Der Container ist für die vollständige Orchestrierung der BPMN-Prozesse verantwortlich, stellt die REST-API für externe Komponenten bereit und hostet gleichzeitig das Frontend, über das Bestellungen erfasst werden.
+
+Seine Hauptaufgabe ist es, Prozesse auszuführen und deren Zustand zu verwalten. Darüber hinaus stellt Camunda die notwendigen HTTP-Endpunkte bereit, um Prozesse zu starten, Tasks zu bearbeiten und External Tasks durch Worker abholen zu lassen. Zusätzlich wird das HTML/JavaScript-Frontend direkt im Container ausgeliefert, sodass das Bestellformular ohne zusätzliche Web-Infrastruktur erreichbar ist. Sowohl manuelle User Tasks (z. B. Genehmigungen) als auch technische External Tasks werden zentral durch die Engine verwaltet.
+
+**Container-Setup:**
+
+Im Ordner `docker/` befinden sich alle Dateien, die für den Build und die Initialisierung des Camunda-Containers notwendig sind.
+
+Das Dockerfile erweitert das offizielle Camunda-Base-Image (camunda/camunda-bpm-platform:tomcat-7.23.0) zu einem projektspezifischen Custom Image. Beim Build werden die BPMN-Prozessdefinitionen in ein temporäres, beschreibbares Verzeichnis kopiert, damit sie später automatisiert deployed werden können. Zusätzlich wird das Frontend unter /camunda/webapps/frontend bereitgestellt, sodass es direkt über den Camunda-Tomcat ausgeliefert wird. Um Browser-Zugriffe vom Frontend auf die Camunda-REST-API zu ermöglichen, wird eine CORS-Konfiguration eingebunden. Ein Startup-Script wird integriert und ausführbar gemacht, Berechtigungen werden korrekt gesetzt, und beim Container-Start wird Camunda als Hauptprozess gestartet, während das Deployment-Script parallel ausgeführt wird.
+
+Das Script `camunda-startup.sh` sorgt dafür, dass beim Start des Containers automatisch die aktuellen BPMN-Prozesse deployed werden. Es wartet zunächst darauf, dass die Camunda-REST-API erreichbar ist, und prüft dies über einen einfachen Readiness-Check. Sobald die Engine verfügbar ist, werden alle BPMN-Dateien aus dem temporären Verzeichnis über die REST-API deployed. Dabei wird bewusst die Option verwendet, nur geänderte Prozesse neu zu deployen. Selbst wenn das Deployment fehlschlägt läuft der Container stabil weiter. Umfangreiche Log-Ausgaben machen den Ablauf transparent und nachvollziehbar.
+
+Die Datei `camunda-cors-fragment.xml` ergänzt die Tomcat-Konfiguration um einen CORS-Filter. Dadurch sind Browser-Requests vom Frontend zur Camunda-REST-API erlaubt. In der aktuellen Konfiguration werden alle Origins zugelassen, was für Entwicklungs- und Testumgebungen praktisch ist. Für einen produktiven Betrieb sollte dies jedoch auf explizite Domains eingeschränkt werden. Ohne diese Konfiguration würden moderne Browser die REST-Aufrufe blockieren.
+
+**Terraform Container-Modul:**
+
+Die Azure-seitige Bereitstellung des Camunda-Containers erfolgt über das Terraform-Modul `bin/modules/container`. Dieses Modul erstellt die gesamte Infrastruktur, die für den Betrieb notwendig ist.
+
+Es definiert eine Azure Container Registry, in der die Custom Camunda Images abgelegt werden. Diese Registry dient als zentrale Quelle für die CI/CD-Pipeline und ermöglicht einen kontrollierten Image-Pull durch die Laufzeitumgebung. Zusätzlich wird eine Azure Container Instance erstellt, in der der Camunda-Container ausgeführt wird. CPU-, Speicher- und Port-Konfiguration und Netzwerkanbindung sind klar definiert.
+
+Besonders wichtig ist die Verwendung einer User-Assigned Managed Identity, über die der Container sicher mit anderen Azure-Ressourcen interagieren kann, ohne Zugangsdaten im Image zu hinterlegen. Die Verbindung zur externen PostgreSQL-Datenbank wird über Umgebungsvariablen hergestellt, die beim Start des Containers injiziert werden.
+
+Durch diese klare Trennung zwischen Container-Image, Startup-Logik und Infrastruktur-Definition bleibt das System gut wartbar und erweiterbar. Änderungen am Prozess oder Frontend erfordern lediglich ein neues Image, während die Infrastruktur stabil über Terraform verwaltet wird.
+
+
+## 5.3 Prozessmodellierung mit BPMN und Camunda
 
 Der Bestellprozess wurde nach dem BPMN 2.0 standart modelliert und nuzt das External Task Pattern um den Prozess von der technischen Ausführung zu trennen. Ziel ist es ein stabiles und verständliches Prozessmodell zu haben das sich nur selten ändert, während die technische logik im Worker-Container weiterentwickelt und unabhängig deployt werden kann. Der BPMN Prozess wurde schrittweise aufgebaut und entsprechend deployed. Fokus lag dabei darauf, dass der Prozess schlussendlich funktioniert. Ich habe bemerkt, dass der zuvor Modellierte Prozess welcher ich im letzten Sprint gemacht habe nicht ganz so realistisch war und vorallem für den Bestellprozess nicht ganz passend. 
 
@@ -540,619 +567,75 @@ Im Prozessmodell ist der Service Task `Create Azure Subscription` als External T
 - Ergebnisvariablen: `subscriptionCreated` (Boolean), `subscriptionId`, `createdAt`; E-Mail-Bestätigung an die antragstellende Person (sofern `responsibleEmail` vorhanden).
 
 
-**Ablauf (vereinfacht)**
-1) **Start** – Bestellung per Formular oder REST; Pflichtfelder werden geprüft.  
-2) **Review / Approval** – Manuelle Freigabe durch das Cloud-Team.  
-3) **External Task** – Topic `create-azure-subscription`; der Worker erstellt (oder simuliert) die Subscription, setzt Governance-Tags und meldet Status/IDs zurück.  
-4) **Abschluss** – Prozess endet mit Erfolg oder Ablehnung; Benachrichtigung erfolgt über den Worker.
 
-**Design-Entscheidungen**
-- **Lose Kopplung:** Nur ein External Task statt vieler Service Tasks, damit das BPMN stabil bleibt und Änderungen primär im Worker-Code erfolgen.
-- **Minimale Pflichtvariablen:** subscriptionName, responsible, responsibleEmail, orgunit, cost_center, workload/environment – klare Schnittstelle zwischen Formular, Prozess und Worker.
-- **Deployment simpel:** Das BPMN wird über die Pipeline-Stufe `deploy-bpmn` per Camunda REST API bereitgestellt; das Custom-Image kann die Datei zusätzlich beim Container-Start laden.
+## 5.4 External Task Worker: Standalone Python Application
 
-## 5.3 External Task Worker: Standalone Python Application
+Der External Task Worker läuft als eigenständige Container Instance in Azure und bildet das technische Rückgrat der Prozessausführung. Er wird bewusst getrennt vom Camunda Container betrieben, um eine klare Entkopplung zu erreichen. Camunda übernimmt ausschliesslich die Modellierung und Orchestrierung des Prozesses, während der Worker die eigentliche Business- und Integrationslogik ausführt. Dadurch kann der Worker unabhängig versioniert, getestet und deployt werden, ohne dass am BPMN-Modell laufend Anpassungen nötig sind.
 
-Der External Task Worker wurde als **Standalone Python Application** implementiert, die als Azure Container Instance läuft. Die ursprüngliche Azure Functions Architektur wurde durch einen direkten Python-Worker ersetzt.
+Der Worker erfüllt dabei zwei zentrale Aufgaben. Zum einen stellt er einen REST-Endpunkt (`/api/start_process`) bereit, über den die Daten aus dem Bestellformular entgegengenommen werden. Diese Eingaben werden serverseitig validiert und anschliessend genutzt, um den BPMN-Prozess in Camunda zu starten. Zum anderen läuft im Worker ein permanenter Polling-Loop, der etwa alle fünf Sekunden über `fetchAndLock` nach offenen External Tasks mit dem Topic `create-azure-subscription` sucht, diese für 60 Sekunden sperrt und verarbeitet.
 
-### 5.3.1 Architektur-Entscheidung: Von Azure Functions zu Standalone Worker
+Über die Umgebungsvariable SIMULATION_MODE lässt sich steuern, ob der Worker reale Azure-API-Aufrufe ausführt oder lediglich simulierte Subscription-IDs zurückliefert. Die erzeugten Ergebnisvariablen sowie optionale E-Mail-Benachrichtigungen werden anschliessend an Camunda beziehungsweise an die antragstellende Person zurückgegeben.
 
-**❌ Ursprünglicher Ansatz (Azure Functions):**
-- Azure Functions Runtime mit Timer Trigger
-- Komplexe Deployment-Pipeline für Functions
-- Overhead durch Functions Framework
+Die gesamte Konfiguration des Workers erfolgt ausschliesslich über Environment-Variablen wie CAMUNDA_URL, WORKER_ID, TOPIC_NAME, LOCK_DURATION, SMTP_* oder SIMULATION_MODE. Diese werden im CI/CD-Prozess in das Image beziehungsweise direkt in die Container Instance injiziert. Dadurch bleibt das BPMN-Modell stabil, während funktionale Änderungen hauptsächlich im Worker-Code umgesetzt werden.
 
-**✅ Finaler Ansatz (Standalone Worker):**
-- Direkte Python-Ausführung in Container
-- Einfacheres Deployment (Docker Image)
-- Volle Kontrolle über Worker-Logik
-- Geringerer Resource-Footprint
+Im Ordner app/ ist das Zusammenspiel der Komponenten klar strukturiert. Das Dockerfile baut das Worker-Image, installiert über requirements.txt die benötigten Python-Abhängigkeiten und kopiert function_app.py als zentrales Skript. In dieser Datei befinden sich sowohl der HTTP-Endpunkt zum Starten des Prozesses als auch die Polling-Logik inklusive der Hilfsklasse CamundaExternalTaskWorker.
 
-**Projekt-Struktur:**
+Der Container selbst wird bewusst nicht dauerhaft über Terraform verwaltet. Stattdessen wird er bei jedem Build oder Release neu aus dem aktuellen Image durch die Pipeline bereitgestellt. So bleibt der langfristige Infrastruktur-State (z. B. Netzwerk, DNS, Container Registry) in Terraform abgebildet, während das kurzlebige und häufig wechselnde Worker-Deployment gezielt über CI/CD gesteuert wird.
 
-```
-app/
-├── function_app.py          ← Standalone Worker + HTTP Functions
-├── requirements.txt         ← Python Dependencies
-├── Dockerfile              ← Container Image Definition
-└── host.json               ← (Legacy, nicht mehr verwendet)
-```
+```mermaid
+flowchart LR
+  A[Frontend (Tomcat)] --> B[/POST /api/start_process/]
+  B --> C[Camunda Engine]
+  C --> D{User Task<br/>Approval}
+  D -->|Approved| E[External Task<br/>(Topic create-azure-subscription)]
+  E --> F[Worker fetchAndLock<br/>poll ~5s, lock 60s]
+  F --> G{SIMULATION_MODE?}
+  G -->|true| H[Fake subscriptionId
+  + set result vars]
+  G -->|false| I[Azure API call
+  (geplant)]
+  H --> J[completeTask → Camunda]
+  I --> J
+  J --> K[Email an Antragsteller
+  falls responsibleEmail]
+  D -->|Rejected| L[Ende mit Ablehnung]
 
-**Dockerfile:**
-
-```dockerfile
-FROM python:3.11-slim
-WORKDIR /app
-ENV PYTHONUNBUFFERED=1 SIMULATION_MODE=true
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-COPY function_app.py .
-EXPOSE 7071
-CMD [ "python", "function_app.py" ]
+  style D fill:#fff3cd
+  style E fill:#e8f0fe
+  style F fill:#e8f0fe
 ```
 
-### 5.3.2 HTTP Function: start_process (CORS Proxy)
+### 5.4.1 HTTP-Endpoint: start_process
 
-**Zweck:** Öffentlicher REST API Endpunkt für Frontend zum Starten eines Camunda-Prozesses
+Dieser Endpunkt empfängt die Bestelldaten vom Frontend und leitet sie an Camunda weiter. Wenn ein Benutzer das Formular abschickt, landen die Daten hier. Die Funktion prüft zunächst, ob alle Pflichtfelder ausgefüllt und korrekt formatiert sind (z. B. gültige E-Mail-Adresse). Anschliessend werden die Daten in das Camunda-Format umgewandelt und der Prozess wird gestartet. Besonderheiten: Die Funktion merkt sich bereits verarbeitete Anfragen (Idempotenz), damit versehentliche Doppelklicks nicht zu mehreren Bestellungen führen. Bei Netzwerkproblemen wird der Aufruf automatisch wiederholt (Retry-Logik). Das Frontend erhält als Antwort eine Prozess-ID, mit der der Status der Bestellung später abgefragt werden kann.
 
-**Route:** `POST /api/start_process`
+### 5.4.2 Timer-Funktion: subscription_worker
 
-**Implementierung:**
+Diese Funktion läuft automatisch alle 30 Sekunden und fragt bei Camunda nach, ob es neue Aufgaben gibt. Wenn der Prozess bei einem External Task angekommen ist (Topic: `create-azure-subscription`), holt sich der Worker diese Aufgabe, sperrt sie für 60 Sekunden und beginnt mit der Verarbeitung. Die Funktion extrahiert alle relevanten Daten aus dem Prozess (Name, Verantwortlicher, Kostenstelle usw.) und ruft die Subscription-Erstellung auf. Nach erfolgreicher Erstellung meldet sie das Ergebnis zurück an Camunda, sodass der Prozess weiterlaufen kann. Bei Fehlern wird die Aufgabe mit Retry-Information markiert, damit Camunda sie später erneut versuchen kann.
 
-```python
-@app.function_name(name="start_process")
-@app.route(route="start_process", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
-def start_process(req: func.HttpRequest) -> func.HttpResponse:
-    """Public endpoint for frontend to start Camunda process"""
-    try:
-        req_data = req.get_json()
-        camunda_url = os.environ.get('CAMUNDA_URL')
-        
-        # Wrap variables in Camunda format
-        camunda_variables = {
-            "subscriptionName": {"value": req_data.get("subscriptionName")},
-            "projectName": {"value": req_data.get("projectName")},
-            "environment": {"value": req_data.get("environment")},
-            "responsible": {"value": req_data.get("responsible")},
-            "cost_center": {"value": req_data.get("cost_center")}
-        }
-        
-        # Start process via Camunda REST API
-        response = requests.post(
-            f"{camunda_url}/process-definition/key/SubscriptionOrderProcess/start",
-            json={"variables": camunda_variables},
-            timeout=30
-        )
-        
-        if response.ok:
-            return func.HttpResponse(
-                json.dumps({"success": True, "processInstanceId": response.json().get("id")}),
-                status_code=200,
-                mimetype="application/json"
-            )
-        else:
-            return func.HttpResponse(
-                json.dumps({"success": False, "error": "Camunda error"}),
-                status_code=500,
-                mimetype="application/json"
-            )
-    except Exception as e:
-        return func.HttpResponse(
-            json.dumps({"success": False, "error": str(e)}),
-            status_code=500,
-            mimetype="application/json"
-        )
-```
+### 5.4.3 Health-Check-Endpunkt
 
-### 5.3.3 External Task Worker: Standalone Mode
+Dieser einfache Endpunkt dient zur Überwachung der Worker-Gesundheit. Er prüft, ob die Anwendung läuft und ob eine Verbindung zu Camunda besteht. Das ist wichtig für automatisierte Monitoring-Systeme und die Azure Container Instance, die darüber erkennt, ob der Worker noch funktioniert. Die Antwort enthält den Status (healthy/unhealthy), einen Zeitstempel und Details zu einzelnen Komponenten. Wenn Camunda nicht erreichbar ist, wird der Status auf "degraded" gesetzt, damit Betriebsteams frühzeitig gewarnt werden.
 
-**Zweck:** External Task Worker - Polls Camunda alle 5 Sekunden für "create-azure-subscription" Topic
+### 5.4.4 Prozess-Status-Abfrage
 
-**Mode:** Standalone (`if __name__ == "__main__": run_worker()`)
+Über diesen Endpunkt kann das Frontend (oder ein anderes System) den aktuellen Stand einer Bestellung abfragen. Die Funktion benötigt nur die Prozess-ID, die beim Start zurückgegeben wurde, und fragt dann bei Camunda nach dem aktuellen Status. Die Antwort zeigt, ob der Prozess noch läuft, bereits abgeschlossen ist oder wann er beendet wurde. Das ermöglicht es Benutzern, den Fortschritt ihrer Bestellung nachzuverfolgen, ohne dass sie direkt in Camunda schauen müssen.
 
-**Entry Point:**
+### 5.4.5 Eingabe-Validierung (Input Validator)
 
-```python
-def run_worker():
-  """Run the External Task Worker in standalone mode"""
-  logger.info("Starting Camunda External Task Worker (Standalone Mode)")
-  logger.info(f"Camunda URL: {CAMUNDA_URL}")
-  logger.info(f"Topic: {TOPIC_NAME}")
-  logger.info(f"Worker ID: {WORKER_ID}")
-    
-  worker = CamundaExternalTaskWorker(CAMUNDA_URL, WORKER_ID)
-  poll_interval = 5  # Poll every 5 seconds
-    
-  try:
-    while True:
-      tasks = worker.fetch_and_lock(TOPIC_NAME, LOCK_DURATION)
-            
-      if tasks:
-        logger.info(f"Fetched {len(tasks)} tasks")
-        for task in tasks:
-          process_subscription_task(task, worker)
-            
-      time.sleep(poll_interval)
-  except KeyboardInterrupt:
-    logger.info("Worker shutting down (Ctrl+C)")
-```
-**Task Processing mit E-Mail-Benachrichtigung:**
+Der Input Validator prüft alle eingehenden Bestelldaten auf Vollständigkeit und Korrektheit, bevor sie weiterverarbeitet werden. Er kontrolliert, ob alle Pflichtfelder ausgefüllt sind, ob die E-Mail-Adresse ein gültiges Format hat, ob der gewählte Subscription-Typ erlaubt ist und ob die angegebenen Umgebungen (dev, test, production) gültig sind. Zusätzlich wird geprüft, ob die Bedingungen akzeptiert wurden und ob Längenbeschränkungen eingehalten werden. Wenn Fehler gefunden werden, gibt die Validierung eine Liste mit verständlichen Fehlermeldungen zurück, die dem Benutzer angezeigt werden können. So wird verhindert, dass fehlerhafte Daten in den Prozess gelangen.
 
-```python
-for task in tasks:
-  try:
-    task_vars = task.get("variables", {})
-        
-    # Create subscription (simulation mode)
-    if os.environ.get("SIMULATION_MODE", "false").lower() == "true":
-      logger.info(f"SIMULATION MODE: Would create subscription {task_vars.get('subscriptionName')}")
-      process_variables = {
-        "subscriptionCreated": True,
-        "subscriptionId": f"sub-{uuid.uuid4().hex[:8]}",
-        "createdAt": datetime.now().isoformat()
-      }
-        
-    # Complete task in Camunda
-    worker.complete_task(task["id"], process_variables)
-    logger.info(f"Successfully completed task {task['id']}")
-        
-    # Send email notification to requester
-    requester_email = task_vars.get("responsibleEmail", {}).get("value")
-    requester_name = task_vars.get("responsible", {}).get("value")
-        
-    if requester_email:
-      mail_subject = f"Azure Subscription erstellt: {task_vars.get('subscriptionName', {}).get('value', '')}"
-      mail_body = (
-        f"Hallo {requester_name or ''},\n\n"
-        f"Ihre Bestellung wurde erfolgreich verarbeitet.\n"
-        f"Subscription-ID: {process_variables.get('subscriptionId')}\n"
-        f"Erstellt am: {process_variables.get('createdAt')}\n\n"
-        f"Freundliche Grüsse\nCamunda Automation"
-      )
-      send_email_notification(requester_email, mail_subject, mail_body)
-  except Exception as task_error:
-    logger.error(f"Error processing task {task['id']}: {task_error}")
-    worker.fail_task(task["id"], str(task_error), retries=2)
-```
+### 5.4.6 Azure Subscription Service
 
-**Implementierung mit Helper-Klasse:**
-### 5.3.4 E-Mail-Benachrichtigung
+Dieser Service übernimmt die eigentliche Kommunikation mit der Azure Management API, um neue Subscriptions zu erstellen. Er authentifiziert sich mit einem Service Principal bei Azure, sendet die Erstellungsanfrage und wartet, bis die Subscription bereitgestellt ist. Anschliessend werden Governance-Tags (Verantwortlicher, Kostenstelle, Organisationseinheit) an die Subscription angehängt. Der Service unterstützt zwei Modi: Im Simulationsmodus werden keine echten Azure-Aufrufe gemacht, sondern nur Fake-IDs generiert – das ist nützlich für Tests oder wenn die notwendigen Azure-Berechtigungen noch nicht vorhanden sind. Im Produktivmodus werden echte Subscriptions erstellt. Der Service behandelt auch Fehler und Timeouts elegant und gibt strukturierte Ergebnisse zurück.
 
-Der Worker sendet automatisch E-Mails an Antragsteller nach erfolgreicher Subscription-Erstellung.
+### 5.4.7 Hilfsfunktionen (Helper Functions)
 
-**SMTP-Konfiguration (Environment Variables):**
+Hier sind verschiedene Hilfsfunktionen gebündelt, die von den Hauptfunktionen verwendet werden. Dazu gehört eine Retry-Session für HTTP-Anfragen, die automatisch Wiederholungsversuche bei Netzwerkfehlern macht. Ausserdem gibt es Funktionen zur Generierung und Verwaltung von Idempotenz-Keys, damit doppelte Anfragen erkannt werden. Der Cache speichert erfolgreich verarbeitete Anfragen für eine Stunde, sodass identische Requests innerhalb dieser Zeit sofort beantwortet werden können, ohne den Prozess erneut zu starten. Diese Hilfsfunktionen machen den Code wartbarer und vermeiden Duplikate.
 
-```bash
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your-email@gmail.com
-SMTP_PASS=app-password-here
-MAIL_FROM=noreply@yourcompany.com
-```
+### 5.4.8 Standalone Worker Entry Point
 
-**Implementierung:**
-
-```python
-def send_email_notification(to_email: str, subject: str, body: str) -> bool:
-  """Send an email via SMTP using environment configuration."""
-  try:
-    smtp_host = os.environ.get("SMTP_HOST")
-    smtp_port = int(os.environ.get("SMTP_PORT", "587"))
-    smtp_user = os.environ.get("SMTP_USER")
-    smtp_pass = os.environ.get("SMTP_PASS")
-    mail_from = os.environ.get("MAIL_FROM", smtp_user)
-
-    if not (smtp_host and smtp_user and smtp_pass and mail_from):
-      logger.warning("SMTP not configured, skipping email notification")
-      return False
-
-    msg = EmailMessage()
-    msg["From"] = mail_from
-    msg["To"] = to_email
-    msg["Subject"] = subject
-    msg.set_content(body)
-
-    with smtplib.SMTP(smtp_host, smtp_port) as server:
-      server.starttls()
-      server.login(smtp_user, smtp_pass)
-      server.send_message(msg)
-
-    logger.info(f"Notification email sent to {to_email}")
-    return True
-  except Exception as e:
-    logger.error(f"Failed to send email: {e}")
-    return False
-```
-
-**E-Mail-Inhalt:**
-
-```
-Von: noreply@yourcompany.com
-An: requester@example.com
-Betreff: Azure Subscription erstellt: test-subscription-001
-
-Hallo Max Mustermann,
-
-Ihre Bestellung wurde erfolgreich verarbeitet.
-Subscription-ID: sub-abc12345
-Erstellt am: 2025-12-12T14:30:00.123456
-
-Freundliche Grüsse
-Camunda Automation
-```
-### 5.3.5 CamundaExternalTaskWorker Helper-Klasse
-
-**CamundaExternalTaskWorker Helper-Klasse:**
-
-```python
-class CamundaExternalTaskWorker:
-    def __init__(self, base_url: str, worker_id: str):
-        self.base_url = base_url.rstrip('/')
-        self.worker_id = worker_id
-        self.fetch_url = f"{self.base_url}/external-task/fetchAndLock"
-    
-    def fetch_and_lock(self, topic: str, lock_duration: int) -> list:
-        """Fetch and lock external tasks from Camunda"""
-        payload = {
-            "workerId": self.worker_id,
-            "maxTasks": 10,
-            "usePriority": True,
-            "topics": [{
-                "topicName": topic,
-                "lockDuration": lock_duration,
-                "variables": ["subscriptionName", "workload", "responsible", "orgunit", "cost_center"]
-                "variables": ["subscriptionName", "workload", "responsible", "responsibleEmail", "orgunit", "cost_center"]
-            }]
-        }
-        
-        response = requests.post(self.fetch_url, json=payload, timeout=10)
-        return response.json() if response.ok else []
-    
-    def complete_task(self, task_id: str, variables: Dict):
-        """Complete an external task"""
-        url = f"{self.base_url}/external-task/{task_id}/complete"
-        payload = {
-            "workerId": self.worker_id,
-            "variables": self._format_variables(variables)
-        }
-        
-        requests.post(url, json=payload, timeout=10)
-    
-    def fail_task(self, task_id: str, error_message: str, retries: int = 3):
-        """Report task failure with exponential backoff"""
-        url = f"{self.base_url}/external-task/{task_id}/failure"
-        
-        base_timeout = 10000  # 10 seconds
-        retry_timeout = base_timeout * (2 ** (3 - retries)) if retries > 0 else base_timeout
-        
-        payload = {
-            "workerId": self.worker_id,
-            "errorMessage": error_message,
-            "retries": retries,
-            "retryTimeout": int(retry_timeout)
-        }
-        
-        requests.post(url, json=payload, timeout=10)
-    
-    def _format_variables(self, variables: Dict) -> Dict:
-      """Format variables for Camunda with correct type detection"""
-      formatted = {}
-      for key, value in variables.items():
-        # CRITICAL: bool is subclass of int in Python; check bool FIRST
-        if isinstance(value, bool):
-          var_type = "Boolean"
-        elif isinstance(value, int):
-          var_type = "Integer"
-        elif isinstance(value, str):
-          var_type = "String"
-        else:
-          var_type = "String"
-        formatted[key] = {
-          "value": value,
-          "type": var_type
-        }
-      return formatted
-### 5.3.6 Deployment als Azure Container Instance
-
-Der Worker wird als Docker Container in Azure Container Instance deployed:
-
-```bash
-az container create \
-  --name function-worker \
-  --resource-group rg-camunda-dev-ne-01 \
-  --image acrcamundadev01.azurecr.io/function-worker:latest \
-  --cpu 1 \
-  --memory 1 \
-  --environment-variables \
-    SIMULATION_MODE=true \
-    CAMUNDA_URL=http://camunda-dev-marlob.northeurope.azurecontainer.io:8080/engine-rest \
-    SMTP_HOST=smtp.gmail.com \
-    SMTP_PORT=587 \
-    SMTP_USER=your-email@gmail.com \
-    SMTP_PASS=app-password \
-    MAIL_FROM=your-email@gmail.com \
-  --restart-policy Always
-```
-
-**Container-Eigenschaften:**
-- **Name:** `function-worker` (fest, wird bei jedem Deployment überschrieben)
-- **Image:** `acrcamundadev01.azurecr.io/function-worker:latest`
-- **Poll-Intervall:** 5 Sekunden
-- **Lock-Duration:** 60 Sekunden
-- **Restart-Policy:** Always (automatischer Neustart bei Absturz)
-
-**SIMULATION_MODE:**
-```
-
-**SIMULATION_MODE:**
-
-- ✅ **SIMULATION_MODE=true** (aktuell): Erstellt Fake-Subscription-IDs, keine echten Azure API-Calls
-- ❌ **SIMULATION_MODE=false** (Produktion): Erstellt echte Azure Subscriptions via Management API
-
-&nbsp;
-
-## 5.4 Deployment-Pipeline mit GitLab CI/CD
-
-Die gesamte Lösung wird über eine **automatisierte CI/CD Pipeline** deployed. Diese ist in `.gitlab-ci.yml` definiert und wird bei jedem Push auf `main` automatisch ausgeführt.
-
-### 5.4.1 Pipeline-Architektur und Stages
-
-```
-┌─────────────────────────────────────────┐
-│         GitLab CI/CD Pipeline           │
-├─────────────────────────────────────────┤
-│ Stage 1: VALIDATE                       │
-│ ├─ Terraform Validate                  │
-│ └─ JSON Lint                            │
-│                                         │
-│ Stage 2: PLAN                           │
-│ ├─ Terraform Plan                      │
-│ └─ Artifact: tfplan                    │
-│                                         │
-│ Stage 3: APPLY (Infrastruktur)         │
-│ ├─ Terraform Apply                     │
-│ └─ Outputs speichern                   │
-│                                         │
-│ Stage 4: BUILD-CONTAINER               │
-│ ├─ Docker build (Camunda)              │
-│ ├─ Docker push zu ACR                  │
-│ └─ Container restart                   │
-│                                         │
-│ Stage 5: DEPLOY-BPMN                   │
-│ ├─ BPMN via REST API                   │
-│ └─ Version mit Commit-Hash             │
-│                                         │
-│ Stage 6: DEPLOY-FUNCTION               │
-│ ├─ Docker build (function-worker)      │
-│ ├─ Push zu ACR                         │
-│ └─ Azure Container Instance starten    │
-│                                         │
-│ Stage 7: HEALTH-CHECK                  │
-│ ├─ HTTP Health Checks                  │
-│ └─ Gesamtstatus überprüfen             │
-└─────────────────────────────────────────┘
-```
-
-### 5.4.2 Kritische Stages im Detail
-
-**Stage 3: APPLY - Infrastruktur Deployment**
-
-```yaml
-apply:
-  stage: apply
-  image: opentofu-cli:latest
-  script:
-  - cd ${TF_ROOT}
-  - tofu init -upgrade
-  - tofu apply -auto-approve -no-color
-  - tofu output -json > outputs.json
-  artifacts:
-    paths:
-    - ${TF_ROOT}/outputs.json
-  only:
-  - main
-```
-
-**Stage 4: BUILD-CONTAINER - Camunda Image**
-
-```yaml
-build-and-push-container:
-  stage: build-container
-  image: ubuntu:22.04
-  services:
-  - docker:dind
-  script:
-  - export ACR_LOGIN_SERVER=$(jq -r '.acr_login_server.value' bin/outputs.json)
-  - docker build -t ${ACR_LOGIN_SERVER}/camunda-platform:latest .
-  - az acr login --name $(echo $ACR_LOGIN_SERVER | cut -d. -f1)
-  - docker push ${ACR_LOGIN_SERVER}/camunda-platform:latest
-  - az container restart --name aci-camunda-dev-ne-01 \
-      --resource-group rg-camunda-dev-ne-01
-  needs:
-  - apply
-  dependencies:
-  - apply
-```
-
-**Stage 6: DEPLOY-FUNCTION - Function Worker**
-
-```yaml
-deploy-function-app:
-  stage: deploy-function
-  script:
-  # Build and push Docker image
-  - docker build -t ${ACR_LOGIN_SERVER}/function-worker:latest app/
-  - docker push ${ACR_LOGIN_SERVER}/function-worker:latest
-  
-  # Delete old container if exists (fixed name strategy)
-  - |
-    EXISTING=$(az container list --query "[?name=='function-worker'].name" -o tsv)
-    if [ -n "$EXISTING" ]; then
-      az container delete --name function-worker --yes
-    fi
-  
-  # Create new container with SMTP variables
-  - |
-    az container create \
-      --name "function-worker" \
-      --image ${ACR_LOGIN_SERVER}/function-worker:latest \
-      --environment-variables \
-        SIMULATION_MODE=${SIMULATION_MODE:-true} \
-        SMTP_HOST=${SMTP_HOST} \
-        SMTP_PORT=${SMTP_PORT:-587} \
-        SMTP_USER=${SMTP_USER} \
-        SMTP_PASS=${SMTP_PASS} \
-        MAIL_FROM=${MAIL_FROM} \
-      --restart-policy Always
-```
-
-**Änderungen:**
-- ✅ Fester Container-Name `function-worker`
-- ✅ Alte Container werden gelöscht
-- ✅ SMTP-Umgebungsvariablen
-
-### 5.4.3 Trigger und CI/CD Variables
-
-**Automatischer Trigger:**
-
-```yaml
-workflow:
-  rules:
-  - if: '$CI_PIPELINE_SOURCE == "web"'
-    when: always
-  - if: '$CI_COMMIT_BRANCH == "main" && $TRIGGER_PIPELINE == "true"'
-    when: always
-  - when: never
-```
-
-**CI/CD Variables (in GitLab UI konfigurieren):**
-
-**Pflicht (Azure):**
-```
-AZURE_CLIENT_ID         = [Service Principal App ID]
-AZURE_CLIENT_SECRET     = [Secret]  (MASKED)
-AZURE_TENANT_ID         = 00000000-0000-0000-0000-000000000011
-```
-
-**E-Mail-Benachrichtigungen (Empfohlen):**
-```
-SMTP_HOST               = smtp.gmail.com
-SMTP_PORT               = 587
-SMTP_USER               = your-email@gmail.com
-SMTP_PASS               = [Gmail App Password]  (MASKED)
-MAIL_FROM               = noreply@yourcompany.com
-```
-
-**Optional:**
-```
-SIMULATION_MODE         = true  (default)
-TRIGGER_PIPELINE        = true
-```
-
-Siehe `PIPELINE.md` und `EMAIL_SETUP.md` für Details.
-
-&nbsp;
-
-
-## 5.5 Health Checks und Monitoring
-
-Die Azure Functions bieten Health Check Endpoints für Monitoring und Liveness Probes.
-
-**Health Check Endpoint:** `GET /api/health`
-
-```python
-@app.function_name(name="Health")
-@app.route(route="health", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
-def health_check(req: func.HttpRequest) -> func.HttpResponse:
-    """Health check endpoint for liveness probe"""
-    try:
-        # Check Camunda connectivity
-        camunda_url = os.environ.get('CAMUNDA_URL')
-        camunda_healthy = False
-        
-        if camunda_url:
-            health_url = f"{camunda_url}/engine/default/metrics"
-            response = requests.get(health_url, timeout=5)
-            camunda_healthy = response.status_code == 200
-        
-        health_data = {
-            "status": "healthy" if camunda_healthy else "degraded",
-            "timestamp": datetime.now().isoformat(),
-            "version": "1.0.0",
-            "checks": {
-                "camunda": "healthy" if camunda_healthy else "unhealthy",
-                "function": "healthy",
-                "simulation_mode": os.environ.get("SIMULATION_MODE", "false").lower() == "true"
-            }
-        }
-        
-        status_code = 200 if camunda_healthy else 503
-        
-        return func.HttpResponse(
-            json.dumps(health_data),
-            status_code=status_code,
-            mimetype="application/json"
-        )
-    except Exception as e:
-        return func.HttpResponse(
-            json.dumps({"status": "unhealthy", "error": str(e)}),
-            status_code=503,
-            mimetype="application/json"
-        )
-```
-
-**Response Beispiel:**
-
-```json
-{
-  "status": "healthy",
-  "timestamp": "2024-01-15T14:30:00.000Z",
-  "version": "1.0.0",
-  "checks": {
-    "camunda": "healthy",
-    "function": "healthy",
-    "simulation_mode": true
-  }
-}
-```
-
-&nbsp;
-
-## 5.6 Architektur-Entscheidung: Warum External Task Pattern?
-
-Die Entscheidung, von HTTP Service Tasks auf das **External Task Pattern** umzusteigen, war eine der wichtigsten technischen Weichenstellungen in Sprint 2. Die Gründe dafür waren:
-
-### Probleme mit HTTP Service Tasks (Original-Ansatz):
-
-1. **Tight Coupling:** Camunda musste die URLs und Authentifizierung der Azure Functions kennen
-2. **Fehleranfälligkeit:** Bei Netzwerkproblemen oder Timeouts versagte der gesamte Prozess
-3. **Komplexe Konfiguration:** Jede Function benötigte HTTP Connector Configuration in BPMN
-4. **Azure-Fokus überwiegt:** 5 Functions bedeuteten mehr Azure-Code als Camunda-Logik
-
-### Vorteile des External Task Patterns:
-
-1. **Lose Kopplung:** Camunda kennt nur das Topic `create-azure-subscription`, nicht die Azure Functions
-2. **Pull statt Push:** Functions holen sich Arbeit ab, statt aufgerufen zu werden
-3. **Bessere Skalierung:** Mehrere Worker können parallel auf dasselbe Topic zugreifen
-4. **Robustere Fehlerbehandlung:** Tasks können mehrfach versucht werden, ohne den Prozess zu blockieren
-5. **Camunda bleibt im Fokus:** Die Workflow-Logik ist klar in BPMN, nicht in Function-Code
-
-### Code-Beispiel: Fetch & Lock Pattern
-
-```python
-# subscription_worker holt sich Tasks alle 30 Sekunden
-tasks = client.fetch_and_lock_tasks(
-    worker_id="subscription-worker-01",
-    topics=["create-azure-subscription"],
-    lock_duration=60000  # Lock für 60 Sekunden
-)
-
-# Camunda "hält" den Task, bis Worker ihn abschliesst oder Lock abläuft
-# Bei Absturz wird Task automatisch wieder verfügbar
-```
-
-**Ergebnis:** Die finale Architektur ist **deutlich robuster**, **wartbarer** und **näher am Camunda-Paradigma** als der ursprüngliche HTTP-basierte Ansatz. Der Fokus liegt nun zu ca. 80% auf Camunda (Workflow-Orchestrierung) und nur zu 20% auf Azure (Infrastruktur und Automation).
-
+Dieser Abschnitt enthält die Hauptlogik für den Standalone-Modus des Workers. Wenn die Datei direkt ausgeführt wird (nicht als Azure Function), startet diese Funktion eine Endlosschleife, die kontinuierlich nach External Tasks pollt. Sie initialisiert den Worker, verbindet sich mit Camunda und verarbeitet ankommende Tasks. Nach erfolgreicher Subscription-Erstellung wird optional eine E-Mail an den Antragsteller versendet. Diese Architektur ermöglicht es, den Worker sowohl als Azure Function (getriggert durch Timer) als auch als eigenständige Anwendung (Standalone Container) zu betreiben. Im Standalone-Modus läuft der Worker dauerhaft und ist unabhängiger von der Azure Functions Runtime.
 
 # 6 Testverfahren
 

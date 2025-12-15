@@ -44,17 +44,15 @@ default_subnet_address_prefix = ["10.20.7.64/26"]
 // postgreSQL database
 postgres_server_name    = "psql-camunda-dev-ne-01"
 postgres_admin_username = "camundaadmin"
-postgres_admin_password = "P@ssw0rd123!"
+postgres_admin_password = ""
 
 // camunda credentials
 camunda_username = "demo"
-camunda_password = "demo"
+camunda_password = ""
 
 // Key Vault
 key_vault_name = "kv-camunda-dev-ne-01"
-key_vault_allowed_ips = [
-  // Add GitLab runner IP here after first pipeline run
-]
+key_vault_allowed_ips = []
 
 // Environment configuration
 environment     = "dev"
