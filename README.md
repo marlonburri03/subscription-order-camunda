@@ -587,18 +587,16 @@ flowchart LR
   A[Frontend (Tomcat)] --> B[/POST /api/start_process/]
   B --> C[Camunda Engine]
   C --> D{User Task<br/>Approval}
-  D -->|Approved| E[External Task<br/>(Topic create-azure-subscription)]
+  D -->|Approved| E[External Task<br/>Topic create-azure-subscription]
+  D -->|Rejected| L[Ende mit Ablehnung]
+
   E --> F[Worker fetchAndLock<br/>poll ~5s, lock 60s]
   F --> G{SIMULATION_MODE?}
-  G -->|true| H[Fake subscriptionId
-  + set result vars]
-  G -->|false| I[Azure API call
-  (geplant)]
+  G -->|true| H[Fake subscriptionId<br/>set result vars]
+  G -->|false| I[Azure API call<br/>(geplant)]
   H --> J[completeTask → Camunda]
   I --> J
-  J --> K[Email an Antragsteller
-  falls responsibleEmail]
-  D -->|Rejected| L[Ende mit Ablehnung]
+  J --> K[Email an Antragsteller<br/>falls responsibleEmail]
 
   style D fill:#fff3cd
   style E fill:#e8f0fe
@@ -659,5 +657,6 @@ Dieser Abschnitt enthält die Hauptlogik für den Standalone-Modus des Workers. 
 * Microsoft Learn (2025, Dezember 05). *End-to-end governance in Azure when using CI/CD*. https://learn.microsoft.com/en-us/devops/operate/governance-cicd
 * Microsoft Learn (2025, Dezember 12). *Terraform Service Principal Authentication*. https://learn.microsoft.com/en-us/azure/developer/terraform/authenticate-to-azure
 * Microsoft Learn (2025, Dezember 12). *Azure RBAC Best Practices*. https://learn.microsoft.com/en-us/azure/role-based-access-control/best-practices
+* Figma (2025, Dezember 15). *Azure Subscription Order Portal (UI Design)*. https://www.figma.com/make/qBXbr2Uz0nmhWWTgEZt1Ts/Azure-Subscription-Order-Portal?node-id=0-1&p=f&t=aRLXdBiggQmeQVb3-0
 
 ## 8.1 Glossar
