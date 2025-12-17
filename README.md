@@ -142,7 +142,7 @@ Im Rahmen der Konzeptionsphase wurde eine SWOT-Analyse durchgeführt, um die St�
 
 # 3 Projektplan
 
-Für die Semesterarbeit wurde bewusst kein traditioneller Gantt-Projektplan als Hauptplanungsinstrument verwendet, da die Umsetzung vollständig nach dem SCRUM-Framework erfolgt. Dieses Vorgehen ermöglicht eine iterative und flexible Arbeitsweise, wodurch sich der Projektplan im Verlauf der Arbeit dynamisch anpassen kann. Eine kompakte Gantt-Visualisierung wurde für die Dokumentation erstellt und dient lediglich der Übersicht. Die einzelnen Aufgaben wurden als User Stories definiert und in fünf Sprints gegliedert, wobei jeder Sprint ein klar formuliertes Ziel verfolgt.
+Für die Semesterarbeit wurde bewusst kein traditioneller Gantt-Projektplan als Hauptplanungsinstrument verwendet, da die Umsetzung vollständig nach dem SCRUM-Framework erfolgt. Dieses Vorgehen ermöglicht eine iterative und flexible Arbeitsweise, wodurch sich der Projektplan im Verlauf der Arbeit dynamisch anpassen kann. Eine kompakte Gantt-Visualisierung wird direkt im README als Mermaid-Diagramm gepflegt. Diese dient lediglich der Übersicht. Die einzelnen Aufgaben wurden als User Stories definiert und in fünf Sprints gegliedert, wobei jeder Sprint ein klar formuliertes Ziel verfolgt.
 
 Zur Planung des Projektablaufs wird in Jira die Timeline verwendet. Diese dient dazu, eine Übersicht und zeitliche Strukturierung der User Stories zu erhalten. Änderungen können flexibel vorgenommen werden, was eine sofortige Anpassung des Plans ermöglicht. Die Jira-Timeline visualisiert diese Änderungen unmittelbar und ermöglicht so einen optimalen Überblick über den Projektverlauf.
 
@@ -159,12 +159,40 @@ Die Release-Planung orientiert sich dabei an den definierten Epics und den jewei
 
 Die Jira Timeline kann über folgenden Link aufgerufen werden: [Jira Timeline](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67/timeline)
 
+Die Gantt-Übersicht befindet sich unten als Mermaid-Diagramm (Repository-intern gepflegt und in GitLab renderbar) und basiert auf derselben Sprint-Planung.
+
 ![JiraTimline](img/JiraTimeline.png)
 *Screenshot der Timeline in Jira.*
 
 Die Timeline bietet einen strukturierten Überblick über alle geplanten Sprints. Änderungen an Tasks oder User Stories werden in Echtzeit sichtbar, was die Visualisierung des Projektfortschritts vereinfacht und die agile Planung transparent macht.
 
 &nbsp;  
+
+```mermaid
+gantt
+  title Projekt Sprints (Übersicht)
+  dateFormat  YYYY-MM-DD
+  axisFormat  %d.%m.%Y
+
+  section Sprints
+  Sprint 0 :crit, sprint0, 2025-10-31, 2025-11-06
+  Sprint 1 :        sprint1, 2025-11-07, 2025-11-27
+  Sprint 2 :        sprint2, 2025-11-28, 2025-12-18
+  Sprint 3 :        sprint3, 2025-12-19, 2026-01-08
+  Sprint 4 :        sprint4, 2026-01-09, 2026-01-28
+
+  section Releases
+  MVP  :milestone, mvp,  2025-11-27, 0d
+  MLP  :milestone, mlp,  2025-12-18, 0d
+  MMP  :milestone, mmp,  2026-01-08, 0d
+
+  classDef release fill:#fce8e6,stroke:#d93025,stroke-width:1px
+  class mvp,mlp,mmp release
+```
+
+*Gantt‑Übersicht der Sprints, konsistent mit der Tabelle oben; wird direkt via Mermaid im Repository gepflegt.*
+
+Datenbasis: siehe [data/Gantt_Chart.csv](data/Gantt_Chart.csv).
 
 ## 3.1 Product Roadmap
 
