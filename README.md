@@ -170,7 +170,7 @@ Die Timeline bietet einen strukturierten Überblick über alle geplanten Sprints
 
 ```mermaid
 gantt
-  title Projekt Sprints (Übersicht)
+  title Gantt Chart
   dateFormat YYYY-MM-DD
 
   section Sprints
@@ -525,178 +525,86 @@ Diese Architektur trennt Frontend, Validierung, Prozessorchestrierung und Azure-
 
 # 5 Umsetzung
 
-Dieser Abschnitt beschreibt die technische Umsetzung des automatisierten Subscription-Bestellprozesses. Die Lösung besteht aus mehreren zusammenspielenden Komponenten, die im Folgenden abschnitt detailliert erläutert werden. Dabei wird sowohl auf die Infrastruktur, die Prozessmodellierung als auch auf das Deployment eingegangen.
+Dieser Abschnitt gibt einen Überblick über die technische Umsetzung des automatisierten Subscription-Bestellprozesses. Die Lösung besteht aus mehreren modular aufgebauten Komponenten, die zusammenarbeiten. Um die Übersichtlichkeit zu gewährleisten, ist jede Komponente in ihrem eigenen Ordner mit separater Dokumentation ausgelagert.
 
-## 5.1 Infrastructure as Code mit Terraform
+## 5.1 Komponenten-Übersicht
 
-Die gesamte Azure-Infrastruktur wurde als Code definiert und mit **OpenTofu** (Terraform-Fork) verwaltet. Dies ermöglicht eine reproduzierbare und automatisierte Bereitstellung aller benötigten Ressourcen in Azure. Der aktuelle Stand der deployten Ressourcen ist in einem sogenannten Statefile abgelegt, welches in Azure in einem Blob Storage liegt. Der Terraform-Code wurde strategisch in zwei Bereiche unterteilt, die unterschiedliche Lebenszyklen und Deployment-Strategien haben.
-
-**Bootstrap:**  
-
-Der bootstrap-Ordner dient dazu, die grundlegenden Voraussetzungen für die weitere Entwicklung zu schaffen. Dabei werden vor allem ein Service Principal und die dafür notwendigen Berechtigungen bereitgestellt. Dieser Schritt wird bewusst nur einmal ausgeführt und muss lokal mit einem Account erfolgen, der über erhöhte Rechte verfügt. Der Hintergedanke ist, dass principle of least privilege sicherzustellen. Der Service Principal erhält ausschliesslich die Rechte, die er für seine Aufgaben tatsächlich benötigt. Dadurch wird verhindert, dass unnötige oder zu weitreichende Berechtigungen vergeben werden.
-
-Ein weiterer wichtiger Aspekt ist, dass sich der Service Principal nicht selbst zusätzliche Rechte zuweisen kann. Dies schützt die Umgebung vor unbeabsichtigten oder unerwünschten privilege escalation und trägt massgeblich zur Sicherheit der Plattform bei. Zudem wird die Bootstrap-Infrastruktur klar von der späteren Anwendungs-Infrastruktur getrennt, was sowohl die Sicherheit als auch die Wartbarkeit erhöht. Der komplette Bootstrap-Prozess wird daher vorgängig mit einem privilegierten Konto, wie etwa einem Domain Administrator oder einem User Access Administrator, durchgeführt. Detaillierte Informationen zu diesem Ablauf befinden sich im Dokument `bootstrap/README.md`. Die Trennung des Bootstraps von der eigentlichen Infrastruktur ist bewusst gewählt. Da der Service Principal bereits existieren muss, bevor die CI/CD-Pipeline arbeiten kann, entsteht ein klassisches Chicken-Egg-Problem, das durch eine einmalige, manuelle Bootstrap-Phase gelöst wird. Nur privilegierte Konten führen diesen Schritt aus, wodurch sichergestellt wird, dass der Service Principal anschliessend mit minimalen erforderlichen Rechten arbeitet. Danach übernimmt ausschliesslich die Pipeline die Verwaltung der Infrastruktur.
-
-**Hauptinfrastruktur**
-
-Die **produktive Infrastruktur** (`bin/`) wird vollständig über **GitLab CI/CD** verwaltet. Das Ausführen der Pipeline wurde auf manuell umgestellt, weil nicht bei jedem Push ein Deployment sinnvoll ist. Dafür wurden Regeln eingeführt, die das automatische Ausführen der Pipeline unterbinden. Gesteuert wird dies über die GitLab-Variable `TRIGGER_PIPELINE`. Steht sie auf true, wird die Pipeline bei jedem Durchlauf ausgeführt. Aktuell ist sie auf false. Beim Start laufen die Schritte `init` → `validate` → `plan` → `apply`. Die Konfiguration wird syntaktisch geprüft und ein Ausführungsplan erzeugt. Die Authentifizierung erfolgt über den im Bootstrap erstellten Service Principal, dessen Zugangsdaten via CI-Variablen gesetzt werden. Der erzeugte Plan wird als Artefakt gespeichert, um im Apply‑Stage den Plan anzuwenden und die gesamte Azure‑Infrastruktur zu erstellen oder zu aktualisieren. Da OpenTofu deklarativ arbeitet, werden nur tatsächlich notwendige Änderungen vorgenommen. Nach erfolgreicher Anwendung werden wichtige Outputs wie z. B. Container‑Registry‑Namen oder Service‑URLs generiert und für weitere Stages bereitgestellt.
-
-
-**Kern-Ressourcen und deren Zweck:**
-
-| Ressource | Typ | Beschreibung | Modul |
-|-----------|-----|-------------|-------|
-| **Resource Group** | Container | Logischer Container für alle Ressourcen in Region NorthEurope | `resource_group` |
-| **Virtual Network** | Netzwerk | Private Netzwerk-Range `10.20.7.0/24` mit 2 Subnets | `vnet` |
-| **Container Registry** | Registry | Azure Container Registry für Docker Images | `container` |
-| **Container Instance (camunda-container)** | Compute | Camunda Platform 7.23.0 mit 2 vCPU, 4 GB RAM | `container` |
-| **PostgreSQL Server** | Datenbank | Flexible Server für Camunda Process Engine | `postgres` |
-| **Worker-Container (subscription-worker)** | Compute | Standalone Python-Worker (External Tasks, REST) | via CI/CD (nicht Terraform) |
-
-Der Code wurde modular aufgebaut. Dadurch ist er nicht redundant, bleibt übersichtlich und vereinfacht die Komplexität. Ein weiterer entscheidender Vorteil besteht darin, dass alle relevanten Variablen – beispielsweise Umgebung, Region oder Verbindungsinformationen – zentral in der Datei `terraform.tfvars` gepflegt werden. Dadurch wird nicht nur eine klare Trennung von Konfiguration und Implementierungslogik erreicht, sondern auch eine flexible Wiederverwendbarkeit der Module ermöglicht. Sobald die Variablen angepasst werden, kann dieselbe modulare Infrastruktur theoretisch ohne weitere Anpassungen für mehrere Umgebungen (z. B. Development, Test oder Production) ausgerollt werden. Der deklarative Terraform‑Code sorgt dafür, dass die Definitionen identisch bleiben und lediglich durch unterschiedliche Parameter neue, konsistente Umgebungen entstehen. 
-
-Terraform liest den Remote State des Bootstrap-Projekts, um Service Principal Credentials und andere Admin-verwaltete Ressourcen-IDs zu referenzieren. Dies ermöglicht eine klare Trennung zwischen einmaliger Admin-Konfiguration (Bootstrap) und wiederholbarer CI/CD-Infrastruktur (bin/).
-
-&nbsp;
-
-## 5.2 Camunda Docker Container
-
-Der Camunda Docker Container bildet das zentrale Element des Subscription-Bestellsystems. In ihm läuft die Camunda Platform 7.23.0 auf Basis von Tomcat. Der Container ist für die vollständige Orchestrierung der BPMN-Prozesse verantwortlich, stellt die REST-API für externe Komponenten bereit und hostet gleichzeitig das Frontend, über das Bestellungen erfasst werden.
-
-Seine Hauptaufgabe ist es, Prozesse auszuführen und deren Zustand zu verwalten. Darüber hinaus stellt Camunda die notwendigen HTTP-Endpunkte bereit, um Prozesse zu starten, Tasks zu bearbeiten und External Tasks durch Worker abholen zu lassen. Zusätzlich wird das HTML/JavaScript-Frontend direkt im Container ausgeliefert, sodass das Bestellformular ohne zusätzliche Web-Infrastruktur erreichbar ist. Sowohl manuelle User Tasks (z. B. Genehmigungen) als auch technische External Tasks werden zentral durch die Engine verwaltet.
-
-**Container-Setup:**
-
-Im Ordner `docker/` befinden sich alle Dateien, die für den Build und die Initialisierung des Camunda-Containers notwendig sind.
-
-Das Dockerfile erweitert das offizielle Camunda-Base-Image (camunda/camunda-bpm-platform:tomcat-7.23.0) zu einem projektspezifischen Custom Image. Beim Build werden die BPMN-Prozessdefinitionen in ein temporäres, beschreibbares Verzeichnis kopiert, damit sie später automatisiert deployed werden können. Zusätzlich wird das Frontend unter /camunda/webapps/frontend bereitgestellt, sodass es direkt über den Camunda-Tomcat ausgeliefert wird. Um Browser-Zugriffe vom Frontend auf die Camunda-REST-API zu ermöglichen, wird eine CORS-Konfiguration eingebunden. Ein Startup-Script wird integriert und ausführbar gemacht, Berechtigungen werden korrekt gesetzt, und beim Container-Start wird Camunda als Hauptprozess gestartet, während das Deployment-Script parallel ausgeführt wird.
-
-Das Script `camunda-startup.sh` sorgt dafür, dass beim Start des Containers automatisch die aktuellen BPMN-Prozesse deployed werden. Es wartet zunächst darauf, dass die Camunda-REST-API erreichbar ist, und prüft dies über einen einfachen Readiness-Check. Sobald die Engine verfügbar ist, werden alle BPMN-Dateien aus dem temporären Verzeichnis über die REST-API deployed. Dabei wird bewusst die Option verwendet, nur geänderte Prozesse neu zu deployen. Selbst wenn das Deployment fehlschlägt läuft der Container stabil weiter. Umfangreiche Log-Ausgaben machen den Ablauf transparent und nachvollziehbar.
-
-Die Datei `camunda-cors-fragment.xml` ergänzt die Tomcat-Konfiguration um einen CORS-Filter. Dadurch sind Browser-Requests vom Frontend zur Camunda-REST-API erlaubt. In der aktuellen Konfiguration werden alle Origins zugelassen, was für Entwicklungs- und Testumgebungen praktisch ist. Für einen produktiven Betrieb sollte dies jedoch auf explizite Domains eingeschränkt werden. Ohne diese Konfiguration würden moderne Browser die REST-Aufrufe blockieren.
-
-**Terraform Container-Modul:**
-
-Die Azure-seitige Bereitstellung des Camunda-Containers erfolgt über das Terraform-Modul `bin/modules/container`. Dieses Modul erstellt die gesamte Infrastruktur, die für den Betrieb notwendig ist.
-
-Es definiert eine Azure Container Registry, in der die Custom Camunda Images abgelegt werden. Diese Registry dient als zentrale Quelle für die CI/CD-Pipeline und ermöglicht einen kontrollierten Image-Pull durch die Laufzeitumgebung. Zusätzlich wird eine Azure Container Instance erstellt, in der der Camunda-Container ausgeführt wird. CPU-, Speicher- und Port-Konfiguration und Netzwerkanbindung sind klar definiert.
-
-Besonders wichtig ist die Verwendung einer User-Assigned Managed Identity, über die der Container sicher mit anderen Azure-Ressourcen interagieren kann, ohne Zugangsdaten im Image zu hinterlegen. Die Verbindung zur externen PostgreSQL-Datenbank wird über Umgebungsvariablen hergestellt, die beim Start des Containers injiziert werden.
-
-Durch diese klare Trennung zwischen Container-Image, Startup-Logik und Infrastruktur-Definition bleibt das System gut wartbar und erweiterbar. Änderungen am Prozess oder Frontend erfordern lediglich ein neues Image, während die Infrastruktur stabil über Terraform verwaltet wird.
-
-
-## 5.3 Prozessmodellierung mit BPMN und Camunda
-
-Der Bestellprozess wurde nach dem BPMN 2.0 standart modelliert und nuzt das External Task Pattern um den Prozess von der technischen Ausführung zu trennen. Ziel ist es ein stabiles und verständliches Prozessmodell zu haben das sich nur selten ändert, während die technische logik im Worker-Container weiterentwickelt und unabhängig deployt werden kann. Der BPMN Prozess wurde schrittweise aufgebaut und entsprechend deployed. Fokus lag dabei darauf, dass der Prozess schlussendlich funktioniert. Ich habe bemerkt, dass der zuvor Modellierte Prozess welcher ich im letzten Sprint gemacht habe nicht ganz so realistisch war und vorallem für den Bestellprozess nicht ganz passend. 
-
-**External Task:**
-
-Im Prozessmodell ist der Service Task `Create Azure Subscription` als External Task mit dem Topic `create-azure-subscription` definiert. Sobald der Task im Prozess erreicht wird, legt Camunda dafür einen offenen External Task an. Die Python‑Funktion im Worker‑Container prüft alle 5 Sekunden mit `fetchAndLock`, ob ein Task mit dem Topic `create-azure-subscription` ansteht. Damit bemerkt der Worker neue Aufgaben nicht per Push, sondern durch zyklisches Polling. Camunda liefert nur Tasks, die gerade anstehen und zum Topic passen. Wenn ein Task mit dem entsprechenden Topic reinkommt, extrahiert der Input‑Validator‑Abschnitt in der Python‑Funktion die notwendigen Prozessvariablen, z. B. `subscriptionName`, `responsible`, `orgunit` usw. Da ich meinem Service Principal in Azure nicht die notwendigen Berechtigungen geben kann, damit er Azure‑Subscriptions erstellen kann, wurde die Funktion in einen Simulation‑Mode versetzt. Dadurch wird die Erstellung einer Subscription simuliert, ohne effektiv eine zu erstellen. Zurück kommt eine Fake‑Subscription‑ID; der Task wird als erfolgreich completed quittiert, und die Ergebnisvariablen (ID, Timestamp und `responsibleEmail`) werden gesetzt, um die Bestätigung an die antragstellende Person zu verschicken. Im Real‑Modus, wenn der Service Principal die notwendigen Berechtigungen hat, muss die Funktion mit einem Azure‑Call erweitert werden. Bei Fehlern gibt der External Task den Status fail mit Retries und Backoff zurück, damit Camunda den Task später erneut versuchen kann.
-
-**Eckpunkte**
-- Prozess-Key: `SubscriptionOrderProcess` (BPMN-Datei: [processes/Subscription_Order_Process_Final.bpmn](processes/Subscription_Order_Process_Final.bpmn)).
-- Externer Task: Topic `create-azure-subscription`, verarbeitet vom Standalone Python-Worker (Azure Container Instance), Poll-Intervall ~5 s, Lock-Duration 60 s.
-- Bestellformular: Das im Camunda-Container (Tomcat) gehostete Frontend sammelt die Formulardaten und ruft den HTTP‑Endpunkt `POST /api/start_process` des Workers auf. Der Worker validiert die Eingaben serverseitig und startet den Camunda‑Prozess über die REST‑API (`/process-definition/key/SubscriptionOrderProcess/start`).
-- User Task (Approval): Manueller Task in Camunda, der vom Cloud-Team bearbeitet wird. Erst nach Genehmigung wird der External Task zur Subscription-Erstellung ausgeführt.
-- Ergebnisvariablen: `subscriptionCreated` (Boolean), `subscriptionId`, `createdAt`; E-Mail-Bestätigung an die antragstellende Person (sofern `responsibleEmail` vorhanden).
-
-
-
-## 5.4 External Task Worker: Standalone Python Application
-
-Der External Task Worker läuft als eigenständige Container Instance in Azure und bildet das technische Rückgrat der Prozessausführung. Er wird bewusst getrennt vom Camunda Container betrieben, um eine klare Entkopplung zu erreichen. Camunda übernimmt ausschliesslich die Modellierung und Orchestrierung des Prozesses, während der Worker die eigentliche Business- und Integrationslogik ausführt. Dadurch kann der Worker unabhängig versioniert, getestet und deployt werden, ohne dass am BPMN-Modell laufend Anpassungen nötig sind.
-
-Der Worker erfüllt dabei zwei zentrale Aufgaben. Zum einen stellt er einen REST-Endpunkt (`/api/start_process`) bereit, über den die Daten aus dem Bestellformular entgegengenommen werden. Diese Eingaben werden serverseitig validiert und anschliessend genutzt, um den BPMN-Prozess in Camunda zu starten. Zum anderen läuft im Worker ein permanenter Polling-Loop, der etwa alle fünf Sekunden über `fetchAndLock` nach offenen External Tasks mit dem Topic `create-azure-subscription` sucht, diese für 60 Sekunden sperrt und verarbeitet.
-
-Über die Umgebungsvariable SIMULATION_MODE lässt sich steuern, ob der Worker reale Azure-API-Aufrufe ausführt oder lediglich simulierte Subscription-IDs zurückliefert. Die erzeugten Ergebnisvariablen sowie optionale E-Mail-Benachrichtigungen werden anschliessend an Camunda beziehungsweise an die antragstellende Person zurückgegeben.
-
-Die gesamte Konfiguration des Workers erfolgt ausschliesslich über Environment-Variablen wie CAMUNDA_URL, WORKER_ID, TOPIC_NAME, LOCK_DURATION, SMTP_* oder SIMULATION_MODE. Diese werden im CI/CD-Prozess in das Image beziehungsweise direkt in die Container Instance injiziert. Dadurch bleibt das BPMN-Modell stabil, während funktionale Änderungen hauptsächlich im Worker-Code umgesetzt werden.
-
-Im Ordner app/ ist das Zusammenspiel der Komponenten klar strukturiert. Das Dockerfile baut das Worker-Image, installiert über requirements.txt die benötigten Python-Abhängigkeiten und kopiert function_app.py als zentrales Skript. In dieser Datei befinden sich sowohl der HTTP-Endpunkt zum Starten des Prozesses als auch die Polling-Logik inklusive der Hilfsklasse CamundaExternalTaskWorker.
-
-Der Container selbst wird bewusst nicht dauerhaft über Terraform verwaltet. Stattdessen wird er bei jedem Build oder Release neu aus dem aktuellen Image durch die Pipeline bereitgestellt. So bleibt der langfristige Infrastruktur-State (z. B. Netzwerk, DNS, Container Registry) in Terraform abgebildet, während das kurzlebige und häufig wechselnde Worker-Deployment gezielt über CI/CD gesteuert wird.
+Die folgende Abbildung zeigt die logischen Zusammenhänge zwischen den Hauptkomponenten:
 
 ```mermaid
-flowchart LR
-  A["Frontend (Tomcat)"] --> B["POST /api/start_process/"]
-  B --> C["Camunda Engine"]
-  C --> D{"User Task<br/>Approval"}
-  D -->|Approved| E["External Task<br/>Topic: create-azure-subscription"]
-  D -->|Rejected| L["Ende mit Ablehnung"]
-
-  E --> F["Worker fetchAndLock<br/>poll: ~5s, lock: 60s"]
-  F --> G{"SIMULATION_MODE?"}
-  G -->|true| H["Fake subscriptionId<br/>set result vars"]
-  G -->|false| I["Azure API call<br/>(geplant)"]
-  H --> J["completeTask - Camunda"]
-  I --> J
-  J --> K["Email an Antragsteller<br/>falls responsibleEmail"]
-
-  style D fill:#fff3cd
-  style E fill:#e8f0fe
-  style F fill:#e8f0fe
+graph LR
+    A["📦 Infrastructure as Code<br/>(bin/)"]
+    B["🐳 Camunda Container<br/>(docker/)"]
+    C["⚙️ BPMN Prozesse<br/>(processes/)"]
+    D["🔗 Worker API<br/>(app/)"]
+    E["🔐 Bootstrap<br/>(bootstrap/)"]
+    
+    E -->|Erstellt Service Principal| A
+    A -->|Provision & Deploy| B
+    B -->|Orchestrates| C
+    C -->|Polls for Tasks| D
+    D -->|Validates & Creates Subscriptions| A
+    
+    style E fill:#fce4ec,stroke:#c2185b,stroke-width:2px
+    style A fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    style B fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    style C fill:#fff3cd,stroke:#f57f17,stroke-width:2px
+    style D fill:#f3e5f5,stroke:#6a1b9a,stroke-width:2px
 ```
 
-*Ablauf im Worker‑Container (External Task).* 
+*Logische Komponenten und deren Abhängigkeiten in der Gesamtlösung.*
 
-### 5.4.1 HTTP-Endpoint: start_process
+## 5.2 Deployment-Ablauf
 
-Dieser Endpunkt empfängt die Bestelldaten vom Frontend und leitet sie an Camunda weiter. Wenn ein Benutzer das Formular abschickt, landen die Daten hier. Die Funktion prüft zunächst, ob alle Pflichtfelder ausgefüllt und korrekt formatiert sind (z. B. gültige E-Mail-Adresse). Anschliessend werden die Daten in das Camunda-Format umgewandelt und der Prozess wird gestartet. Besonderheiten: Die Funktion merkt sich bereits verarbeitete Anfragen (Idempotenz), damit versehentliche Doppelklicks nicht zu mehreren Bestellungen führen. Bei Netzwerkproblemen wird der Aufruf automatisch wiederholt (Retry-Logik). Das Frontend erhält als Antwort eine Prozess-ID, mit der der Status der Bestellung später abgefragt werden kann.
+Der folgende Ablauf zeigt die zeitliche Reihenfolge beim Deployment der Gesamtlösung:
 
-### 5.4.2 Timer-Funktion: subscription_worker
+```mermaid
+sequenceDiagram
+    participant Dev as 👨‍💻 Developer
+    participant GL as 🔄 GitLab CI/CD
+    participant BS as 🔐 Bootstrap
+    participant TF as 🏗️ Terraform
+    participant ACR as 📦 Azure Registry
+    participant ACI as 🐳 Container Instance
+    
+    Dev->>GL: 1. Push Code
+    GL->>BS: 2. Bootstrap ausführen (einmalig)
+    BS-->>GL: Service Principal & Storage erstellt
+    GL->>TF: 3. Terraform Plan & Apply
+    TF->>ACR: 4. Docker Image bauen
+    TF->>ACR: 5. Image in Registry pushen
+    TF->>ACI: 6. Container Instances deployen
+    ACI->>ACR: 7. Camunda Image pullen
+    ACI->>ACR: 8. Worker Image pullen
+    ACI-->>GL: 9. BPMN-Prozess auto-deployed
+    GL-->>Dev: ✅ Deployment erfolgreich
+```
 
-Diese Funktion läuft automatisch alle 30 Sekunden und fragt bei Camunda nach, ob es neue Aufgaben gibt. Wenn der Prozess bei einem External Task angekommen ist (Topic: `create-azure-subscription`), holt sich der Worker diese Aufgabe, sperrt sie für 60 Sekunden und beginnt mit der Verarbeitung. Die Funktion extrahiert alle relevanten Daten aus dem Prozess (Name, Verantwortlicher, Kostenstelle usw.) und ruft die Subscription-Erstellung auf. Nach erfolgreicher Erstellung meldet sie das Ergebnis zurück an Camunda, sodass der Prozess weiterlaufen kann. Bei Fehlern wird die Aufgabe mit Retry-Information markiert, damit Camunda sie später erneut versuchen kann.
+*Sequenzdiagramm des automatisierten Deployment-Prozesses über GitLab CI/CD.*
 
-### 5.4.3 Health-Check-Endpunkt
+### Deployment-Schritte im Detail
 
-Dieser einfache Endpunkt dient zur Überwachung der Worker-Gesundheit. Er prüft, ob die Anwendung läuft und ob eine Verbindung zu Camunda besteht. Das ist wichtig für automatisierte Monitoring-Systeme und die Azure Container Instance, die darüber erkennt, ob der Worker noch funktioniert. Die Antwort enthält den Status (healthy/unhealthy), einen Zeitstempel und Details zu einzelnen Komponenten. Wenn Camunda nicht erreichbar ist, wird der Status auf "degraded" gesetzt, damit Betriebsteams frühzeitig gewarnt werden.
+1. **Bootstrap (einmalig, manuell)**: Service Principal & Berechtigungen erstellen → siehe [bootstrap/README.md](bootstrap/README.md)
+2. **Terraform Apply**: Azure-Ressourcen (VNet, Registry, Container, DB) deployen → siehe [bin/README.md](bin/README.md)
+3. **Docker Build**: Custom Camunda Image bauen & in Registry pushen → siehe [docker/README.md](docker/README.md)
+4. **Process Deploy**: BPMN-Prozess automatisiert beim Container-Start deployen → siehe [processes/README.md](processes/README.md)
+5. **Worker Start**: Python-Worker als Container Instance starten → siehe [app/README.md](app/README.md)
 
-### 5.4.4 Prozess-Status-Abfrage
+Die gesamte Orchestrierung erfolgt über **GitLab CI/CD**, Details siehe [bin/README.md](bin/README.md).
 
-Über diesen Endpunkt kann das Frontend (oder ein anderes System) den aktuellen Stand einer Bestellung abfragen. Die Funktion benötigt nur die Prozess-ID, die beim Start zurückgegeben wurde, und fragt dann bei Camunda nach dem aktuellen Status. Die Antwort zeigt, ob der Prozess noch läuft, bereits abgeschlossen ist oder wann er beendet wurde. Das ermöglicht es Benutzern, den Fortschritt ihrer Bestellung nachzuverfolgen, ohne dass sie direkt in Camunda schauen müssen.
+## 5.3 Detaillierte Dokumentation nach Komponenten
 
-### 5.4.5 Eingabe-Validierung (Input Validator)
+Jede Komponente verfügt über eine dedizierte README-Datei mit technischen Details, Best Practices und Konfigurationsoptionen:
 
-Der Input Validator prüft alle eingehenden Bestelldaten auf Vollständigkeit und Korrektheit, bevor sie weiterverarbeitet werden. Er kontrolliert, ob alle Pflichtfelder ausgefüllt sind, ob die E-Mail-Adresse ein gültiges Format hat, ob der gewählte Subscription-Typ erlaubt ist und ob die angegebenen Umgebungen (dev, test, production) gültig sind. Zusätzlich wird geprüft, ob die Bedingungen akzeptiert wurden und ob Längenbeschränkungen eingehalten werden. Wenn Fehler gefunden werden, gibt die Validierung eine Liste mit verständlichen Fehlermeldungen zurück, die dem Benutzer angezeigt werden können. So wird verhindert, dass fehlerhafte Daten in den Prozess gelangen.
+| Nr. | Komponente | Ordner | Dokumentation | Beschreibung |
+|-----|-----------|--------|---------------|-------------|
+| 5.3.1 | **Bootstrap** | `bootstrap/` | [bootstrap/README.md](bootstrap/README.md) | Service Principal Setup, initiale Berechtigungen, State Storage |
+| 5.3.2 | **Infrastructure as Code** | `bin/` | [bin/README.md](bin/README.md) | Terraform-Module, Azure-Ressourcen, Netzwerk-Konfiguration |
+| 5.3.3 | **Camunda Container** | `docker/` | [docker/README.md](docker/README.md) | Custom Docker Image, Startup-Script, CORS & Environment Config |
+| 5.3.4 | **BPMN Prozesse** | `processes/` | [processes/README.md](processes/README.md) | Prozessmodellierung, External Task Pattern, Formulare |
+| 5.3.5 | **Worker API** | `app/` | [app/README.md](app/README.md) | Python Worker, REST-Endpunkte, Polling-Loop, Azure-Integration |
 
-### 5.4.6 Azure Subscription Service
-
-Dieser Service übernimmt die eigentliche Kommunikation mit der Azure Management API, um neue Subscriptions zu erstellen. Er authentifiziert sich mit einem Service Principal bei Azure, sendet die Erstellungsanfrage und wartet, bis die Subscription bereitgestellt ist. Anschliessend werden Governance-Tags (Verantwortlicher, Kostenstelle, Organisationseinheit) an die Subscription angehängt. Der Service unterstützt zwei Modi: Im Simulationsmodus werden keine echten Azure-Aufrufe gemacht, sondern nur Fake-IDs generiert – das ist nützlich für Tests oder wenn die notwendigen Azure-Berechtigungen noch nicht vorhanden sind. Im Produktivmodus werden echte Subscriptions erstellt. Der Service behandelt auch Fehler und Timeouts elegant und gibt strukturierte Ergebnisse zurück.
-
-### 5.4.7 Hilfsfunktionen (Helper Functions)
-
-Hier sind verschiedene Hilfsfunktionen gebündelt, die von den Hauptfunktionen verwendet werden. Dazu gehört eine Retry-Session für HTTP-Anfragen, die automatisch Wiederholungsversuche bei Netzwerkfehlern macht. Ausserdem gibt es Funktionen zur Generierung und Verwaltung von Idempotenz-Keys, damit doppelte Anfragen erkannt werden. Der Cache speichert erfolgreich verarbeitete Anfragen für eine Stunde, sodass identische Requests innerhalb dieser Zeit sofort beantwortet werden können, ohne den Prozess erneut zu starten. Diese Hilfsfunktionen machen den Code wartbarer und vermeiden Duplikate.
-
-### 5.4.8 Standalone Worker Entry Point
-
-Dieser Abschnitt enthält die Hauptlogik für den Standalone-Modus des Workers. Wenn die Datei direkt ausgeführt wird (nicht als Azure Function), startet diese Funktion eine Endlosschleife, die kontinuierlich nach External Tasks pollt. Sie initialisiert den Worker, verbindet sich mit Camunda und verarbeitet ankommende Tasks. Nach erfolgreicher Subscription-Erstellung wird optional eine E-Mail an den Antragsteller versendet. Diese Architektur ermöglicht es, den Worker sowohl als Azure Function (getriggert durch Timer) als auch als eigenständige Anwendung (Standalone Container) zu betreiben. Im Standalone-Modus läuft der Worker dauerhaft und ist unabhängiger von der Azure Functions Runtime.
-
-## 5.5 Frontend (Order portal)
-
-Das Frontend dient als Benutzeroberfläche für die Bestellung von Azure Subscriptions und wurde auf Basis mithilfe von Figma entworfenen Designs umgesetzt. Figma wurde als webbasiertes Design- und Prototyping-Werkzeug verwendet um das Formular zu strukturieren und die Benutzerführung umzusetzen. Technisch ist das Frontend bewusst schlank gehalten und besteht ausschliesslich aus statischem HTML und JavaScript. Für ein konsistentes und modernes Erscheinungsbild wird Tailwind CSS eingesetzt.
-
-Das Frontend wird direkt im Camunda-Container unter dem Pfad `/frontend/` ausgeliefert und über den integrierten Tomcat bereitgestellt. Dadurch ist keine zusätzliche Web-Infrastruktur notwendig, und Benutzer greifen über denselben Host sowohl auf das Formular als auch auf die Camunda-REST-API zu.
-
-**Ziele und Aufgaben**
-- Erfassung aller benötigten Bestellinformationen mit klarer Validierung
-- Starten des Camunda-Prozesses pro ausgewählter Umgebung (dev/test/production)
-- Benutzerfreundliche Rückmeldungen (Erfolg/Fehler) inkl. Anzeige der gestarteten Prozessinstanzen
-
-**Ablage und Build**
-- Dateien liegen in `frontend/`: `index.html`, `config.js`, `script.js`.
-- Beim Image-Build kopiert das Dockerfile die Assets nach `/camunda/webapps/frontend/` (Tomcat liefert sie aus).
-- Änderungen am Frontend erfordern einen Rebuild des Camunda-Images und ein Redeploy der Container Instance.
-
-Die Konfiguration des Frontends erfolgt über eine zentrale `config.js`. Dort werden unter anderem der Prozess-Key (SubscriptionOrderProcess), die Basis-URL der Camunda-REST-API sowie Umgebungs- und Versionsinformationen definiert. Standardmässig wird mit relativen Pfaden gearbeitet, was ideal für das Hosting im selben Container ist: Das Frontend liegt unter /frontend, während die REST‑API unter /engine-rest erreichbar ist. Für alternative Deployments kann die REST‑Basis‑URL explizit gesetzt werden, sofern CORS entsprechend konfiguriert ist.
-
-Die eigentliche Logik befindet sich in script.js. Dieses Skript übernimmt die clientseitige Validierung aller Pflichtfelder, inklusive E-Mail-Prüfungen, und bildet aus den Eingaben konsistente Subscription-Namen nach einem festen Schema. Vor dem Start eines Prozesses wird ein CSRF-Token über einen einfachen REST‑Aufruf abgeholt und anschliessend bei den Start‑Requests korrekt mitgesendet. Der Prozessstart erfolgt direkt über die Camunda‑REST‑API, wobei für jede ausgewählte Umgebung eine eigene Prozessinstanz gestartet wird. Der Benutzer erhält danach eine zusammengefasste Rückmeldung, die sowohl erfolgreiche Starts als auch eventuelle Teilfehler transparent darstellt.
-
-Der Datenfluss ist dabei bewusst einfach gehalten: Das Frontend kommuniziert ohne Backend-Proxy direkt mit Camunda. Nach dem Abruf des CSRF-Tokens werden die Prozessinstanzen über einen REST-Call gestartet und mit allen relevanten Variablen versorgt, darunter Angaben zu Verantwortlichen, Kostenstelle, Subscription-Typ, Zielumgebung und optionalem Simulationsmodus. Wird mehr als eine Umgebung ausgewählt, entstehen mehrere voneinander unabhängige Prozessinstanzen, was im Erfolgsfall klar im UI angezeigt wird.
-
-Insgesamt unterstützt dieses Frontend einen klar strukturierten, nachvollziehbaren Bestellprozess. Durch die enge Kopplung an Camunda, die einfache Konfigurierbarkeit und das bewusst leichtgewichtige Design bleibt es wartbar und flexibel, während gleichzeitig eine benutzerfreundliche Oberfläche für den PaaS-Subscription-Bestellservice bereitgestellt wird.
-
-> **Design-Hinweis:** Das UI folgt einem in Figma entworfenen Layout (siehe [Quellenverzeichnis](#81-quellenverzeichnis): Figma, Azure Subscription Order Portal).
+Für eine vollständige technische Beschreibung der einzelnen Komponenten siehe die verlinkten README-Dateien in den jeweiligen Ordnern.
 
 # 6 Testverfahren
 
