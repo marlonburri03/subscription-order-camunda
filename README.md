@@ -172,22 +172,18 @@ Die Timeline bietet einen strukturierten Überblick über alle geplanten Sprints
 gantt
   title Projekt Sprints (Übersicht)
   dateFormat YYYY-MM-DD
-  axisFormat %d.%m.%Y
 
   section Sprints
   Sprint 0 :crit, sprint0, 2025-10-31, 2025-11-06
-  Sprint 1 : sprint1, 2025-11-07, 2025-11-27
-  Sprint 2 : sprint2, 2025-11-28, 2025-12-18
-  Sprint 3 : sprint3, 2025-12-19, 2026-01-08
-  Sprint 4 : sprint4, 2026-01-09, 2026-01-28
+  Sprint 1 :sprint1, 2025-11-07, 2025-11-27
+  Sprint 2 :sprint2, 2025-11-28, 2025-12-18
+  Sprint 3 :sprint3, 2025-12-19, 2026-01-08
+  Sprint 4 :sprint4, 2026-01-09, 2026-01-28
 
   section Releases
-  MVP :milestone, mvp, 2025-11-27, 0d
-  MLP :milestone, mlp, 2025-12-18, 0d
-  MMP :milestone, mmp, 2026-01-08, 0d
-
-  classDef release fill:#fce8e6,stroke:#d93025,stroke-width:1px
-  class mvp,mlp,mmp release
+  MVP :crit, mvp, 2025-11-27, 1d
+  MLP :crit, mlp, 2025-12-18, 1d
+  MMP :crit, mmp, 2026-01-08, 1d
 ```
 
 *Gantt‑Übersicht der Sprints, konsistent mit der Tabelle oben, wird direkt via Mermaid im Repository gepflegt.*
