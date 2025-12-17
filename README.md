@@ -438,17 +438,17 @@ Der automatisierte Bestellprozess für Azure Subscriptions durchläuft mehrere t
 
 ```mermaid
 flowchart TD
-    Start([Benutzer füllt Bestellformular aus]) --> Form["Frontend<br/>(im Camunda Container)<br/>ausfüllen"]
+    Start([Benutzer möchte eine Subscription]) --> Form["Bestellformular<br/>ausfüllen"]
     Form --> WebApp["POST /api/start_process<br/>an Worker"]
     
-    WebApp --> Worker1["🐍 Worker Container<br/>validiert Eingaben"]
-    Worker1 --> StartCamunda["startet Camunda Prozess<br/>über REST API"]
+    WebApp --> Validate["📋 Worker: Serverseitige<br/>Validierung"]
+    Validate --> ValidCheck{Eingaben<br/>gültig?}
+    ValidCheck -->|Nein| ValidError["❌ Error zurück<br/>an Frontend"]
+    ValidCheck -->|Ja| StartCamunda["✅ startet Camunda Prozess<br/>über REST API"]
     StartCamunda --> Camunda["🔄 Camunda Engine<br/>orchestriert Workflow"]
+    ValidError --> End
     
-    Camunda --> AutoValidate["📋 Auto Validierung<br/>in Camunda"]
-    AutoValidate --> ValidResult{Daten<br/>gültig?}
-    ValidResult -->|Nein| Error1["❌ Validierungsfehler<br/>zurück zum Worker"]
-    ValidResult -->|Ja| Approval["👤 User Task:<br/>Approval durch Cloud-Team"]
+    Camunda --> Approval["👤 User Task:<br/>Approval durch Cloud-Team"]
     
     Approval --> ApprovalResult{Genehmigt?}
     ApprovalResult -->|Ablehnung| Error2["❌ Bestellung<br/>abgelehnt"]
@@ -468,7 +468,7 @@ flowchart TD
     Camunda --> Success["✅ Prozess<br/>abgeschlossen"]
     Success --> EmailOpt["📧 Optional:<br/>Email Bestätigung"]
     
-    Error1 --> Worker1
+    ApprovalResult -->|Ablehnung| Error2["❌ Bestellung<br/>abgelehnt"]
     Error2 --> EmailOpt
     EmailOpt --> End([Bestellung<br/>verarbeitet])
 
@@ -484,31 +484,23 @@ flowchart TD
     style Polling fill:#f3e5f5
 ```
 
-*Vereinfachter Ablauf des Azure Subscription Bestellprozesses.*
+* Ablauf des Azure Subscription Bestellprozesses.*
 
 Der Ablauf lässt sich in folgende Phasen unterteilen:
 
 1. **Bestellung erfassen:** Der Benutzer füllt das Bestellformular im Frontend aus, das direkt im Camunda-Container (Tomcat) gehostet wird, und sendet die Anfrage ab. Das Formular validiert die Eingaben clientseitig, bevor die Daten an den Worker-Container übermittelt werden.
 
-2. **Prozess starten:** Der Worker Container empfängt die Bestelldaten über den Endpunkt `/api/start_process`, führt eine serverseitige Validierung durch und startet einen neuen Camunda-Prozess über die REST API. Dabei werden alle relevanten Bestellinformationen als Prozessvariablen übergeben.
+2. **Serverseitige Validierung:** Der Worker Container empfängt die Bestelldaten über den Endpunkt `/api/start_process` und führt eine umfassende serverseitige Validierung durch. Nur wenn alle Pflichtfelder korrekt ausgefüllt sind und die Daten den definierten Regeln entsprechen, wird der Prozess gestartet. Bei Validierungsfehlern erhält das Frontend eine entsprechende Fehlermeldung, ohne dass eine Prozessinstanz angelegt wird.
 
-3. **Workflow-Ausführung:** Der Camunda-Prozess durchläuft mehrere Tasks: Zunächst erfolgt eine automatische Eingabevalidierung innerhalb der Engine, gefolgt von einem manuellen Genehmigungsschritt (User Task), den das Cloud-Team durchführt. Nach erfolgter Genehmigung wird ein External Task mit dem Topic `create-azure-subscription` zur Verfügung gestellt.
+3. **Prozess starten:** Nach erfolgreicher Validierung startet der Worker einen neuen Camunda-Prozess über die REST API. Dabei werden alle relevanten Bestellinformationen als Prozessvariablen übergeben. Der Prozess durchläuft zunächst einen manuellen Genehmigungsschritt (User Task), den das Cloud-Team durchführt.
 
-4. **External Task Worker:** Der Worker-Container führt kontinuierlich ein Polling durch und fragt alle ~5 Sekunden bei Camunda nach, ob neue External Tasks anstehen. Sobald der Task verfügbar ist, sperrt der Worker ihn für 60 Sekunden und verarbeitet die Subscription-Erstellung. Je nach Konfiguration (`SIMULATION_MODE`) wird entweder eine Fake-ID generiert oder die echte Azure API aufgerufen.
+4. **External Task Worker:** Nach erfolgter Genehmigung wird ein External Task mit dem Topic `create-azure-subscription` zur Verfügung gestellt. Der Worker-Container führt kontinuierlich ein Polling durch und fragt alle ~5 Sekunden bei Camunda nach, ob neue External Tasks anstehen. Sobald der Task verfügbar ist, sperrt der Worker ihn für 60 Sekunden und verarbeitet die Subscription-Erstellung.
 
-5. **Subscription erstellen:** Der Worker authentifiziert sich über die Managed Identity gegenüber Azure und sendet die Anfrage zur Subscription-Erstellung. Nach erfolgreicher Erstellung (oder Simulation) übermittelt der Worker das Ergebnis (Subscription-ID, Timestamp) zurück an Camunda.
+5. **Subscription erstellen:** Je nach Konfiguration (`SIMULATION_MODE`) generiert der Worker entweder eine Fake-ID für Testzwecke oder authentifiziert sich über die Managed Identity gegenüber Azure und sendet die Anfrage zur echten Subscription-Erstellung. Nach erfolgreicher Erstellung (oder Simulation) übermittelt der Worker das Ergebnis (Subscription-ID, Timestamp) zurück an Camunda.
 
 6. **Abschluss:** Camunda schließt den Prozess ab. Der Worker sendet optional eine E-Mail-Bestätigung an den Antragsteller, falls eine `responsibleEmail` vorhanden ist. Das Frontend kann den Prozessstatus jederzeit über die Prozess-ID abfragen.
 
-Diese Architektur ermöglicht eine vollständige Entkopplung zwischen dem Bestellformular und der Prozesslogik. Der Worker kann unabhängig versioniert und deployed werden, während das BPMN-Modell stabil bleibt. Die Verwendung von External Tasks macht das System hochgradig flexibel und ermöglicht es, verschiedene Implementierungslogiken (Simulation vs. Real, unterschiedliche Azure APIs) auszutauschen, ohne das Workflow-Modell zu ändern.
-
-4. **Subscription erstellen:** Ein HTTP Service Task in Camunda ruft die Azure Function `create_subscription` auf. Diese Function authentifiziert sich über eine Managed Identity gegenüber Azure und sendet einen PUT-Request an die Azure Management API (Subscription Alias API). Die API startet den Provisionierungsprozess und gibt sofort einen 202 Accepted Status zurück.
-
-5. **Status überwachen:** Die `create_subscription` Function führt ein Polling durch, um den Provisionierungsstatus zu überwachen. Sobald die Subscription erfolgreich erstellt wurde (Status: Provisioned), werden die Subscription-ID und weitere Details zurück an Camunda übergeben.
-
-6. **Abschluss:** Nach erfolgreicher Erstellung wird der Prozess abgeschlossen und die Bestätigung über die gesamte Aufrufkette zurück an den Benutzer übermittelt. Das Frontend zeigt eine Erfolgsmeldung mit der Process Instance ID an, über die der Benutzer den Status der Bestellung jederzeit nachverfolgen kann.
-
-Diese Architektur ermöglicht eine vollständige Entkopplung der einzelnen Komponenten und stellt sicher, dass jeder Schritt nachvollziehbar protokolliert wird. Die Verwendung von Managed Identities eliminiert die Notwendigkeit, Secrets manuell zu verwalten, und erhöht somit die Sicherheit der gesamten Lösung.
+Diese Architektur ermöglicht eine vollständige Entkopplung zwischen dem Bestellformular und der Prozesslogik. Der Worker kann unabhängig versioniert und deployed werden, während das BPMN-Modell stabil bleibt. Die Verwendung von External Tasks macht das System hochgradig flexibel und ermöglicht es, verschiedene Implementierungslogiken (Simulation vs. Real, unterschiedliche Azure APIs) auszutauschen, ohne das Workflow-Modell zu ändern. Die serverseitige Validierung vor Prozessstart verhindert die Erzeugung ungültiger Prozessinstanzen und sorgt für eine saubere Datenbasis in der Process Engine.
 
 &nbsp;
 
