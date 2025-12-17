@@ -455,7 +455,7 @@ Der automatisierte Bestellprozess für Azure Subscriptions durchläuft mehrere t
 ```mermaid
 flowchart TD
     Start([Benutzer möchte eine Subscription]) --> Form["📝 Bestellformular ausfüllen"]
-    Form --> Validate["🔍 Serverseitige Validierung"]
+    Form --> Validate["Serverseitige Validierung"]
     
     Validate --> ValidCheck{Daten gültig?}
     ValidCheck -->|Nein| Error1["❌ Validierungsfehler"]
@@ -465,7 +465,7 @@ flowchart TD
     Approval --> ApprovalCheck{Genehmigt?}
     
     ApprovalCheck -->|Nein| Error2["❌ Bestellung abgelehnt"]
-    ApprovalCheck -->|Ja| CreateSub["☁️ Azure Subscription erstellen"]
+    ApprovalCheck -->|Ja| CreateSub["Azure Subscription erstellen"]
     
     CreateSub --> Success["✅ Subscription erfolgreich erstellt"]
     Success --> Notify["📧 Bestätigung senden"]
@@ -503,7 +503,9 @@ Diese Architektur trennt Frontend, Validierung, Prozessorchestrierung und Azure-
 
 Dieser Abschnitt gibt einen Überblick über die technische Umsetzung des automatisierten Subscription-Bestellprozesses. Die Lösung besteht aus mehreren modular aufgebauten Komponenten, die zusammenarbeiten. Um die Übersichtlichkeit zu gewährleisten, ist jede Komponente in ihrem eigenen Ordner mit separater Dokumentation ausgelagert.
 
-## 5.1 Komponenten-Übersicht
+**Komponenten-Übersicht:**
+
+Die Lösung besteht aus klar getrennten Bausteinen. Der Bootstrap stellt Identitäten und Rechte bereit, IaC provisioniert die Azure-Ressourcen, Camunda hostet den Prozess, der Worker führt Azure-Aktionen aus und das Frontend startet den Prozess. Das Diagramm zeigt, welche Komponente welche Aufgabe übernimmt und wie sie miteinander gekoppelt sind.
 
 Logische Hauptkomponenten und ihre Abhängigkeiten:
 
@@ -537,9 +539,9 @@ graph LR
 
 *Logische Komponenten und deren Abhängigkeiten in der Gesamtlösung.*
 
-## 5.2 Detaillierte Dokumentation nach Komponenten
+**Detaillierte Dokumentation nach Komponenten:**
 
-Jede Komponente verfügt über eine dedizierte README-Datei mit technischen Details, Best Practices und Konfigurationsoptionen:
+Jede Komponente wird in ihrer eigenen README dokumentiert. Die folgende Tabelle zeigt einen schnellen Überblick über Ordner, Doku-Links und Aufgaben jedes Bausteins. Die tiefere technische Details befinden sich in den verlinkten README-Dateien.
 
 | Nr. | Komponente | Ordner | Dokumentation | Beschreibung |
 |-----|-----------|--------|---------------|-------------|
@@ -550,7 +552,9 @@ Jede Komponente verfügt über eine dedizierte README-Datei mit technischen Deta
 | 5.2.5 | **Worker API** | `app/` | [app/README.md](app/README.md) | Python Worker, REST-Endpunkte, Polling-Loop, Azure-Integration |
 | 5.2.6 | **Frontend** | `frontend/` | [frontend/README.md](frontend/README.md) | Bestellformular, Camunda REST-Integration, CSRF/CORS, Deployment |
 
-## 5.3 Deployment-Ablauf
+**Deployment-Ablauf:**
+
+Das folgende Sequenzdiagramm zeigt die zeitliche Orchestrierung aller Deployment-Schritte. Vom Git-Push über Build und Infrastruktur-Provisioning bis zum Final-Deployment von Camunda und Worker. Es veranschaulicht, wie die Komponenten nacheinander oder parallel aktiviert werden und welche Abhängigkeiten bestehen.
 
 Zeitliche Reihenfolge beim Deployment der Gesamtlösung:
 
