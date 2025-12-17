@@ -142,11 +142,10 @@ Im Rahmen der Konzeptionsphase wurde eine SWOT-Analyse durchgeführt, um die St�
 
 # 3 Projektplan
 
-Für die Semesterarbeit wurde bewusst kein traditioneller Gantt-Projektplan als Hauptplanungsinstrument verwendet, da die Umsetzung vollständig nach dem SCRUM-Framework erfolgt. Dieses Vorgehen ermöglicht eine iterative und flexible Arbeitsweise, wodurch sich der Projektplan im Verlauf der Arbeit dynamisch anpassen kann. Eine kompakte Gantt-Visualisierung wird direkt im README als Mermaid-Diagramm gepflegt. Diese dient lediglich der Übersicht. Die einzelnen Aufgaben wurden als User Stories definiert und in fünf Sprints gegliedert, wobei jeder Sprint ein klar formuliertes Ziel verfolgt.
-
-Zur Planung des Projektablaufs wird in Jira die Timeline verwendet. Diese dient dazu, eine Übersicht und zeitliche Strukturierung der User Stories zu erhalten. Änderungen können flexibel vorgenommen werden, was eine sofortige Anpassung des Plans ermöglicht. Die Jira-Timeline visualisiert diese Änderungen unmittelbar und ermöglicht so einen optimalen Überblick über den Projektverlauf.
+Für die Semesterarbeit wurde bewusst kein traditioneller Gantt-Projektplan als Hauptplanungsinstrument verwendet, da die Umsetzung vollständig nach dem SCRUM-Framework erfolgt. Dieses Vorgehen ermöglicht eine iterative und flexible Arbeitsweise, wodurch sich der Projektplan im Verlauf der Arbeit dynamisch anpassen kann. Die einzelnen Aufgaben wurden als User Stories definiert und in fünf Sprints gegliedert, wobei jeder Sprint ein klar formuliertes Ziel verfolgt.
 
 **Der Zeitplan für die Projektsprints sieht wie folgt aus:**
+
 | Sprint   | Titel                             | Zeitraum                | Ziel                                                                                                                  |
 |----------|-----------------------------------|-------------------------|-----------------------------------------------------------------------------------------------------------------------|
 | Sprint 0 | Setup und Planung                 | 31.10.2025 – 06.11.2025 | Projektinitialisierung (GitLab, Jira, Camunda, Azure-Setup, Backlog-Erstellung)                                       |
@@ -155,18 +154,9 @@ Zur Planung des Projektablaufs wird in Jira die Timeline verwendet. Diese dient 
 | Sprint 3 | End-to-End Workflow               | 19.12.2025 – 08.01.2026 | Vollständiger End-to-End-Durchlauf des Prozesses, Logging, Fehlerbehandlung, Stabilisierung                           |
 | Sprint 4 | Finalisierung und Nachbearbeitung | 09.01.2026 – 28.01.2026 | Abschlussarbeiten, Dokumentation, Präsentationsvorbereitung, Lessons Learned                                          |
 
-Die Release-Planung orientiert sich dabei an den definierten Epics und den jeweiligen Sprints. Von Sprint 1 bis 3 werden die Releases schrittweise entwickelt. Beginnend mit dem Minimum Viable Product (MVP), gefolgt vom Minimum Lovable Product (MLP) und abschliessend dem Minimum Marketable Product (MMP). Diese stufenweise Umsetzung stellt sicher, dass das Projekt kontinuierlich lauffähige Ergebnisse liefert, die schrittweise erweitert und optimiert werden können.
+&nbsp;
 
-Die Jira Timeline kann über folgenden Link aufgerufen werden: [Jira Timeline](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67/timeline)
-
-Die Gantt-Übersicht befindet sich unten als Mermaid-Diagramm (Repository-intern gepflegt und in GitLab renderbar) und basiert auf derselben Sprint-Planung.
-
-![JiraTimline](img/JiraTimeline.png)
-*Screenshot der Timeline in Jira.*
-
-Die Timeline bietet einen strukturierten Überblick über alle geplanten Sprints. Änderungen an Tasks oder User Stories werden in Echtzeit sichtbar, was die Visualisierung des Projektfortschritts vereinfacht und die agile Planung transparent macht.
-
-&nbsp;  
+Die folgende Gantt-Übersicht visualisiert die Sprint-Planung und die zugehörigen Releases (MVP, MLP, MMP). Das Diagramm wird direkt im README als Mermaid gepflegt und ist konsistent mit der obigen Tabelle.
 
 ```mermaid
 gantt
@@ -189,6 +179,25 @@ gantt
 *Gantt‑Übersicht der Sprints, konsistent mit der Tabelle oben, wird direkt via Mermaid im Repository gepflegt.*
 
 Datenbasis: siehe [data/Gantt_Chart.csv](data/Gantt_Chart.csv).
+
+&nbsp;
+
+**Release-Planung:**
+
+Die Release-Planung orientiert sich an den definierten Epics und den jeweiligen Sprints. Von Sprint 1 bis 3 werden die Releases schrittweise entwickelt. Beginnend mit dem Minimum Viable Product (MVP), gefolgt vom Minimum Lovable Product (MLP) und abschliessend dem Minimum Marketable Product (MMP). Diese stufenweise Umsetzung stellt sicher, dass das Projekt kontinuierlich lauffähige Ergebnisse liefert, die schrittweise erweitert und optimiert werden können.
+
+**Jira Timeline:**
+
+Zur Planung des Projektablaufs wird in Jira die Timeline verwendet. Diese dient dazu, eine Übersicht und zeitliche Strukturierung der User Stories zu erhalten. Änderungen können flexibel vorgenommen werden, was eine sofortige Anpassung des Plans ermöglicht. Die Jira-Timeline visualisiert diese Änderungen unmittelbar und ermöglicht so einen optimalen Überblick über den Projektverlauf.
+
+Die Jira Timeline kann über folgenden Link aufgerufen werden: [Jira Timeline](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67/timeline)
+
+![JiraTimline](img/JiraTimeline.png)
+*Screenshot der Timeline in Jira.*
+
+Die Timeline bietet einen strukturierten Überblick über alle geplanten Sprints. Änderungen an Tasks oder User Stories werden in Echtzeit sichtbar, was die Visualisierung des Projektfortschritts vereinfacht und die agile Planung transparent macht.
+
+&nbsp;
 
 ## 3.1 Product Roadmap
 
@@ -413,39 +422,6 @@ In meinem Betrieb verwenden wir ein Prozess-Template-Formular, das vor jeder Mod
 | **Input** | - Verantwortliche Person (Responsible) <br> - Institut (Dropdown aus Datenbank) <br> - Kostenstelle (Validierung via Datenbank) <br> - Zweck / Environment / Tags <br> - Genehmigung des Cloud Teams |
 | **Resultat / Output** | - Erfolgreich erstellte Azure-Subscription inkl. Tags <br> - Automatische Bestellbestätigung an Kunde <br> - Auditierbare Prozess- und Genehmigungshistorie |
 
-__Beispielprozess:__
-
-Für erste Tests und zur Bereitstellung eines MVP wurde ein einfacher Bestellprozess definiert, der die Grundfunktionen des gesamten Azure-Subscription-Bestellprozesses abbildet. Natürlich handelt es sich dabei nicht um die finale Lösung, aber er erfüllt die grundlegenden Anforderungen und Erwartungen an den Bestellprozess.
-
-Dem Startevent wurde ein Formular zugeordnet, das den gesamten Prozess auslöst. Das bedeutet, dass der Prozess erst gestartet wird, sobald das Bestellformular ausgefüllt wurde.
-
-Darüber hinaus wurde der Beispielprozess genutzt, um zu testen, ob das Deployment eines neuen Prozesses auf meiner Docker-Instanz in Azure funktioniert. Dieser Test war ebenfalls erfolgreich.
-
-```mermaid
-flowchart TB
-    Start[Need for Subscription in Azure] --> Form[Fill out subscription order form]
-    Form -->|Order Received| Validate[Validate Input Data]
-    Validate --> ValidData{Is the data valid?}
-    ValidData -->|Yes| Review[Review of Subscription Request]
-    ValidData -->|No| InvalidData[Send Validation Error to Customer]
-
-    Review --> Approval{Approved?}
-    Approval -->|Yes| BuildName[Build Subscription Name]
-    Approval -->|No| Rejection[Send Rejection Message to Customer]
-
-    BuildName --> Create[Create Azure Subscription]
-    Create --> CreateStatus{Creation successful?}
-    CreateStatus -->|Yes| Success[Subscription Successfully Created]
-    CreateStatus -->|No| ProvisionFailure[Provisioning Failed]
-    
-    Success --> Confirmation[Send Subscription Confirmation to Customer]
-    Confirmation --> End[Process Completed]
-
-    InvalidData --> EndError1[Order Aborted: Invalid Data]
-    Rejection --> EndError2[Order Rejected]
-    ProvisionFailure --> EndError3[Order Failed: Provisioning Error]
-```
-
 &nbsp;
 
 __Bestellformular__
@@ -538,18 +514,31 @@ graph LR
     C["⚙️ BPMN Prozesse<br/>(processes/)"]
     D["🔗 Worker API<br/>(app/)"]
     E["🔐 Bootstrap<br/>(bootstrap/)"]
+  Z["☁️ Azure Management API"]
+    F["🖥️ Frontend<br/>(frontend/)"]
     
     E -->|Erstellt Service Principal| A
-    A -->|Provision & Deploy| B
+  A -->|Provision Infra| Z
+  A -->|Deploy Container| B
     B -->|Orchestrates| C
     C -->|Polls for Tasks| D
-    D -->|Validates & Creates Subscriptions| A
+  D -->|Validates & Creates Subscription| Z
+  F -->|Start Process| B
     
     style E fill:#fce4ec,stroke:#c2185b,stroke-width:2px
     style A fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
     style B fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
     style C fill:#fff3cd,stroke:#f57f17,stroke-width:2px
     style D fill:#f3e5f5,stroke:#6a1b9a,stroke-width:2px
+  style Z fill:#e1f5fe,stroke:#0277bd,stroke-width:2px
+    style F fill:#fffde7,stroke:#f9a825,stroke-width:2px
+
+    click A "bin/README.md" "Infrastructure as Code – Details" _self
+    click B "docker/README.md" "Camunda Container – Details" _self
+    click C "processes/README.md" "BPMN Prozesse – Details" _self
+    click D "app/README.md" "Worker API – Details" _self
+    click E "bootstrap/README.md" "Bootstrap – Details" _self
+    click F "frontend/README.md" "Frontend – Details" _self
 ```
 
 *Logische Komponenten und deren Abhängigkeiten in der Gesamtlösung.*
@@ -560,24 +549,26 @@ Der folgende Ablauf zeigt die zeitliche Reihenfolge beim Deployment der Gesamtl�
 
 ```mermaid
 sequenceDiagram
-    participant Dev as 👨‍💻 Developer
-    participant GL as 🔄 GitLab CI/CD
-    participant BS as 🔐 Bootstrap
-    participant TF as 🏗️ Terraform
-    participant ACR as 📦 Azure Registry
-    participant ACI as 🐳 Container Instance
-    
-    Dev->>GL: 1. Push Code
-    GL->>BS: 2. Bootstrap ausführen (einmalig)
-    BS-->>GL: Service Principal & Storage erstellt
-    GL->>TF: 3. Terraform Plan & Apply
-    TF->>ACR: 4. Docker Image bauen
-    TF->>ACR: 5. Image in Registry pushen
-    TF->>ACI: 6. Container Instances deployen
-    ACI->>ACR: 7. Camunda Image pullen
-    ACI->>ACR: 8. Worker Image pullen
-    ACI-->>GL: 9. BPMN-Prozess auto-deployed
-    GL-->>Dev: ✅ Deployment erfolgreich
+  participant Dev as Developer
+  participant CI as GitLab CI
+  participant REG as Azure Container Registry
+  participant TF as Terraform
+  participant ARM as Azure Resource Manager
+  participant CAM as Camunda Container
+  participant WRK as Worker Container
+  participant KV as Key Vault
+
+  Dev->>CI: Push
+  CI->>REG: Build & push images
+  CI->>TF: Plan & Apply (image tags)
+  TF->>ARM: Provision Infra (ACI/VNet/DNS)
+  ARM-->>CAM: Start Camunda
+  ARM-->>WRK: Start Worker
+  CAM->>REG: Pull image
+  WRK->>REG: Pull image
+  WRK->>KV: Fetch secrets / Managed Identity
+  CAM->>CAM: Auto-deploy BPMN
+  CI-->>Dev: Health checks OK
 ```
 
 *Sequenzdiagramm des automatisierten Deployment-Prozesses über GitLab CI/CD.*
@@ -585,10 +576,10 @@ sequenceDiagram
 ### Deployment-Schritte im Detail
 
 1. **Bootstrap (einmalig, manuell)**: Service Principal & Berechtigungen erstellen → siehe [bootstrap/README.md](bootstrap/README.md)
-2. **Terraform Apply**: Azure-Ressourcen (VNet, Registry, Container, DB) deployen → siehe [bin/README.md](bin/README.md)
-3. **Docker Build**: Custom Camunda Image bauen & in Registry pushen → siehe [docker/README.md](docker/README.md)
-4. **Process Deploy**: BPMN-Prozess automatisiert beim Container-Start deployen → siehe [processes/README.md](processes/README.md)
-5. **Worker Start**: Python-Worker als Container Instance starten → siehe [app/README.md](app/README.md)
+2. **Docker Build & Push (CI)**: Images bauen und in die Registry pushen → siehe [docker/README.md](docker/README.md)
+3. **Terraform Apply**: Azure-Ressourcen (VNet, Registry, Container, DB) deployen; Image‑Tags referenzieren → siehe [bin/README.md](bin/README.md)
+4. **Process Deploy**: BPMN-Prozess wird vom Camunda-Container beim Start automatisch deployed → siehe [processes/README.md](processes/README.md)
+5. **Worker Start**: Worker-Container startet, lädt Secrets (Key Vault/MI) und pollt External Tasks → siehe [app/README.md](app/README.md)
 
 Die gesamte Orchestrierung erfolgt über **GitLab CI/CD**, Details siehe [bin/README.md](bin/README.md).
 
@@ -603,6 +594,7 @@ Jede Komponente verfügt über eine dedizierte README-Datei mit technischen Deta
 | 5.3.3 | **Camunda Container** | `docker/` | [docker/README.md](docker/README.md) | Custom Docker Image, Startup-Script, CORS & Environment Config |
 | 5.3.4 | **BPMN Prozesse** | `processes/` | [processes/README.md](processes/README.md) | Prozessmodellierung, External Task Pattern, Formulare |
 | 5.3.5 | **Worker API** | `app/` | [app/README.md](app/README.md) | Python Worker, REST-Endpunkte, Polling-Loop, Azure-Integration |
+| 5.3.6 | **Frontend** | `frontend/` | [frontend/README.md](frontend/README.md) | Bestellformular, Camunda REST-Integration, CSRF/CORS, Deployment |
 
 Für eine vollständige technische Beschreibung der einzelnen Komponenten siehe die verlinkten README-Dateien in den jeweiligen Ordnern.
 
