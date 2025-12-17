@@ -1,5 +1,7 @@
 # Bootstrap State - Service Principal Management
 
+> 📍 **Navigation**: [← Hauptdokumentation](../README.md) · [Umsetzung](../README.md#5-umsetzung) · [5.3.1 Bootstrap](../README.md#531-bootstrap)
+
 ⚠️ **Dieser State wird NUR von Admin-Accounts lokal verwaltet!**
 
 Die CI/CD Pipeline in GitLab verwaltet diesen State **NICHT**.

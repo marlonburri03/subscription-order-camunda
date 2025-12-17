@@ -1,5 +1,7 @@
 # Terraform Dokumentation
 
+> 📍 **Navigation**: [← Hauptdokumentation](../README.md) · [Umsetzung](../README.md#5-umsetzung) · [5.3.2 Infrastructure as Code](../README.md#532-infrastructure-as-code)
+
 ## Was macht dieser Code?
 
 Der Code baut die komplette Infrastruktur für Camunda in Azure auf. Der Container läuft dabei in einem privaten Netzwerk und ist nur über den Application Gateway erreichbar.
