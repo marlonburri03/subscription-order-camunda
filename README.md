@@ -505,7 +505,7 @@ Dieser Abschnitt gibt einen Überblick über die technische Umsetzung des automa
 
 ## 5.1 Komponenten-Übersicht
 
-Die folgende Abbildung zeigt die logischen Zusammenhänge zwischen den Hauptkomponenten:
+Logische Hauptkomponenten und ihre Abhängigkeiten:
 
 ```mermaid
 graph LR
@@ -514,61 +514,68 @@ graph LR
     C["⚙️ BPMN Prozesse<br/>(processes/)"]
     D["🔗 Worker API<br/>(app/)"]
     E["🔐 Bootstrap<br/>(bootstrap/)"]
-  Z["☁️ Azure Management API"]
+    Z["☁️ Azure Management API"]
     F["🖥️ Frontend<br/>(frontend/)"]
     
     E -->|Erstellt Service Principal| A
-  A -->|Provision Infra| Z
-  A -->|Deploy Container| B
-    B -->|Orchestrates| C
-    C -->|Polls for Tasks| D
-  D -->|Validates & Creates Subscription| Z
-  F -->|Start Process| B
+    A -->|Provision Infra| Z
+    A -->|Deploy Camunda & Worker| B
+    A -->|Deploy Worker Container| D
+    B -->|Hostet BPMN| C
+    D -->|Polls External Tasks| B
+    D -->|Validates & Creates Subscription| Z
+    F -->|Startet Prozess via REST| B
     
     style E fill:#fce4ec,stroke:#c2185b,stroke-width:2px
     style A fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
     style B fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
     style C fill:#fff3cd,stroke:#f57f17,stroke-width:2px
     style D fill:#f3e5f5,stroke:#6a1b9a,stroke-width:2px
-  style Z fill:#e1f5fe,stroke:#0277bd,stroke-width:2px
+    style Z fill:#e1f5fe,stroke:#0277bd,stroke-width:2px
     style F fill:#fffde7,stroke:#f9a825,stroke-width:2px
-
-    click A "bin/README.md" "Infrastructure as Code – Details" _self
-    click B "docker/README.md" "Camunda Container – Details" _self
-    click C "processes/README.md" "BPMN Prozesse – Details" _self
-    click D "app/README.md" "Worker API – Details" _self
-    click E "bootstrap/README.md" "Bootstrap – Details" _self
-    click F "frontend/README.md" "Frontend – Details" _self
 ```
 
 *Logische Komponenten und deren Abhängigkeiten in der Gesamtlösung.*
 
-## 5.2 Deployment-Ablauf
+## 5.2 Detaillierte Dokumentation nach Komponenten
 
-Der folgende Ablauf zeigt die zeitliche Reihenfolge beim Deployment der Gesamtlösung:
+Jede Komponente verfügt über eine dedizierte README-Datei mit technischen Details, Best Practices und Konfigurationsoptionen:
+
+| Nr. | Komponente | Ordner | Dokumentation | Beschreibung |
+|-----|-----------|--------|---------------|-------------|
+| 5.2.1 | **Bootstrap** | `bootstrap/` | [bootstrap/README.md](bootstrap/README.md) | Service Principal Setup, initiale Berechtigungen, State Storage |
+| 5.2.2 | **Infrastructure as Code** | `bin/` | [bin/README.md](bin/README.md) | Terraform-Module, Azure-Ressourcen, Netzwerk-Konfiguration |
+| 5.2.3 | **Camunda Container** | `docker/` | [docker/README.md](docker/README.md) | Custom Docker Image, Startup-Script, CORS & Environment Config |
+| 5.2.4 | **BPMN Prozesse** | `processes/` | [processes/README.md](processes/README.md) | Prozessmodellierung, External Task Pattern, Formulare |
+| 5.2.5 | **Worker API** | `app/` | [app/README.md](app/README.md) | Python Worker, REST-Endpunkte, Polling-Loop, Azure-Integration |
+| 5.2.6 | **Frontend** | `frontend/` | [frontend/README.md](frontend/README.md) | Bestellformular, Camunda REST-Integration, CSRF/CORS, Deployment |
+
+## 5.3 Deployment-Ablauf
+
+Zeitliche Reihenfolge beim Deployment der Gesamtlösung:
 
 ```mermaid
 sequenceDiagram
-  participant Dev as Developer
-  participant CI as GitLab CI
-  participant REG as Azure Container Registry
-  participant TF as Terraform
-  participant ARM as Azure Resource Manager
-  participant CAM as Camunda Container
-  participant WRK as Worker Container
-  participant KV as Key Vault
+    participant Dev as Developer
+    participant CI as GitLab CI
+    participant REG as Azure Container Registry
+    participant TF as Terraform
+    participant ARM as Azure Resource Manager
+    participant CAM as Camunda Container
+    participant WRK as Worker Container
+    participant KV as Key Vault
 
-  Dev->>CI: Push
-  CI->>REG: Build & push images
-  CI->>TF: Plan & Apply (image tags)
-  TF->>ARM: Provision Infra (ACI/VNet/DNS)
-  ARM-->>CAM: Start Camunda
-  ARM-->>WRK: Start Worker
-  CAM->>REG: Pull image
-  WRK->>REG: Pull image
-  WRK->>KV: Fetch secrets / Managed Identity
-  CAM->>CAM: Auto-deploy BPMN
-  CI-->>Dev: Health checks OK
+    Dev->>CI: Push
+    CI->>REG: Build & push images
+    CI->>TF: Plan & Apply (image tags)
+    TF->>ARM: Provision Infra (ACI/VNet/DNS)
+    ARM-->>CAM: Start Camunda
+    ARM-->>WRK: Start Worker
+    CAM->>REG: Pull image
+    WRK->>REG: Pull image
+    WRK->>KV: Fetch secrets / Managed Identity
+    CAM->>CAM: Auto-deploy BPMN
+    CI-->>Dev: Health checks OK
 ```
 
 *Sequenzdiagramm des automatisierten Deployment-Prozesses über GitLab CI/CD.*
@@ -581,20 +588,32 @@ sequenceDiagram
 4. **Process Deploy**: BPMN-Prozess wird vom Camunda-Container beim Start automatisch deployed → siehe [processes/README.md](processes/README.md)
 5. **Worker Start**: Worker-Container startet, lädt Secrets (Key Vault/MI) und pollt External Tasks → siehe [app/README.md](app/README.md)
 
-Die gesamte Orchestrierung erfolgt über **GitLab CI/CD**, Details siehe [bin/README.md](bin/README.md).
+Die gesamte Orchestrierung erfolgt über **GitLab CI/CD**.
 
-## 5.3 Detaillierte Dokumentation nach Komponenten
+## 5.4 CI/CD-Pipeline
 
-Jede Komponente verfügt über eine dedizierte README-Datei mit technischen Details, Best Practices und Konfigurationsoptionen:
+Die Pipeline ist in [.gitlab-ci.yml](.gitlab-ci.yml) definiert und automatisiert Build, Infrastruktur-Deployment und Health-Checks.
 
-| Nr. | Komponente | Ordner | Dokumentation | Beschreibung |
-|-----|-----------|--------|---------------|-------------|
-| 5.3.1 | **Bootstrap** | `bootstrap/` | [bootstrap/README.md](bootstrap/README.md) | Service Principal Setup, initiale Berechtigungen, State Storage |
-| 5.3.2 | **Infrastructure as Code** | `bin/` | [bin/README.md](bin/README.md) | Terraform-Module, Azure-Ressourcen, Netzwerk-Konfiguration |
-| 5.3.3 | **Camunda Container** | `docker/` | [docker/README.md](docker/README.md) | Custom Docker Image, Startup-Script, CORS & Environment Config |
-| 5.3.4 | **BPMN Prozesse** | `processes/` | [processes/README.md](processes/README.md) | Prozessmodellierung, External Task Pattern, Formulare |
-| 5.3.5 | **Worker API** | `app/` | [app/README.md](app/README.md) | Python Worker, REST-Endpunkte, Polling-Loop, Azure-Integration |
-| 5.3.6 | **Frontend** | `frontend/` | [frontend/README.md](frontend/README.md) | Bestellformular, Camunda REST-Integration, CSRF/CORS, Deployment |
+**Stages & Reihenfolge**
+- validate-plan: OpenTofu fmt/validate/plan, Artefakt `plan.txt`
+- apply: OpenTofu apply (Infra), erzeugt `app/.env` als Artefakt
+- build-container: Build & Push Camunda-Image (Docker + Frontend) nach ACR, Restart ACI
+- deploy-bpmn: BPMN nach Camunda REST deployen
+- deploy-function: Worker-Container bauen/pushen und als ACI deployen
+- health-check: Camunda- und Prozess-Checks (toleriert Fehler)
+
+**Trigger & Regeln**
+- Läuft automatisch bei Push auf `main`, wenn `TRIGGER_PIPELINE=true`
+- Manuell startbar über Web UI
+- `destroy` ist manuell (stop environment)
+
+**Wichtige Variablen (CI/CD → Variables)**
+- Pflicht: `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID`
+- Optional: `SIMULATION_MODE` (true für kostenfreie Tests), `SMTP_*` (Mails), `TF_VAR_enrollment_account_id`
+
+**Images & Registries**
+- Camunda-Image: `${ACR_LOGIN_SERVER}/camunda-platform:${CI_COMMIT_SHORT_SHA|latest}`
+- Worker-Image: `${ACR_LOGIN_SERVER}/function-worker:${CI_COMMIT_SHORT_SHA|latest}`
 
 Für eine vollständige technische Beschreibung der einzelnen Komponenten siehe die verlinkten README-Dateien in den jeweiligen Ordnern.
 
