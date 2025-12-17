@@ -438,45 +438,69 @@ Der automatisierte Bestellprozess für Azure Subscriptions durchläuft mehrere t
 
 ```mermaid
 flowchart TD
-    Start([Benutzer füllt Bestellformular aus]) --> Form[Bestellformular<br/>ausfüllen]
-    Form --> WebApp[Frontend<br/>sendet Daten]
+    Start([Benutzer füllt Bestellformular aus]) --> Form["Frontend<br/>(im Camunda Container)<br/>ausfüllen"]
+    Form --> WebApp["POST /api/start_process<br/>an Worker"]
     
-    WebApp --> StartFunc[⚡ Azure Function<br/>startet Prozess]
-    StartFunc --> Camunda[🔄 Camunda Workflow]
+    WebApp --> Worker1["🐍 Worker Container<br/>validiert Eingaben"]
+    Worker1 --> StartCamunda["startet Camunda Prozess<br/>über REST API"]
+    StartCamunda --> Camunda["🔄 Camunda Engine<br/>orchestriert Workflow"]
     
-    Camunda --> Validate{✅ Daten<br/>gültig?}
-    Validate -->|Ja| Approval{👤 Manuelle<br/>Genehmigung}
-    Validate -->|Nein| Error1[❌ Fehler:<br/>Ungültige Daten]
+    Camunda --> AutoValidate["📋 Auto Validierung<br/>in Camunda"]
+    AutoValidate --> ValidResult{Daten<br/>gültig?}
+    ValidResult -->|Nein| Error1["❌ Validierungsfehler<br/>zurück zum Worker"]
+    ValidResult -->|Ja| Approval["👤 User Task:<br/>Approval durch Cloud-Team"]
     
-    Approval -->|Genehmigt| CreateFunc[⚡ Azure Function<br/>erstellt Subscription]
-    Approval -->|Abgelehnt| Error2[❌ Bestellung<br/>abgelehnt]
+    Approval --> ApprovalResult{Genehmigt?}
+    ApprovalResult -->|Ablehnung| Error2["❌ Bestellung<br/>abgelehnt"]
+    ApprovalResult -->|Genehmigung| ExtTask["⚙️ External Task:<br/>Topic: create-azure-subscription"]
     
-    CreateFunc --> AzureAPI[☁️ Azure API<br/>provisioniert]
-    AzureAPI --> Success[✅ Subscription<br/>erfolgreich erstellt]
+    ExtTask --> Polling["🔁 Worker pollt<br/>fetchAndLock ~5s"]
+    Polling --> HasTask{Task<br/>vorhanden?}
+    HasTask -->|Ja| SimCheck{SIMULATION_<br/>MODE?}
+    HasTask -->|Nein| Polling
     
-    Success --> Notify[📧 Bestätigung<br/>an Benutzer]
-    Error1 --> Notify
-    Error2 --> Notify
+    SimCheck -->|true| FakeSub["✅ Fake Subscription-ID<br/>(Simulation)"]
+    SimCheck -->|false| AzureAPI["☁️ Azure API<br/>erstellt Subscription"]
+    FakeSub --> Complete["✔️ completeTask<br/>an Camunda"]
+    AzureAPI --> Complete
     
-    Notify --> End([✔️ Prozess<br/>abgeschlossen])
+    Complete --> Camunda
+    Camunda --> Success["✅ Prozess<br/>abgeschlossen"]
+    Success --> EmailOpt["📧 Optional:<br/>Email Bestätigung"]
+    
+    Error1 --> Worker1
+    Error2 --> EmailOpt
+    EmailOpt --> End([Bestellung<br/>verarbeitet])
 
     style Start fill:#e1f5ff
+    style Form fill:#e3f2fd
+    style Worker1 fill:#f3e5f5
+    style Camunda fill:#e8f5e9
     style Success fill:#d4edda
     style Error1 fill:#f8d7da
     style Error2 fill:#f8d7da
     style Approval fill:#fff3cd
     style End fill:#d4edda
+    style Polling fill:#f3e5f5
 ```
 
 *Vereinfachter Ablauf des Azure Subscription Bestellprozesses.*
 
 Der Ablauf lässt sich in folgende Phasen unterteilen:
 
-1. **Bestellung erfassen:** Der Benutzer füllt das Bestellformular in der Static Web App aus und sendet die Anfrage ab. Das Formular validiert die Eingaben clientseitig, bevor die Daten an die Azure Function übermittelt werden.
+1. **Bestellung erfassen:** Der Benutzer füllt das Bestellformular im Frontend aus, das direkt im Camunda-Container (Tomcat) gehostet wird, und sendet die Anfrage ab. Das Formular validiert die Eingaben clientseitig, bevor die Daten an den Worker-Container übermittelt werden.
 
-2. **Prozess starten:** Die Azure Function `start_process` empfängt die Bestelldaten, führt eine serverseitige Validierung durch und startet einen neuen Camunda-Prozess über die REST API. Dabei werden alle relevanten Bestellinformationen als Prozessvariablen übergeben.
+2. **Prozess starten:** Der Worker Container empfängt die Bestelldaten über den Endpunkt `/api/start_process`, führt eine serverseitige Validierung durch und startet einen neuen Camunda-Prozess über die REST API. Dabei werden alle relevanten Bestellinformationen als Prozessvariablen übergeben.
 
-3. **Workflow-Ausführung:** Der Camunda-Prozess durchläuft mehrere Tasks: Zunächst erfolgt eine automatische Eingabevalidierung, gefolgt von einem manuellen Genehmigungsschritt (Manual Approval Task). Nach erfolgter Genehmigung wird der Subscription-Name nach definierten Namenskonventionen generiert.
+3. **Workflow-Ausführung:** Der Camunda-Prozess durchläuft mehrere Tasks: Zunächst erfolgt eine automatische Eingabevalidierung innerhalb der Engine, gefolgt von einem manuellen Genehmigungsschritt (User Task), den das Cloud-Team durchführt. Nach erfolgter Genehmigung wird ein External Task mit dem Topic `create-azure-subscription` zur Verfügung gestellt.
+
+4. **External Task Worker:** Der Worker-Container führt kontinuierlich ein Polling durch und fragt alle ~5 Sekunden bei Camunda nach, ob neue External Tasks anstehen. Sobald der Task verfügbar ist, sperrt der Worker ihn für 60 Sekunden und verarbeitet die Subscription-Erstellung. Je nach Konfiguration (`SIMULATION_MODE`) wird entweder eine Fake-ID generiert oder die echte Azure API aufgerufen.
+
+5. **Subscription erstellen:** Der Worker authentifiziert sich über die Managed Identity gegenüber Azure und sendet die Anfrage zur Subscription-Erstellung. Nach erfolgreicher Erstellung (oder Simulation) übermittelt der Worker das Ergebnis (Subscription-ID, Timestamp) zurück an Camunda.
+
+6. **Abschluss:** Camunda schließt den Prozess ab. Der Worker sendet optional eine E-Mail-Bestätigung an den Antragsteller, falls eine `responsibleEmail` vorhanden ist. Das Frontend kann den Prozessstatus jederzeit über die Prozess-ID abfragen.
+
+Diese Architektur ermöglicht eine vollständige Entkopplung zwischen dem Bestellformular und der Prozesslogik. Der Worker kann unabhängig versioniert und deployed werden, während das BPMN-Modell stabil bleibt. Die Verwendung von External Tasks macht das System hochgradig flexibel und ermöglicht es, verschiedene Implementierungslogiken (Simulation vs. Real, unterschiedliche Azure APIs) auszutauschen, ohne das Workflow-Modell zu ändern.
 
 4. **Subscription erstellen:** Ein HTTP Service Task in Camunda ruft die Azure Function `create_subscription` auf. Diese Function authentifiziert sich über eine Managed Identity gegenüber Azure und sendet einen PUT-Request an die Azure Management API (Subscription Alias API). Die API startet den Provisionierungsprozess und gibt sofort einen 202 Accepted Status zurück.
 
@@ -584,19 +608,19 @@ Der Container selbst wird bewusst nicht dauerhaft über Terraform verwaltet. Sta
 
 ```mermaid
 flowchart LR
-  A[Frontend (Tomcat)] --> B[/POST /api/start_process/]
-  B --> C[Camunda Engine]
-  C --> D{User Task<br/>Approval}
-  D -->|Approved| E[External Task<br/>Topic create-azure-subscription]
-  D -->|Rejected| L[Ende mit Ablehnung]
+  A["Frontend (Tomcat)"] --> B["POST /api/start_process/"]
+  B --> C["Camunda Engine"]
+  C --> D{"User Task<br/>Approval"}
+  D -->|Approved| E["External Task<br/>Topic: create-azure-subscription"]
+  D -->|Rejected| L["Ende mit Ablehnung"]
 
-  E --> F[Worker fetchAndLock<br/>poll ~5s, lock 60s]
-  F --> G{SIMULATION_MODE?}
-  G -->|true| H[Fake subscriptionId<br/>set result vars]
-  G -->|false| I[Azure API call<br/>(geplant)]
-  H --> J[completeTask → Camunda]
+  E --> F["Worker fetchAndLock<br/>poll: ~5s, lock: 60s"]
+  F --> G{"SIMULATION_MODE?"}
+  G -->|true| H["Fake subscriptionId<br/>set result vars"]
+  G -->|false| I["Azure API call<br/>(geplant)"]
+  H --> J["completeTask - Camunda"]
   I --> J
-  J --> K[Email an Antragsteller<br/>falls responsibleEmail]
+  J --> K["Email an Antragsteller<br/>falls responsibleEmail"]
 
   style D fill:#fff3cd
   style E fill:#e8f0fe
@@ -634,6 +658,32 @@ Hier sind verschiedene Hilfsfunktionen gebündelt, die von den Hauptfunktionen v
 ### 5.4.8 Standalone Worker Entry Point
 
 Dieser Abschnitt enthält die Hauptlogik für den Standalone-Modus des Workers. Wenn die Datei direkt ausgeführt wird (nicht als Azure Function), startet diese Funktion eine Endlosschleife, die kontinuierlich nach External Tasks pollt. Sie initialisiert den Worker, verbindet sich mit Camunda und verarbeitet ankommende Tasks. Nach erfolgreicher Subscription-Erstellung wird optional eine E-Mail an den Antragsteller versendet. Diese Architektur ermöglicht es, den Worker sowohl als Azure Function (getriggert durch Timer) als auch als eigenständige Anwendung (Standalone Container) zu betreiben. Im Standalone-Modus läuft der Worker dauerhaft und ist unabhängiger von der Azure Functions Runtime.
+
+## 5.5 Frontend (Order portal)
+
+Das Frontend dient als Benutzeroberfläche für die Bestellung von Azure Subscriptions und wurde auf Basis mithilfe von Figma entworfenen Designs umgesetzt. Figma wurde als webbasiertes Design- und Prototyping-Werkzeug verwendet um das Formular zu strukturieren und die Benutzerführung umzusetzen. Technisch ist das Frontend bewusst schlank gehalten und besteht ausschliesslich aus statischem HTML und JavaScript. Für ein konsistentes und modernes Erscheinungsbild wird Tailwind CSS eingesetzt.
+
+Das Frontend wird direkt im Camunda-Container unter dem Pfad `/frontend/` ausgeliefert und über den integrierten Tomcat bereitgestellt. Dadurch ist keine zusätzliche Web-Infrastruktur notwendig, und Benutzer greifen über denselben Host sowohl auf das Formular als auch auf die Camunda-REST-API zu.
+
+**Ziele und Aufgaben**
+- Erfassung aller benötigten Bestellinformationen mit klarer Validierung
+- Starten des Camunda-Prozesses pro ausgewählter Umgebung (dev/test/production)
+- Benutzerfreundliche Rückmeldungen (Erfolg/Fehler) inkl. Anzeige der gestarteten Prozessinstanzen
+
+**Ablage und Build**
+- Dateien liegen in `frontend/`: `index.html`, `config.js`, `script.js`.
+- Beim Image-Build kopiert das Dockerfile die Assets nach `/camunda/webapps/frontend/` (Tomcat liefert sie aus).
+- Änderungen am Frontend erfordern einen Rebuild des Camunda-Images und ein Redeploy der Container Instance.
+
+Die Konfiguration des Frontends erfolgt über eine zentrale `config.js`. Dort werden unter anderem der Prozess-Key (SubscriptionOrderProcess), die Basis-URL der Camunda-REST-API sowie Umgebungs- und Versionsinformationen definiert. Standardmässig wird mit relativen Pfaden gearbeitet, was ideal für das Hosting im selben Container ist: Das Frontend liegt unter /frontend, während die REST-API unter /engine-rest erreichbar ist. Für alternative Deployments kann die REST-Basis-URL explizit gesetzt werden, sofern CORS entsprechend konfiguriert ist.
+
+Die eigentliche Logik befindet sich in script.js. Dieses Skript übernimmt die clientseitige Validierung aller Pflichtfelder, inklusive E-Mail-Prüfungen, und bildet aus den Eingaben konsistente Subscription-Namen nach einem festen Schema. Vor dem Start eines Prozesses wird ein CSRF-Token über einen einfachen REST-Aufruf abgeholt und anschliessend bei den Start-Requests korrekt mitgesendet. Der Prozessstart erfolgt direkt über die Camunda-REST-API, wobei für jede ausgewählte Umgebung eine eigene Prozessinstanz gestartet wird. Der Benutzer erhält danach eine zusammengefasste Rückmeldung, die sowohl erfolgreiche Starts als auch eventuelle Teilfehler transparent darstellt.
+
+Der Datenfluss ist dabei bewusst einfach gehalten: Das Frontend kommuniziert ohne Backend-Proxy direkt mit Camunda. Nach dem Abruf des CSRF-Tokens werden die Prozessinstanzen über einen REST-Call gestartet und mit allen relevanten Variablen versorgt, darunter Angaben zu Verantwortlichen, Kostenstelle, Subscription-Typ, Zielumgebung und optionalem Simulationsmodus. Wird mehr als eine Umgebung ausgewählt, entstehen mehrere voneinander unabhängige Prozessinstanzen, was im Erfolgsfall klar im UI angezeigt wird.
+
+Insgesamt unterstützt dieses Frontend einen klar strukturierten, nachvollziehbaren Bestellprozess. Durch die enge Kopplung an Camunda, die einfache Konfigurierbarkeit und das bewusst leichtgewichtige Design bleibt es wartbar und flexibel, während gleichzeitig eine benutzerfreundliche Oberfläche für den PaaS-Subscription-Bestellservice bereitgestellt wird.
+
+> **Design-Hinweis:** Das UI folgt einem in Figma entworfenen Layout (siehe [Quellenverzeichnis](#82-quellenverzeichnis): Figma, Azure Subscription Order Portal).
 
 # 6 Testverfahren
 
