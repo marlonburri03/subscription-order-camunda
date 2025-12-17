@@ -5,7 +5,7 @@
 
 # Inhaltsverzeichnis
 
-[toc]
+[[ _TOC_ ]]
 
 &nbsp;
 
@@ -55,7 +55,7 @@ Zur Umsetzung wird das BPMN-Tool Camunda eingesetzt, um den gesamten Bestell- un
 ## 2.3 Ziele
 
 - Modellierung eines End-to-End-Bestellprozesses in Camunda (BPMN), der die Beantragung, Genehmigung und Erstellung von Azure Subscriptions abbildet
-- Technische Integration von Camunda mit Azure unter Verwendung der Azure REST API, der Azure CLI oder alternativ OpenTofu (Terraform). 
+- Technische Integration von Camunda mit Azure unter Verwendung der Azure‑REST‑API, der Azure CLI oder alternativ OpenTofu (Terraform). 
 - Aufbau einer SCRUM-basierten Projektstruktur mit Jira für Planung und Sprint-Tracking sowie GitLab für Code, Dokumentation und CI/CD. 
 - Erstellung einer vollständigen Projektdokumentation mit Prozessbeschreibung, Architekturübersicht und Lessons Learned. 
 
@@ -90,7 +90,7 @@ Camunda wird im Projekt als zentrale Workflow-Engine eingesetzt und über Servic
 
 __Prozessmodellierung und Automatisierung:__    
 
-Im Projekt wird der Geschäftsprozess mit Camunda Modeler unter Verwendung des BPMN 2.0 Standards modelliert. Der modellierte Prozess beinhaltet die Beantragung, Genehmigung und automatische Erstellung von Azure Subscriptions. Für die technische Umsetzung der Cloud-Automatisierung werden je nach Szenario die Azure REST API, die Azure CLI oder OpenTofu (Terraform-kompatibel) eingesetzt. Als Code Editor wird Visual Studio Code verwendet. 
+Im Projekt wird der Geschäftsprozess mit Camunda Modeler unter Verwendung des BPMN 2.0 Standards modelliert. Der modellierte Prozess beinhaltet die Beantragung, Genehmigung und automatische Erstellung von Azure Subscriptions. Für die technische Umsetzung der Cloud-Automatisierung werden je nach Szenario die Azure‑REST‑API, die Azure CLI oder OpenTofu (Terraform‑kompatibel) eingesetzt. Als Code Editor wird Visual Studio Code verwendet. 
 
 __Test und Validierung:__  
   
@@ -142,7 +142,7 @@ Im Rahmen der Konzeptionsphase wurde eine SWOT-Analyse durchgeführt, um die St�
 
 # 3 Projektplan
 
-Für die Semesterarbeit wurde bewusst kein traditioneller Gantt-Projektplan verwendet, da die Umsetzung vollständig nach dem SCRUM-Framework erfolgt. Dieses Vorgehen ermöglicht eine iterative und flexible Arbeitsweise, wodurch sich der Projektplan im Verlauf der Arbeit dynamisch anpassen kann. Die einzelnen Aufgaben wurden als User Stories definiert und in fünf Sprints gegliedert, wobei jeder Sprint ein klar formuliertes Ziel verfolgt.
+Für die Semesterarbeit wurde bewusst kein traditioneller Gantt-Projektplan als Hauptplanungsinstrument verwendet, da die Umsetzung vollständig nach dem SCRUM-Framework erfolgt. Dieses Vorgehen ermöglicht eine iterative und flexible Arbeitsweise, wodurch sich der Projektplan im Verlauf der Arbeit dynamisch anpassen kann. Eine kompakte Gantt-Visualisierung wurde für die Dokumentation erstellt und dient lediglich der Übersicht. Die einzelnen Aufgaben wurden als User Stories definiert und in fünf Sprints gegliedert, wobei jeder Sprint ein klar formuliertes Ziel verfolgt.
 
 Zur Planung des Projektablaufs wird in Jira die Timeline verwendet. Diese dient dazu, eine Übersicht und zeitliche Strukturierung der User Stories zu erhalten. Änderungen können flexibel vorgenommen werden, was eine sofortige Anpassung des Plans ermöglicht. Die Jira-Timeline visualisiert diese Änderungen unmittelbar und ermöglicht so einen optimalen Überblick über den Projektverlauf.
 
@@ -151,9 +151,9 @@ Zur Planung des Projektablaufs wird in Jira die Timeline verwendet. Diese dient 
 |----------|-----------------------------------|-------------------------|-----------------------------------------------------------------------------------------------------------------------|
 | Sprint 0 | Setup und Planung                 | 31.10.2025 – 06.11.2025 | Projektinitialisierung (GitLab, Jira, Camunda, Azure-Setup, Backlog-Erstellung)                                       |
 | Sprint 1 | Process Design (BPMN)             | 07.11.2025 – 27.11.2025 | Modellierung des Subscription Order Prozesses in Camunda (BPMN), Definition der Prozesslogik und Genehmigungsstruktur |
-| Sprint 2 | Azure Integration                 | 28.11.2025 – 18.12.2025 | Technische Integration zwischen Camunda und Azure (REST API / CLI / IaC), Test der Subscription-Erstellung            |
-| Sprint 3 | End-to-End Workflow               | 19.12.2025 – 08.01.2025 | Vollständiger End-to-End-Durchlauf des Prozesses, Logging, Fehlerbehandlung, Stabilisierung                           |
-| Sprint 4 | Finalisierung und Nachbearbeitung | 09.01.2025 – 28.01.2025 | Abschlussarbeiten, Dokumentation, Präsentationsvorbereitung, Lessons Learned                                          |
+| Sprint 2 | Azure Integration                 | 28.11.2025 – 18.12.2025 | Technische Integration zwischen Camunda und Azure (REST‑API / CLI / IaC), Test der Subscription-Erstellung            |
+| Sprint 3 | End-to-End Workflow               | 19.12.2025 – 08.01.2026 | Vollständiger End-to-End-Durchlauf des Prozesses, Logging, Fehlerbehandlung, Stabilisierung                           |
+| Sprint 4 | Finalisierung und Nachbearbeitung | 09.01.2026 – 28.01.2026 | Abschlussarbeiten, Dokumentation, Präsentationsvorbereitung, Lessons Learned                                          |
 
 Die Release-Planung orientiert sich dabei an den definierten Epics und den jeweiligen Sprints. Von Sprint 1 bis 3 werden die Releases schrittweise entwickelt. Beginnend mit dem Minimum Viable Product (MVP), gefolgt vom Minimum Lovable Product (MLP) und abschliessend dem Minimum Marketable Product (MMP). Diese stufenweise Umsetzung stellt sicher, dass das Projekt kontinuierlich lauffähige Ergebnisse liefert, die schrittweise erweitert und optimiert werden können.
 
@@ -335,23 +335,39 @@ Wie üblich wurden die User Storys zu Beginn des Sprints gemäss den DoD-Kriteri
 
 __Sprint Review:__
 
+Wird nach Sprintabschluss ergänzt.
+
 __Sprint Retrospective:__ 
+
+Wird nach Sprintabschluss ergänzt.
 
 ### 3.4.4 Sprint 3
 
 __Sprint Planning:__
 
+Wird nach Sprintabschluss ergänzt.
+
 __Sprint Review:__
 
+Wird nach Sprintabschluss ergänzt.
+
 __Sprint Retrospective:__ 
+
+Wird nach Sprintabschluss ergänzt.
 
 ### 3.4.5 Sprint 4
 
 __Sprint Planning:__
 
+Wird nach Sprintabschluss ergänzt.
+
 __Sprint Review:__
 
+Wird nach Sprintabschluss ergänzt.
+
 __Sprint Retrospective:__ 
+
+Wird nach Sprintabschluss ergänzt.
 
 ---
 
@@ -364,7 +380,7 @@ In meinem Betrieb verwenden wir ein Prozess-Template-Formular, das vor jeder Mod
 | Abschnitt | Inhalt |
 |----------|--------|
 | **Beschreibung / Zweck** | Der Prozess beschreibt die End-to-End-Bestellung einer Azure-Subscription durch einen Kunden. Er stellt sicher, dass alle notwendigen Metadaten erfasst, validiert und geprüft werden, bevor automatisiert eine neue Azure-Subscription erstellt wird. Der Prozess garantiert die Datenqualität (u. a. Kostenstelle, Institut) sowie die Governance-Vorgaben durch einen obligatorischen Approval-Schritt des Cloud-Teams. |
-| **Prozess-Ziele** | **1. Validierte und governance-konforme Bestellung:** Eine Azure-Subscription wird nur erstellt, wenn alle Pflichtdaten korrekt sind und die Anfrage vom Cloud-Team genehmigt wurde.<br><br> **2. Vollständige Automatisierung:** Die Subscription-Erstellung erfolgt vollständig automatisiert über eine REST API innerhalb von ein paar Minuten nach Approval.<br><br> **3. Minimierung von Fehlbestellungen:** Ungültige Kostenstellen werden vor Prozessfortschritt erkannt und führen zu einer Fehlermeldung innerhalb des Prozesses und zu einem Rollback.<br><br> **4. Einheitliches Tagging:** Jede Subscription enthält automatisch generierte Tags (responsible, orgunit, initial_costcenter, environment, category). |
+| **Prozess-Ziele** | **1. Validierte und governance-konforme Bestellung:** Eine Azure-Subscription wird nur erstellt, wenn alle Pflichtdaten korrekt sind und die Anfrage vom Cloud-Team genehmigt wurde.<br><br> **2. Vollständige Automatisierung:** Die Subscription-Erstellung erfolgt vollständig automatisiert über eine REST‑API innerhalb von ein paar Minuten nach Approval.<br><br> **3. Minimierung von Fehlbestellungen:** Ungültige Kostenstellen werden vor Prozessfortschritt erkannt und führen zu einer Fehlermeldung innerhalb des Prozesses und zu einem Rollback.<br><br> **4. Einheitliches Tagging:** Jede Subscription enthält automatisch generierte Tags (responsible, orgunit, initial_costcenter, environment, category). |
 | **Start / Trigger** | Der Prozess startet, sobald ein Kunde das Online-Bestellformular absendet. |
 | **Ende / Event** | **Erfolgreich:** Subscription erstellt → Bestätigung versendet. <br> **Fehlerfall:** Validierungsfehler oder Ablehnung → Fehlermeldung per Nachricht. |
 | **Vorgelagerte Prozesse** | - Benutzeranfrage / Bedarfsermittlung im Institut <br> - Klärung der Kostenstelle und Verantwortlichkeiten intern beim Kunden |
@@ -415,7 +431,7 @@ Für den ersten Entwurf wurde ausserdem ein Bestellformular erstellt, das beim D
 ![Beispielprozess](./img/Sample_Order_Form.png)
 *Ein Beispiel Bestellformular für den ersten Draft des Bestellprozesses.*
 
-## 4.1 Architektur
+## 4.2 Architektur
 
 Die Infrastruktur für die Camunda-Anwendung wird vollständig mit OpenTofu (Terraform) automatisiert aufgebaut und in Microsoft Azure bereitgestellt. Der gesamte Code ist modular aufgebaut und in diesem GitLab-Repository versioniert. Das Terraform State File wird zentral in einem Azure Blob Storage Container gespeichert, um eine konsistente und nachvollziehbare Verwaltung der Infrastruktur zu gewährleisten.
 
@@ -432,75 +448,54 @@ Eine detaillierte Dokumentation der Infrastruktur, einschliesslich Code-Struktur
 
 Die Abbildung zeigt den Aufbau der Infrastruktur: Links ist das Connectivity-VNet mit dem Application Gateway zu sehen, der als Einstiegspunkt für externe Anfragen dient. Über VNet-Peering ist es mit dem rechts dargestellten Camunda-VNet verbunden, in dem die Container Instance mit der Camunda-Anwendung läuft. Die Private DNS Zone sorgt für die interne Namensauflösung, sodass das Application Gateway den Container über den stabilen FQDN `app.camunda.internal` erreichen kann. Die Container Registry (ACR) speichert das Docker-Image, auf das die Container Instance über die Managed Identity zugreift. Diese Architektur kombiniert Sicherheit, Modularität und Skalierbarkeit und bildet die Grundlage für den automatisierten Subscription-Bestellprozess.
 
-## 4.2 Technischer Prozessablauf
+## 4.3 Technischer Prozessablauf
 
-Der automatisierte Bestellprozess für Azure Subscriptions durchläuft mehrere technische Komponenten, die nahtlos miteinander integriert sind. Der gesamte Ablauf beginnt beim Benutzer, der über ein Webformular eine neue Subscription anfordert, und endet mit der erfolgreichen Erstellung der Subscription in Azure. Die folgende Darstellung zeigt den technischen Ablauf aus Systemperspektive und verdeutlicht die Interaktionen zwischen den einzelnen Komponenten.
+Der automatisierte Bestellprozess für Azure Subscriptions durchläuft mehrere technische Komponenten. Die folgende Darstellung zeigt den vereinfachten Ablauf aus Systemperspektive.
 
 ```mermaid
 flowchart TD
-    Start([Benutzer möchte eine Subscription]) --> Form["Bestellformular<br/>ausfüllen"]
-    Form --> WebApp["POST /api/start_process<br/>an Worker"]
+    Start([Benutzer möchte eine Subscription]) --> Form["📝 Bestellformular ausfüllen"]
+    Form --> Validate["🔍 Serverseitige Validierung"]
     
-    WebApp --> Validate["📋 Worker: Serverseitige<br/>Validierung"]
-    Validate --> ValidCheck{Eingaben<br/>gültig?}
-    ValidCheck -->|Nein| ValidError["❌ Error zurück<br/>an Frontend"]
-    ValidCheck -->|Ja| StartCamunda["✅ startet Camunda Prozess<br/>über REST API"]
-    StartCamunda --> Camunda["🔄 Camunda Engine<br/>orchestriert Workflow"]
-    ValidError --> End
+    Validate --> ValidCheck{Daten gültig?}
+    ValidCheck -->|Nein| Error1["❌ Validierungsfehler"]
+    ValidCheck -->|Ja| Process["🔄 Camunda Prozess starten"]
     
-    Camunda --> Approval["👤 User Task:<br/>Approval durch Cloud-Team"]
+    Process --> Approval["👤 Genehmigung Cloud-Team"]
+    Approval --> ApprovalCheck{Genehmigt?}
     
-    Approval --> ApprovalResult{Genehmigt?}
-    ApprovalResult -->|Ablehnung| Error2["❌ Bestellung<br/>abgelehnt"]
-    ApprovalResult -->|Genehmigung| ExtTask["⚙️ External Task:<br/>Topic: create-azure-subscription"]
+    ApprovalCheck -->|Nein| Error2["❌ Bestellung abgelehnt"]
+    ApprovalCheck -->|Ja| CreateSub["☁️ Azure Subscription erstellen"]
     
-    ExtTask --> Polling["🔁 Worker pollt<br/>fetchAndLock ~5s"]
-    Polling --> HasTask{Task<br/>vorhanden?}
-    HasTask -->|Ja| SimCheck{SIMULATION_<br/>MODE?}
-    HasTask -->|Nein| Polling
+    CreateSub --> Success["✅ Subscription erfolgreich erstellt"]
+    Success --> Notify["📧 Bestätigung senden"]
     
-    SimCheck -->|true| FakeSub["✅ Fake Subscription-ID<br/>(Simulation)"]
-    SimCheck -->|false| AzureAPI["☁️ Azure API<br/>erstellt Subscription"]
-    FakeSub --> Complete["✔️ completeTask<br/>an Camunda"]
-    AzureAPI --> Complete
-    
-    Complete --> Camunda
-    Camunda --> Success["✅ Prozess<br/>abgeschlossen"]
-    Success --> EmailOpt["📧 Optional:<br/>Email Bestätigung"]
-    
-    ApprovalResult -->|Ablehnung| Error2["❌ Bestellung<br/>abgelehnt"]
-    Error2 --> EmailOpt
-    EmailOpt --> End([Bestellung<br/>verarbeitet])
+    Error1 --> End([Prozess beendet])
+    Error2 --> End
+    Notify --> End
 
     style Start fill:#e1f5ff
     style Form fill:#e3f2fd
-    style Worker1 fill:#f3e5f5
-    style Camunda fill:#e8f5e9
+    style Validate fill:#fff3cd
+    style Process fill:#e8f5e9
     style Success fill:#d4edda
     style Error1 fill:#f8d7da
     style Error2 fill:#f8d7da
     style Approval fill:#fff3cd
-    style End fill:#d4edda
-    style Polling fill:#f3e5f5
+    style End fill:#e0e0e0
 ```
 
-* Ablauf des Azure Subscription Bestellprozesses.*
+*Vereinfachter Ablauf des Azure Subscription Bestellprozesses.*
 
-Der Ablauf lässt sich in folgende Phasen unterteilen:
+**Hauptphasen des Prozesses:**
 
-1. **Bestellung erfassen:** Der Benutzer füllt das Bestellformular im Frontend aus, das direkt im Camunda-Container (Tomcat) gehostet wird, und sendet die Anfrage ab. Das Formular validiert die Eingaben clientseitig, bevor die Daten an den Worker-Container übermittelt werden.
+1. **Erfassung & Validierung:** Der Benutzer füllt das Bestellformular aus. Die eingegebenen Daten werden serverseitig validiert, bevor der eigentliche Prozess gestartet wird. Bei Fehlern wird keine Prozessinstanz angelegt.
 
-2. **Serverseitige Validierung:** Der Worker Container empfängt die Bestelldaten über den Endpunkt `/api/start_process` und führt eine umfassende serverseitige Validierung durch. Nur wenn alle Pflichtfelder korrekt ausgefüllt sind und die Daten den definierten Regeln entsprechen, wird der Prozess gestartet. Bei Validierungsfehlern erhält das Frontend eine entsprechende Fehlermeldung, ohne dass eine Prozessinstanz angelegt wird.
+2. **Genehmigung:** Nach erfolgreicher Validierung startet der Camunda-Prozess. Das Cloud-Team prüft die Anfrage und genehmigt oder lehnt sie ab. Dieser Schritt stellt sicher, dass nur berechtigte Subscriptions erstellt werden.
 
-3. **Prozess starten:** Nach erfolgreicher Validierung startet der Worker einen neuen Camunda-Prozess über die REST API. Dabei werden alle relevanten Bestellinformationen als Prozessvariablen übergeben. Der Prozess durchläuft zunächst einen manuellen Genehmigungsschritt (User Task), den das Cloud-Team durchführt.
+3. **Bereitstellung:** Bei Genehmigung erstellt der Worker-Container die Azure Subscription über die Azure API. Der Worker arbeitet mit dem External Task Pattern und verarbeitet die Anfrage asynchron. Nach erfolgreicher Erstellung wird eine Bestätigung versendet.
 
-4. **External Task Worker:** Nach erfolgter Genehmigung wird ein External Task mit dem Topic `create-azure-subscription` zur Verfügung gestellt. Der Worker-Container führt kontinuierlich ein Polling durch und fragt alle ~5 Sekunden bei Camunda nach, ob neue External Tasks anstehen. Sobald der Task verfügbar ist, sperrt der Worker ihn für 60 Sekunden und verarbeitet die Subscription-Erstellung.
-
-5. **Subscription erstellen:** Je nach Konfiguration (`SIMULATION_MODE`) generiert der Worker entweder eine Fake-ID für Testzwecke oder authentifiziert sich über die Managed Identity gegenüber Azure und sendet die Anfrage zur echten Subscription-Erstellung. Nach erfolgreicher Erstellung (oder Simulation) übermittelt der Worker das Ergebnis (Subscription-ID, Timestamp) zurück an Camunda.
-
-6. **Abschluss:** Camunda schließt den Prozess ab. Der Worker sendet optional eine E-Mail-Bestätigung an den Antragsteller, falls eine `responsibleEmail` vorhanden ist. Das Frontend kann den Prozessstatus jederzeit über die Prozess-ID abfragen.
-
-Diese Architektur ermöglicht eine vollständige Entkopplung zwischen dem Bestellformular und der Prozesslogik. Der Worker kann unabhängig versioniert und deployed werden, während das BPMN-Modell stabil bleibt. Die Verwendung von External Tasks macht das System hochgradig flexibel und ermöglicht es, verschiedene Implementierungslogiken (Simulation vs. Real, unterschiedliche Azure APIs) auszutauschen, ohne das Workflow-Modell zu ändern. Die serverseitige Validierung vor Prozessstart verhindert die Erzeugung ungültiger Prozessinstanzen und sorgt für eine saubere Datenbasis in der Process Engine.
+Diese Architektur trennt Frontend, Validierung, Prozessorchestrierung und Azure-Integration sauber voneinander und ermöglicht flexible Anpassungen einzelner Komponenten.
 
 &nbsp;
 
@@ -510,7 +505,7 @@ Dieser Abschnitt beschreibt die technische Umsetzung des automatisierten Subscri
 
 ## 5.1 Infrastructure as Code mit Terraform
 
-Die gesamte Azure-Infrastruktur wurde als Code definiert und mit **OpenTofu** (Terraform-Fork) verwaltet. Dies ermöglicht eine reproduzierbare und automatisierte Bereitstellung aller benötigten Ressourcen in Azure. Der aktuelle stand der Deployten Resourcen ist in einem sogenanten Statefile abgelegt welches sich ebenfalls in Azure in einem Blob Storage befindet. Der Terraform Code wurde strategisch in zwei Bereiche unterteilt, welche unterschiedliche Lebenszyklen und Deployment-Strategien haben.
+Die gesamte Azure-Infrastruktur wurde als Code definiert und mit **OpenTofu** (Terraform-Fork) verwaltet. Dies ermöglicht eine reproduzierbare und automatisierte Bereitstellung aller benötigten Ressourcen in Azure. Der aktuelle Stand der deployten Ressourcen ist in einem sogenannten Statefile abgelegt, welches in Azure in einem Blob Storage liegt. Der Terraform-Code wurde strategisch in zwei Bereiche unterteilt, die unterschiedliche Lebenszyklen und Deployment-Strategien haben.
 
 **Bootstrap:**  
 
@@ -520,7 +515,7 @@ Ein weiterer wichtiger Aspekt ist, dass sich der Service Principal nicht selbst 
 
 **Hauptinfrastruktur**
 
-Die **produktive Infrastruktur** (`bin/`) wird vollständig über **GitLab CI/CD** verwaltet. Das ausführen der Pipeline musste auf manuell umgestellt werden, da ich nicht wollte, dass es bei jedem Push die Pipeline startet, da ich nicht immer etwas deploybares hatte. Dafür wurde in der Pipeline gewisse Regeln eingeführt, welches das automatische ausführen der Pipeline unterbindet. Dies wird über eine in Gitlab gesetzte Variable `TRIGGER_PIPELINE` gesteuert. Wenn die auf true ist wird die Pipeline bei jedem durchlauf ausgeführt. Momentan ist sie auf false, da ich ja nicht möchte, dass sie bei jedem Push ausgeführt wird. Wenn die Pipeline startet werden folgende Schritte ausgeführt: `init` → `validate` → `plan` → `apply`. Dabei wird die Konfiguration syntaktisch geprüft und ein Ausführungsplan erzeugt. Die Authentifizierung erfolgt dabei über den im bootstrap erstellten Service Principal, dessen Zugangsdaten über die CI-Variablen gesetzt werden. Der erzeugte Plan wird anschliessend als Artefakt gespeichert, um im apply Stage den Plan anzuwenden und die gesamte Azure-Infrastruktur zu erstellt oder aktualisieren. Da OpenTofu deklarativ arbeitet, werden nur tatsächlich notwendige Änderungen vorgenommen. Nach erfolgreicher Anwendung werden wichtige Outputs wie z.B Container-Registry-Namen oder Service-URLs generiert und für weitere Stages bereitgestellt.
+Die **produktive Infrastruktur** (`bin/`) wird vollständig über **GitLab CI/CD** verwaltet. Das Ausführen der Pipeline wurde auf manuell umgestellt, weil nicht bei jedem Push ein Deployment sinnvoll ist. Dafür wurden Regeln eingeführt, die das automatische Ausführen der Pipeline unterbinden. Gesteuert wird dies über die GitLab-Variable `TRIGGER_PIPELINE`. Steht sie auf true, wird die Pipeline bei jedem Durchlauf ausgeführt. Aktuell ist sie auf false. Beim Start laufen die Schritte `init` → `validate` → `plan` → `apply`. Die Konfiguration wird syntaktisch geprüft und ein Ausführungsplan erzeugt. Die Authentifizierung erfolgt über den im Bootstrap erstellten Service Principal, dessen Zugangsdaten via CI-Variablen gesetzt werden. Der erzeugte Plan wird als Artefakt gespeichert, um im Apply‑Stage den Plan anzuwenden und die gesamte Azure‑Infrastruktur zu erstellen oder zu aktualisieren. Da OpenTofu deklarativ arbeitet, werden nur tatsächlich notwendige Änderungen vorgenommen. Nach erfolgreicher Anwendung werden wichtige Outputs wie z. B. Container‑Registry‑Namen oder Service‑URLs generiert und für weitere Stages bereitgestellt.
 
 
 **Kern-Ressourcen und deren Zweck:**
@@ -532,9 +527,9 @@ Die **produktive Infrastruktur** (`bin/`) wird vollständig über **GitLab CI/CD
 | **Container Registry** | Registry | Azure Container Registry für Docker Images | `container` |
 | **Container Instance (camunda-container)** | Compute | Camunda Platform 7.23.0 mit 2 vCPU, 4 GB RAM | `container` |
 | **PostgreSQL Server** | Datenbank | Flexible Server für Camunda Process Engine | `postgres` |
-| **Container Instance (function-worker)** | Compute | Python 3.11 Runtime für 2 Functions | `function_app` |
+| **Worker-Container (subscription-worker)** | Compute | Standalone Python-Worker (External Tasks, REST) | via CI/CD (nicht Terraform) |
 
-Der Code wurde Modular aufgebaut und stellt dadurch sicher, dass der Code nicht redundant ist und Übersichtlich ist und fereinfacht die komplexität meiner Meinung nach. Ein weiterer entscheidender Vorteil besteht darin, dass alle relevanten Variablen, beispielsweise Umgebung, Region oder Verbindungsinformationen, zentral in der Datei `terraform.tfvars` gepflegt werden. Dadurch wird nicht nur eine klare Trennung von Konfiguration und Implementierungslogik erreicht, sondern auch eine flexible Wiederverwendbarkeit der Module ermöglicht. Sobald die Variablen angepasst werden, kann dieselbe modulare Infrastruktur theoretisch ohne weitere Anpassungen für mehrere Umgebungen wie z.B Development, Test oder Production ausgerollt werden. Der deklarative Terraform Code sorgt dafür, dass die Definitionen identisch bleiben und lediglich durch unterschiedliche Parameter neue, konsistente Umgebungen entstehen. 
+Der Code wurde modular aufgebaut. Dadurch ist er nicht redundant, bleibt übersichtlich und vereinfacht die Komplexität. Ein weiterer entscheidender Vorteil besteht darin, dass alle relevanten Variablen – beispielsweise Umgebung, Region oder Verbindungsinformationen – zentral in der Datei `terraform.tfvars` gepflegt werden. Dadurch wird nicht nur eine klare Trennung von Konfiguration und Implementierungslogik erreicht, sondern auch eine flexible Wiederverwendbarkeit der Module ermöglicht. Sobald die Variablen angepasst werden, kann dieselbe modulare Infrastruktur theoretisch ohne weitere Anpassungen für mehrere Umgebungen (z. B. Development, Test oder Production) ausgerollt werden. Der deklarative Terraform‑Code sorgt dafür, dass die Definitionen identisch bleiben und lediglich durch unterschiedliche Parameter neue, konsistente Umgebungen entstehen. 
 
 Terraform liest den Remote State des Bootstrap-Projekts, um Service Principal Credentials und andere Admin-verwaltete Ressourcen-IDs zu referenzieren. Dies ermöglicht eine klare Trennung zwischen einmaliger Admin-Konfiguration (Bootstrap) und wiederholbarer CI/CD-Infrastruktur (bin/).
 
@@ -573,12 +568,12 @@ Der Bestellprozess wurde nach dem BPMN 2.0 standart modelliert und nuzt das Exte
 
 **External Task:**
 
-Im Prozessmodell ist der Service Task `Create Azure Subscription` als External Task mit dem Topic `create-azure-subscription` definiert. Sobald der Task im Prozess erreicht wird, legt Camunda dafür einen offenen External Task an. Die Python Function im worker-container prüft alle 5 Sekunden mit fetchAndLock ob ein Task mit dem Topic `create-azure-subscription` ansteht. Damit bemerkt der Worker neue Aufgaben nicht per Push, sondern durch zyklisches Polling. Camunda liefert nur Tasks, die gerade anstehen und zum Topic passen. Wenn ein Task mit dem entsprechenden Topic reinkommt extrahiert der Input Validator Abschnitt in der Python Function die notwendigen Prozess-Variablen wie z.B `subscriptionName`, `responsible`, `orgunit` usw. Da ich meinem Service Principal in Azure nicht die notwendigen Berechtigungen geben kann, damit er die Azure Subscriptions erstellen kann, wurde die Function in einen Simulation Mode versetzt. Dadurch wird die erstellung einer Subscription Simuliert ohne effektiv eine zu erstellen. Zurück kommt eine fake Subscription-ID und quittiert den Task als erfolgreich completed und übergibt die Ergebnisvariablen (ID, Timestamp und responsibleEmail) um die Bestätigung an die antragstellende Person zu verschicken. Im Realmodul, wenn der Service Principal die notwendigen Berechtigungen hat, muss die Function mit einem Azure-Call erweitert werden. Bei fehlern gibt der External Task den status fail mit Retries und Backoff zurück, damit Camunda den Task später erneut versuchen kann.
+Im Prozessmodell ist der Service Task `Create Azure Subscription` als External Task mit dem Topic `create-azure-subscription` definiert. Sobald der Task im Prozess erreicht wird, legt Camunda dafür einen offenen External Task an. Die Python‑Funktion im Worker‑Container prüft alle 5 Sekunden mit `fetchAndLock`, ob ein Task mit dem Topic `create-azure-subscription` ansteht. Damit bemerkt der Worker neue Aufgaben nicht per Push, sondern durch zyklisches Polling. Camunda liefert nur Tasks, die gerade anstehen und zum Topic passen. Wenn ein Task mit dem entsprechenden Topic reinkommt, extrahiert der Input‑Validator‑Abschnitt in der Python‑Funktion die notwendigen Prozessvariablen, z. B. `subscriptionName`, `responsible`, `orgunit` usw. Da ich meinem Service Principal in Azure nicht die notwendigen Berechtigungen geben kann, damit er Azure‑Subscriptions erstellen kann, wurde die Funktion in einen Simulation‑Mode versetzt. Dadurch wird die Erstellung einer Subscription simuliert, ohne effektiv eine zu erstellen. Zurück kommt eine Fake‑Subscription‑ID; der Task wird als erfolgreich completed quittiert, und die Ergebnisvariablen (ID, Timestamp und `responsibleEmail`) werden gesetzt, um die Bestätigung an die antragstellende Person zu verschicken. Im Real‑Modus, wenn der Service Principal die notwendigen Berechtigungen hat, muss die Funktion mit einem Azure‑Call erweitert werden. Bei Fehlern gibt der External Task den Status fail mit Retries und Backoff zurück, damit Camunda den Task später erneut versuchen kann.
 
 **Eckpunkte**
 - Prozess-Key: `SubscriptionOrderProcess` (BPMN-Datei: [processes/Subscription_Order_Process_Final.bpmn](processes/Subscription_Order_Process_Final.bpmn)).
 - Externer Task: Topic `create-azure-subscription`, verarbeitet vom Standalone Python-Worker (Azure Container Instance), Poll-Intervall ~5 s, Lock-Duration 60 s.
-- Bestellformular: Das im Camunda-Container (Tomcat) gehostete Frontend sammelt die Formulardaten und ruft den HTTP-Endpunkt `POST /api/start_process` des Workers auf. Der Worker validiert die Eingaben serverseitig und startet den Camunda-Prozess über die REST API (`/process-definition/key/SubscriptionOrderProcess/start`).
+- Bestellformular: Das im Camunda-Container (Tomcat) gehostete Frontend sammelt die Formulardaten und ruft den HTTP‑Endpunkt `POST /api/start_process` des Workers auf. Der Worker validiert die Eingaben serverseitig und startet den Camunda‑Prozess über die REST‑API (`/process-definition/key/SubscriptionOrderProcess/start`).
 - User Task (Approval): Manueller Task in Camunda, der vom Cloud-Team bearbeitet wird. Erst nach Genehmigung wird der External Task zur Subscription-Erstellung ausgeführt.
 - Ergebnisvariablen: `subscriptionCreated` (Boolean), `subscriptionId`, `createdAt`; E-Mail-Bestätigung an die antragstellende Person (sofern `responsibleEmail` vorhanden).
 
@@ -618,6 +613,8 @@ flowchart LR
   style E fill:#e8f0fe
   style F fill:#e8f0fe
 ```
+
+*Ablauf im Worker‑Container (External Task).* 
 
 ### 5.4.1 HTTP-Endpoint: start_process
 
@@ -667,32 +664,57 @@ Das Frontend wird direkt im Camunda-Container unter dem Pfad `/frontend/` ausgel
 - Beim Image-Build kopiert das Dockerfile die Assets nach `/camunda/webapps/frontend/` (Tomcat liefert sie aus).
 - Änderungen am Frontend erfordern einen Rebuild des Camunda-Images und ein Redeploy der Container Instance.
 
-Die Konfiguration des Frontends erfolgt über eine zentrale `config.js`. Dort werden unter anderem der Prozess-Key (SubscriptionOrderProcess), die Basis-URL der Camunda-REST-API sowie Umgebungs- und Versionsinformationen definiert. Standardmässig wird mit relativen Pfaden gearbeitet, was ideal für das Hosting im selben Container ist: Das Frontend liegt unter /frontend, während die REST-API unter /engine-rest erreichbar ist. Für alternative Deployments kann die REST-Basis-URL explizit gesetzt werden, sofern CORS entsprechend konfiguriert ist.
+Die Konfiguration des Frontends erfolgt über eine zentrale `config.js`. Dort werden unter anderem der Prozess-Key (SubscriptionOrderProcess), die Basis-URL der Camunda-REST-API sowie Umgebungs- und Versionsinformationen definiert. Standardmässig wird mit relativen Pfaden gearbeitet, was ideal für das Hosting im selben Container ist: Das Frontend liegt unter /frontend, während die REST‑API unter /engine-rest erreichbar ist. Für alternative Deployments kann die REST‑Basis‑URL explizit gesetzt werden, sofern CORS entsprechend konfiguriert ist.
 
-Die eigentliche Logik befindet sich in script.js. Dieses Skript übernimmt die clientseitige Validierung aller Pflichtfelder, inklusive E-Mail-Prüfungen, und bildet aus den Eingaben konsistente Subscription-Namen nach einem festen Schema. Vor dem Start eines Prozesses wird ein CSRF-Token über einen einfachen REST-Aufruf abgeholt und anschliessend bei den Start-Requests korrekt mitgesendet. Der Prozessstart erfolgt direkt über die Camunda-REST-API, wobei für jede ausgewählte Umgebung eine eigene Prozessinstanz gestartet wird. Der Benutzer erhält danach eine zusammengefasste Rückmeldung, die sowohl erfolgreiche Starts als auch eventuelle Teilfehler transparent darstellt.
+Die eigentliche Logik befindet sich in script.js. Dieses Skript übernimmt die clientseitige Validierung aller Pflichtfelder, inklusive E-Mail-Prüfungen, und bildet aus den Eingaben konsistente Subscription-Namen nach einem festen Schema. Vor dem Start eines Prozesses wird ein CSRF-Token über einen einfachen REST‑Aufruf abgeholt und anschliessend bei den Start‑Requests korrekt mitgesendet. Der Prozessstart erfolgt direkt über die Camunda‑REST‑API, wobei für jede ausgewählte Umgebung eine eigene Prozessinstanz gestartet wird. Der Benutzer erhält danach eine zusammengefasste Rückmeldung, die sowohl erfolgreiche Starts als auch eventuelle Teilfehler transparent darstellt.
 
 Der Datenfluss ist dabei bewusst einfach gehalten: Das Frontend kommuniziert ohne Backend-Proxy direkt mit Camunda. Nach dem Abruf des CSRF-Tokens werden die Prozessinstanzen über einen REST-Call gestartet und mit allen relevanten Variablen versorgt, darunter Angaben zu Verantwortlichen, Kostenstelle, Subscription-Typ, Zielumgebung und optionalem Simulationsmodus. Wird mehr als eine Umgebung ausgewählt, entstehen mehrere voneinander unabhängige Prozessinstanzen, was im Erfolgsfall klar im UI angezeigt wird.
 
 Insgesamt unterstützt dieses Frontend einen klar strukturierten, nachvollziehbaren Bestellprozess. Durch die enge Kopplung an Camunda, die einfache Konfigurierbarkeit und das bewusst leichtgewichtige Design bleibt es wartbar und flexibel, während gleichzeitig eine benutzerfreundliche Oberfläche für den PaaS-Subscription-Bestellservice bereitgestellt wird.
 
-> **Design-Hinweis:** Das UI folgt einem in Figma entworfenen Layout (siehe [Quellenverzeichnis](#82-quellenverzeichnis): Figma, Azure Subscription Order Portal).
+> **Design-Hinweis:** Das UI folgt einem in Figma entworfenen Layout (siehe [Quellenverzeichnis](#81-quellenverzeichnis): Figma, Azure Subscription Order Portal).
 
 # 6 Testverfahren
+
+In diesem Kapitel wird beschrieben, wie die Lösung verifiziert wird. Ziel ist es, sowohl funktionale Korrektheit als auch Betriebssicherheit nachzuweisen.
+
+**Teststrategie**
+- Unit‑Tests: Validierungslogik (Pflichtfelder, E‑Mail‑Format, erlaubte Werte) und Helferfunktionen (Retry/Idempotenz) werden isoliert geprüft.
+- Integrationstests: Endpunkte des Workers (`/api/start_process`, Health‑Check) gegen eine lokale/Stage‑Camunda‑Instanz; Prüfung der Prozessvariablen und Startverhalten.
+- End‑to‑End‑Tests: Bestellung über das Frontend → Validierung → Prozessstart → Approval → External Task → Ergebnis; im SIMULATION_MODE werden Fake‑IDs verwendet, um Kosten zu vermeiden.
+- Negativtests: Ungültige Eingaben, abgelehnte Approvals, Netzwerkfehler (Retry/Backoff), doppelte Requests (Idempotenz).
+
+**Testdaten und Umgebungen**
+- Testdaten werden anonymisiert und reproduzierbar gehalten (fixe Kostenstellen, Institute, Beispiel‑E‑Mails).
+- Tests laufen vorzugsweise in einer isolierten Stage‑Umgebung; SIMULATION_MODE verhindert unbeabsichtigte Cloud‑Kosten.
+
+**Abnahmekriterien (DoD‑Bezug)**
+- Alle definierten Akzeptanzkriterien erfüllt, E2E‑Durchlauf erfolgreich, Fehlerfälle korrekt behandelt und dokumentiert.
+- Relevante Ergebnisse (Prozess‑IDs, Timestamps, Subscription‑ID/Fake‑ID) sind nachvollziehbar protokolliert.
 
 
 # 7 Projektabschluss
 
 ## 7.1 Technisches Fazit
 
+Die Entkopplung von Prozessorchestrierung (Camunda) und Ausführungslogik (Standalone‑Worker) hat sich bewährt. Das External‑Task‑Pattern ermöglicht eine robuste, fehlertolerante Verarbeitung mit klaren Retries. Die Infrastruktur als Code (OpenTofu) und die Trennung von Bootstrap und Produktiv‑Infrastruktur erhöhen Nachvollziehbarkeit und Sicherheit. Der SIMULATION_MODE erwies sich als wertvoll für schnelle, kosteneffiziente E2E‑Tests.
+
 
 ## 7.2 Persönliches Fazit
+
+Die iterative Vorgehensweise (SCRUM) hat mir geholfen, Risiken früh zu erkennen und den Fokus auf ein funktionsfähiges MVP zu legen. Ich habe gelernt, dass klare Schnittstellen (REST‑API, Prozessvariablen) und ein schlankes, verständliches BPMN‑Modell entscheidend für Wartbarkeit und Erweiterbarkeit sind.
 
 
 ## 7.3 Mögliche Weiterentwicklung
 
+- Produktivmodus für Azure‑Erstellung inkl. RBAC‑Rollenzuweisungen und Tagging‑Erweiterungen.
+- Verbesserte Observability (structured logging, Metriken, Dashboards) für Worker und Prozess.
+- Formular‑Optimierungen (UX, mehr Plausibilisierungen) und mehrsprachiges UI.
+- Erweiterung um zusätzliche Genehmigungswege (z. B. Institutsleiter) und SLA‑Benachrichtigungen.
+
 # 8 Schlusswort
 
-## 8.2 Quellenverzeichnis
+## 8.1 Quellenverzeichnis
 * Microsoft Copilot (2025, Oktober 31). *Prompt: Create a image of the order process for Azure subscriptions.* Microsoft Copilot: https://copilot.microsoft.com/
 * ChatGPT (2025, November 06). *Antwort von ChatGPT auf die Frage: Wir wird das Risiko-Level Berechnet?* ChatGPT: https://chatgpt.com
 * Miro Board Template (2025, November 07). *Mad Sad Glad Retrospektive* Miro: https://miro.com/de/templates/mad-sad-glad-retrospective/
@@ -701,4 +723,4 @@ Insgesamt unterstützt dieses Frontend einen klar strukturierten, nachvollziehba
 * Microsoft Learn (2025, Dezember 12). *Azure RBAC Best Practices*. https://learn.microsoft.com/en-us/azure/role-based-access-control/best-practices
 * Figma (2025, Dezember 15). *Azure Subscription Order Portal (UI Design)*. https://www.figma.com/make/qBXbr2Uz0nmhWWTgEZt1Ts/Azure-Subscription-Order-Portal?node-id=0-1&p=f&t=aRLXdBiggQmeQVb3-0
 
-## 8.1 Glossar
+## 8.2 Glossar
