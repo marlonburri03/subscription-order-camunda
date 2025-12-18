@@ -14,6 +14,7 @@ import uuid
 import re
 from typing import Dict, Any, List, Optional
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 import smtplib
 from email.message import EmailMessage
 from functools import wraps
@@ -1004,11 +1005,22 @@ def run_worker():
 
                             if requester_email:
                                 mail_subject = f"Azure Subscription erstellt: {task_vars.get('subscriptionName', {}).get('value', '')}"
+                                # Format timestamp to Swiss time (Europe/Zurich) - only date and time without microseconds
+                                created_at_raw = process_variables.get('createdAt', '')
+                                try:
+                                    created_dt = datetime.fromisoformat(created_at_raw)
+                                    # Convert to Swiss timezone
+                                    swiss_tz = ZoneInfo('Europe/Zurich')
+                                    created_dt_swiss = created_dt.replace(tzinfo=ZoneInfo('UTC')).astimezone(swiss_tz)
+                                    created_at_formatted = created_dt_swiss.strftime('%Y-%m-%d %H:%M:%S')
+                                except:
+                                    created_at_formatted = created_at_raw
+                                
                                 mail_body = (
                                     f"Hallo {requester_name or ''},\n\n"
                                     f"Ihre Bestellung wurde erfolgreich verarbeitet.\n"
                                     f"Subscription-ID: {process_variables.get('subscriptionId')}\n"
-                                    f"Erstellt am: {process_variables.get('createdAt')}\n\n"
+                                    f"Erstellt am: {created_at_formatted}\n\n"
                                     f"Freundliche Grüsse\nCamunda Automation"
                                 )
                                 logger.info(f"DEBUG: Sending email to {requester_email} with subject: {mail_subject}")
