@@ -301,6 +301,14 @@ Ein Punkt, den ich künftig definitiv optimieren möchte, betrifft die Erstellun
 ![Sprint0Retro](img/Sprint0Retro.png)
 *Screenshot vom Miro Board für die Retrospektive des Sprint 0.*
 
+__Lessons Learned:__
+
+- **Agile Schätzung ist iterativ:** Story Points nach Fibonacci zu schätzen erfordert Übung. Mit jedem Sprint wird die Schätzgenauigkeit besser, da man ein besseres Gefühl für die eigene Velocity entwickelt.
+- **Automatisierung spart Zeit:** Die Jira Automation Rule für User Story Struktur hat sich als wertvoll erwiesen und reduziert manuelle Verwaltungsaufgaben erheblich.
+- **Definition of Ready und Definition of Done sind essentiell:** Klare Kriterien für Story-Aufnahme und -Abschluss führen zu besseren Ergebnissen und weniger Nachbearbeitung.
+- **Dokumentation parallel zur Umsetzung planen:** Screenshots sollten bereits bei der Umsetzung entstehen, nicht erst nachträglich. Dies erspart Fehler in Burndown-Charts und ist weniger zeitaufwändig.
+- **Risikoanalyse und SWOT-Analyse early:** Diese Tools helfen, Herausforderungen frühzeitig zu erkennen und präventive Massnahmen zu planen.
+
 
 ### 3.4.2 Sprint 1
 
@@ -351,7 +359,15 @@ Trotz dieser Herausforderungen gab es jedoch mehrere Glad-Momente, die den Sprin
 Insgesamt war dieser Sprint eine gute Mischung aus technischen Herausforderungen, erkannten Verbesserungspotenzialen und greifbaren Erfolgen, die das Projekt als Ganzes spürbar vorangebracht haben.
 
 ![Sprint1Retro](img/Sprint1Retro.png)
-*Screenshot vom Miro Board für die Retrospektive des Sprint 0.*
+*Screenshot vom Miro Board für die Retrospektive des Sprint 1.*
+
+__Lessons Learned:__
+
+- **Realistische Story Point Schätzung:** Die Reduktion der Story Points im Vergleich zu Sprint 0 hat sich bewährt und führt zu verlässlicheren Planungen. Die Velocity ist aussagekräftiger als absolute Zahlen.
+- **Infrastructure as Code ist ein Game Changer:** Die vollständige Automatisierung der Infrastruktur-Provisioning erhöht Nachvollziehbarkeit, Reproduzierbarkeit und Wartbarkeit erheblich.
+- **Externe Abhängigkeiten (Docker Hub Rate Limits) erkennen und planen:** Technische Constraints wie Docker Hub Rate Limits sollten frühzeitig identifiziert werden. Ein Umstieg auf Azure Container Registry war die richtige Entscheidung.
+- **MVP-Definition schärft den Fokus:** Eine klare Definition des Minimum Viable Products hilft dabei, sich auf essenzielle Features zu konzentrieren und Overengineering zu vermeiden.
+- **Dokumentation sollte parallel erfolgen:** Nachträgliche Screenshot-Erstellung ist fehleranfällig. Screenshots sollten während der Umsetzung erstellt werden.
 
 ### 3.4.3 Sprint 2
 
@@ -368,11 +384,41 @@ Wie üblich wurden die User Storys zu Beginn des Sprints gemäss den DoD-Kriteri
 
 __Sprint Review:__
 
-Wird nach Sprintabschluss ergänzt.
+Im zweiten Sprint lag der Fokus auf der technischen Integration zwischen Camunda und Azure, und dieses Ziel konnte vollständig erreicht werden. Im Sprint Review Video wurde eine kurze Demo des Bestellablaufs gezeigt, in der sowohl der aktuelle Stand des Frontends als auch der End-to-End-Prozess mit Genehmigungsschritt und Bestätigungs-E-Mail am Ende des Prozesses gut zu sehen sind. Damit konnte das MLP erfolgreich und mit gutem Gewissen released werden. Der Bestellprozess bietet definitiv noch Verbesserungspotenzial, stellt aber bereits eine solide und vor allem funktionierende Basis dar, auf der weiter aufgebaut werden kann. Eine produktive Nutzung ist zum jetzigen Zeitpunkt meiner Meinung nach noch nicht gegeben, was jedoch auch nicht das Ziel des MLP-Releases war.
+
+Alle geplanten User Stories konnten erfolgreich abgeschlossen werden. Das Schätzen der Story Points fällt mir zunehmend leichter, was sich positiv auf die Planung auswirkt. Insgesamt bin ich sehr zufrieden mit dem bisherigen Projektfortschritt. Es gibt nun etwas Greifbares, das man sehen, testen und weiterentwickeln kann.
+
+Abgeschlossene User Storys:  
+
+* [S2M-74, Test provisioning of Azure subscriptions with CLI](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-74)✅-DONE
+* [S2M-75, Implement REST API integration between Camunda and Azure](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-75)✅-DONE
+* [S2M-86, Execute Azure CLI commands via Camunda workflow](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-86)✅-DONE
+* [S2M-91, Test subscription provisioning through Camunda automation](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-91)✅-DONE
+* [S2M-97, Validate input fields from the subscription request form](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-97)✅-DONE
+
+![Sprint2Review](img/Sprint2Review.png)  
+*Screenshot von meiner Timeline nach dem Sprint 2.*
 
 __Sprint Retrospective:__ 
 
-Wird nach Sprintabschluss ergänzt.
+Für die Retrospektive wurde erneut die Mad, Sad, Glad Methode eingesetzt, um sowohl technische als auch methodische Aspekte des Sprints zu reflektieren.
+
+Besonders positiv hervorzuheben ist die erfolgreiche Integration des Frontends sowie der stabile Einsatz des External Task Patterns, das sich im Zusammenspiel mit Camunda als sehr zuverlässig erwiesen hat. Zudem konnten E-Mail-Benachrichtigungen umgesetzt, eine sichere Credential-Verwaltung etabliert und das Minimum Lovable Product (MLP) erfolgreich released werden.
+
+Herausfordernd waren vor allem technische Details im Bereich CORS- und CSRF-Handling sowie die Einschränkungen durch GitLab Runner Limits, welche zeitweise die Arbeit behinderten.
+
+Rückblickend zeigte sich zudem, dass geplante Komponenten wie Azure Functions bewusst verworfen wurden und insbesondere das SMTP-Setup sowie das Credential-Management mehr Aufwand verursachten als ursprünglich angenommen. Diese Erkenntnisse liefern jedoch wertvolle Learnings für die kommenden Sprints, insbesondere im Hinblick auf Security, Integration und CI/CD-Planung.
+
+![Sprint2Retro](img/Sprint2Retro.png)
+*Screenshot vom Miro Board für die Retrospektive des Sprint 2.*
+
+__Lessons Learned:__
+
+- **Keep it simple:** Nicht jede technologische Möglichkeit ist notwendig. Camundas Native Features reichen aus und reduzieren Komplexität, Maintenance-Overhead und Kosten.
+- **CI/CD-Ressourcen monitoren:** GitLab-Runner-Runtime sollte regelmässig überwacht werden. Ein Wechsel zu einem neuen Namespace hätte mit besserer Planung vermieden werden können.
+- **CORS und Frontend-Integration benötigen sorgfältige Planung:** Frontend und Camunda-Container müssen in ihrer Kommunikation präzise abgestimmt werden, um CORS/CSRF-Probleme zu vermeiden.
+- **End-to-End-Tests validieren die Architektur:** Erst durch E2E-Tests (Validierung → Prozess → Approval → Subscription-Erstellung → Email) werden Schnittstellen-Probleme erkannt und können gelöst werden.
+- **External Task Pattern ist zuverlässig:** Die Entkopplung von Prozess-Engine (Camunda) und Ausführungs-Logik (Worker) ermöglicht robuste, fehlertolerante Verarbeitung mit klaren Retry-Mechanismen.
 
 ### 3.4.4 Sprint 3
 
