@@ -1050,6 +1050,221 @@ def run_worker():
         raise
 
 
+# =============================================================================
+# FUNCTION: send_confirmation_email - HTTP Trigger
+# =============================================================================
+
+@app.function_name(name="SendConfirmationEmail")
+@app.route(route="send-confirmation-email", methods=["POST", "OPTIONS"], auth_level=func.AuthLevel.ANONYMOUS)
+def send_confirmation_email(req: func.HttpRequest) -> func.HttpResponse:
+    """Send confirmation email after successful subscription order"""
+    
+    # Handle CORS preflight
+    if req.method == "OPTIONS":
+        return func.HttpResponse(status_code=200, headers={
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "POST, OPTIONS",
+            "Access-Control-Allow-Headers": "Content-Type"
+        })
+    
+    try:
+        logger.info("send_confirmation_email function triggered")
+        
+        # Get SMTP configuration from environment
+        smtp_host = os.environ.get('SMTP_HOST')
+        smtp_port = int(os.environ.get('SMTP_PORT', '587'))
+        smtp_user = os.environ.get('SMTP_USER')
+        smtp_pass = os.environ.get('SMTP_PASS')
+        mail_from = os.environ.get('MAIL_FROM', 'noreply@example.com')
+        
+        # Parse request body
+        req_body = req.get_json()
+        
+        # Validate required fields
+        required_fields = ['responsibleEmail', 'subscriptionName', 'projectName', 'environments']
+        for field in required_fields:
+            if field not in req_body:
+                logger.error(f"Missing required field: {field}")
+                return func.HttpResponse(
+                    json.dumps({"error": f"Missing field: {field}"}),
+                    status_code=400,
+                    mimetype="application/json"
+                )
+        
+        responsible_email = req_body.get('responsibleEmail')
+        second_email = req_body.get('secondResponsibleEmail')
+        
+        # Skip email if SMTP not configured (dev mode)
+        if not smtp_host or not smtp_user:
+            logger.warning("SMTP not configured - skipping email in development mode")
+            return func.HttpResponse(
+                json.dumps({"success": True, "message": "Skipped (SMTP not configured)"}),
+                status_code=200,
+                mimetype="application/json"
+            )
+        
+        # Generate email content
+        subject = f"[CONFIRMATION] Azure Subscription Order: {req_body.get('subscriptionName')}"
+        
+        html_body = generate_confirmation_email_html(req_body)
+        
+        # Prepare recipients
+        recipients = [responsible_email]
+        if second_email:
+            recipients.append(second_email)
+        
+        # Send email via SMTP
+        try:
+            msg = EmailMessage()
+            msg['Subject'] = subject
+            msg['From'] = mail_from
+            msg['To'] = ', '.join(recipients)
+            msg.set_content(generate_confirmation_email_text(req_body))
+            msg.add_alternative(html_body, subtype='html')
+            
+            # Connect and send
+            with smtplib.SMTP(smtp_host, smtp_port) as smtp:
+                smtp.starttls()
+                smtp.login(smtp_user, smtp_pass)
+                smtp.send_message(msg)
+            
+            logger.info(f"✓ Confirmation email sent to {', '.join(recipients)}")
+            
+            return func.HttpResponse(
+                json.dumps({"success": True, "message": "Email sent successfully"}),
+                status_code=200,
+                mimetype="application/json"
+            )
+            
+        except smtplib.SMTPException as e:
+            logger.error(f"SMTP error: {str(e)}")
+            # Don't fail the response - email is non-critical
+            return func.HttpResponse(
+                json.dumps({"success": True, "message": "Order received (email delivery failed)"}),
+                status_code=200,
+                mimetype="application/json"
+            )
+    
+    except Exception as e:
+        logger.error(f"Error in send_confirmation_email: {str(e)}")
+        # Don't fail - this is non-critical
+        return func.HttpResponse(
+            json.dumps({"success": True, "message": "Order received (email service unavailable)"}),
+            status_code=200,
+            mimetype="application/json"
+        )
+
+
+def generate_confirmation_email_html(data: Dict) -> str:
+    """Generate HTML email for order confirmation"""
+    return f"""
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; }}
+        .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
+        .header {{ background: linear-gradient(135deg, #003366 0%, #0078D4 100%); color: white; padding: 30px; border-radius: 8px 8px 0 0; text-align: center; }}
+        .header h1 {{ margin: 0; font-size: 24px; }}
+        .content {{ background: #f9f9f9; padding: 30px; border: 1px solid #e0e0e0; }}
+        .section {{ margin-bottom: 20px; }}
+        .section-title {{ font-weight: bold; color: #003366; border-bottom: 2px solid #0078D4; padding-bottom: 10px; margin-bottom: 15px; }}
+        .field {{ margin: 10px 0; }}
+        .label {{ font-weight: bold; color: #003366; }}
+        .value {{ margin-left: 10px; }}
+        .badge {{ display: inline-block; padding: 5px 10px; border-radius: 4px; font-size: 12px; font-weight: bold; background: #E7F3FF; color: #003366; }}
+        .footer {{ background: #f0f0f0; padding: 20px; text-align: center; font-size: 12px; color: #666; border-radius: 0 0 8px 8px; }}
+        .success-banner {{ background: #D4EDDA; border-left: 4px solid #28a745; padding: 15px; margin-bottom: 20px; border-radius: 4px; }}
+        .success-banner p {{ margin: 0; color: #155724; font-weight: bold; }}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📋 Bestellbestätigung</h1>
+            <p>Azure Subscription Order Confirmation</p>
+        </div>
+        
+        <div class="content">
+            <div class="success-banner">
+                <p>✓ Ihre Bestellung wurde erfolgreich eingegeben</p>
+                <p>Your order has been successfully submitted</p>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Subscription Details</div>
+                <div class="field">
+                    <span class="label">Subscription Name:</span>
+                    <span class="value"><strong>{data.get('subscriptionName', 'N/A')}</strong></span>
+                </div>
+                <div class="field">
+                    <span class="label">Project/Vorhaben:</span>
+                    <span class="value">{data.get('projectName', 'N/A')}</span>
+                </div>
+                <div class="field">
+                    <span class="label">Environments:</span>
+                    <span class="value">
+                        {' '.join([f'<span class="badge">{env.strip()}</span>' for env in data.get('environments', '').split(',')])}
+                    </span>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Requester Details</div>
+                <div class="field">
+                    <span class="label">Responsible Person:</span>
+                    <span class="value">{data.get('responsible', 'N/A')}</span>
+                </div>
+                <div class="field">
+                    <span class="label">Email:</span>
+                    <span class="value">{data.get('responsibleEmail', 'N/A')}</span>
+                </div>
+            </div>
+
+            <div class="section" style="background: #FFF3CD; border-left: 4px solid #FFC107; padding: 15px; border-radius: 4px; margin-top: 20px;">
+                <p style="margin: 0; color: #856404;"><strong>⏳ Nächste Schritte / Next Steps:</strong></p>
+                <p style="margin: 5px 0 0 0; color: #856404; font-size: 14px;">
+                    Ihre Bestellung wird von unserem Cloud-Team überprüft und genehmigt. Sie erhalten eine weitere Benachrichtigung, sobald die Subscription erstellt wird.
+                </p>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Azure Subscription Ordering System - Contoso University</p>
+            <p>Bitte nicht antworten auf diese Email / Please do not reply to this email</p>
+        </div>
+    </div>
+</body>
+</html>
+    """
+
+
+def generate_confirmation_email_text(data: Dict) -> str:
+    """Generate text version of confirmation email"""
+    return f"""
+BESTELLBESTÄTIGUNG / ORDER CONFIRMATION
+======================================
+
+Subscription Name: {data.get('subscriptionName', 'N/A')}
+Project/Vorhaben: {data.get('projectName', 'N/A')}
+Environments: {data.get('environments', 'N/A')}
+
+REQUESTER DETAILS
+-----------------
+Responsible Person: {data.get('responsible', 'N/A')}
+Email: {data.get('responsibleEmail', 'N/A')}
+
+NEXT STEPS
+----------
+Ihre Bestellung wird von unserem Cloud-Team überprüft und genehmigt.
+Your order will be reviewed and approved by our Cloud Team.
+
+Azure Subscription Ordering System - Contoso University
+Bitte nicht antworten auf diese Email / Please do not reply to this email
+    """
+
+
 if __name__ == "__main__":
     # Configure logging
     logging.basicConfig(

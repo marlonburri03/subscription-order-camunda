@@ -179,8 +179,17 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Create a process instance for each selected environment
         const processPromises = selectedEnvironments.map(async environment => {
-            // Generate subscription name: institut-projekt-environment
-            const subscriptionName = `${institute}-${projectName}-${environment}`.toLowerCase();
+            // Generate subscription name: sub-projekt-environment (mit dev, prod, test)
+            // Map environment names to short forms if needed
+            const envMap = {
+                'production': 'prod',
+                'development': 'dev',
+                'prod': 'prod',
+                'dev': 'dev',
+                'test': 'test'
+            };
+            const envShort = envMap[environment] || environment;
+            const subscriptionName = `sub-${projectName}-${envShort}`.toLowerCase();
             
             // Create form data for this environment
             const formData = {
@@ -313,6 +322,21 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (successful.length > 0) {
                     const successCount = successful.length;
                     showMultiSuccess(successful.map(r => r.value));
+                    
+                    // Send confirmation email after successful submission
+                    sendConfirmationEmail({
+                        subscriptionName: subscriptionName,
+                        projectName: projectName,
+                        subscriptionType: subscriptionType,
+                        workload: subscriptionType === 'production' ? 'Production' : 'DevTest',
+                        responsible: `${document.getElementById('firstResponsibleName').value} (${document.getElementById('firstResponsibleShortname').value})`,
+                        responsibleEmail: document.getElementById('firstResponsibleEmail').value,
+                        secondResponsible: `${document.getElementById('secondResponsibleName').value} (${document.getElementById('secondResponsibleShortname').value})`,
+                        secondResponsibleEmail: document.getElementById('secondResponsibleEmail').value,
+                        orgunit: institute,
+                        cost_center: document.getElementById('initialCostcenter').value,
+                        environments: selectedEnvironments.join(', ')
+                    });
                 }
                 
                 if (failed.length > 0) {
@@ -329,6 +353,35 @@ document.addEventListener('DOMContentLoaded', function() {
                 submitButton.disabled = false;
                 buttonText.textContent = originalText;
             });
+    }
+
+    /**
+     * Send confirmation email to customer
+     * @param {Object} orderData - Order details
+     */
+    async function sendConfirmationEmail(orderData) {
+        try {
+            // Send email via backend API endpoint
+            const response = await fetch('/api/send-confirmation-email', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(orderData)
+            });
+
+            if (response.ok) {
+                console.log('✓ Confirmation email sent successfully');
+                return true;
+            } else {
+                console.warn('⚠️  Failed to send confirmation email, but order was submitted');
+                return false;
+            }
+        } catch (error) {
+            console.warn('⚠️  Email sending error (non-critical):', error.message);
+            // Don't fail the submission if email fails
+            return false;
+        }
     }
 
     function getSelectedEnvironments() {

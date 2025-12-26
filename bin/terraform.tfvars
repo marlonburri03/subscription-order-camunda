@@ -44,11 +44,11 @@ default_subnet_address_prefix = ["10.20.7.64/26"]
 // postgreSQL database
 postgres_server_name    = "psql-camunda-dev-ne-01"
 postgres_admin_username = "camundaadmin"
-postgres_admin_password = ""
+// postgres_admin_password is provided via GitLab CI/CD variable: POSTGRES_ADMIN_PASSWORD
 
 // camunda credentials
 camunda_username = "demo"
-camunda_password = ""
+// camunda_password is provided via GitLab CI/CD variable: CAMUNDA_PASSWORD
 
 // Key Vault
 key_vault_name = "kv-camunda-dev-ne-01"

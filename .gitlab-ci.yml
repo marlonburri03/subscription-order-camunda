@@ -9,6 +9,8 @@
 # - AZURE_CLIENT_SECRET: Service Principal Client Secret (from Terraform output or Azure Portal)
 # - AZURE_TENANT_ID: Azure AD Tenant ID (00000000-0000-0000-0000-000000000011)
 # - SIMULATION_MODE: Enable simulation mode for testing (default: true)
+# - POSTGRES_ADMIN_PASSWORD: PostgreSQL Administrator Password (MASKED!)
+# - CAMUNDA_PASSWORD: Camunda Administrator Password (MASKED!)
 #
 # Email Notification Variables (Recommended for production):
 # - SMTP_HOST: SMTP server hostname (e.g., smtp.gmail.com)
@@ -114,7 +116,7 @@ validate-and-plan:
   - echo "=== Validating configuration ==="
   - tofu validate
   - echo "=== Creating plan ==="
-  - tofu plan -out=tfplan
+  - tofu plan -out=tfplan -var="postgres_admin_password=${POSTGRES_ADMIN_PASSWORD}" -var="camunda_password=${CAMUNDA_PASSWORD}"
   - tofu show -no-color tfplan > plan.txt
   artifacts:
     name: "terraform-validate-plan-${CI_COMMIT_REF_SLUG}"
@@ -161,7 +163,7 @@ apply:
       echo "tofu init fehlgeschlagen nach $MAX_RETRIES Versuchen - GitHub Provider-Registry möglicherweise nicht erreichbar"
       exit 1
     fi
-  - tofu apply -auto-approve
+  - tofu apply -auto-approve -var="postgres_admin_password=${POSTGRES_ADMIN_PASSWORD}" -var="camunda_password=${CAMUNDA_PASSWORD}"
   - |
     cat > ${CI_PROJECT_DIR}/app/.env << EOF
     AZURE_TENANT_ID=$(tofu output -raw service_principal_tenant_id 2>/dev/null || echo "")
@@ -201,7 +203,7 @@ destroy:
   script:
   - if ! command -v tofu >/dev/null 2>&1; then echo "tofu not found"; exit 1; fi
   - cd ${TF_ROOT}
-  - tofu destroy -auto-approve
+  - tofu destroy -auto-approve -var="postgres_admin_password=${POSTGRES_ADMIN_PASSWORD}" -var="camunda_password=${CAMUNDA_PASSWORD}"
   when: manual
   needs:
   - validate-and-plan
