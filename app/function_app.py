@@ -1004,21 +1004,23 @@ def run_worker():
                                 logger.info(f"DEBUG: Found requester_name = {requester_name}")
 
                             if requester_email:
-                                mail_subject = f"Azure Subscription erstellt: {task_vars.get('subscriptionName', {}).get('value', '')}"
-                                # Format timestamp to Swiss time (Europe/Zurich) - only date and time without microseconds
+                                subscription_name = task_vars.get('subscriptionName', {}).get('value', '')
+                                mail_subject = f"Azure Subscription erstellt: {subscription_name}"
+                                # Format timestamp to Swiss time (Europe/Zurich) - only date without time
                                 created_at_raw = process_variables.get('createdAt', '')
                                 try:
                                     created_dt = datetime.fromisoformat(created_at_raw)
                                     # Convert to Swiss timezone
                                     swiss_tz = ZoneInfo('Europe/Zurich')
                                     created_dt_swiss = created_dt.replace(tzinfo=ZoneInfo('UTC')).astimezone(swiss_tz)
-                                    created_at_formatted = created_dt_swiss.strftime('%Y-%m-%d %H:%M:%S')
+                                    created_at_formatted = created_dt_swiss.strftime('%Y-%m-%d')
                                 except:
                                     created_at_formatted = created_at_raw
                                 
                                 mail_body = (
                                     f"Hallo {requester_name or ''},\n\n"
-                                    f"Ihre Bestellung wurde erfolgreich verarbeitet.\n"
+                                    f"Ihre Bestellung wurde erfolgreich verarbeitet.\n\n"
+                                    f"Subscription-Name: {subscription_name}\n"
                                     f"Subscription-ID: {process_variables.get('subscriptionId')}\n"
                                     f"Erstellt am: {created_at_formatted}\n\n"
                                     f"Freundliche Grüsse\nCamunda Automation"

@@ -189,7 +189,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 'test': 'test'
             };
             const envShort = envMap[environment] || environment;
-            const subscriptionName = `sub-${projectName}-${envShort}`.toLowerCase();
+            const institutskurzel = institute || 'contoso';
+            const subscriptionName = `sub-${institutskurzel}-${envShort}-${projectName}`.toLowerCase();
             
             // Create form data for this environment
             const formData = {
