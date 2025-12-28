@@ -719,5 +719,7 @@ Die iterative Vorgehensweise (SCRUM) hat mir geholfen, Risiken früh zu erkennen
 * Microsoft Learn (2025, Dezember 12). *Terraform Service Principal Authentication*. https://learn.microsoft.com/en-us/azure/developer/terraform/authenticate-to-azure
 * Microsoft Learn (2025, Dezember 12). *Azure RBAC Best Practices*. https://learn.microsoft.com/en-us/azure/role-based-access-control/best-practices
 * Figma (2025, Dezember 15). *Azure Subscription Order Portal (UI Design)*. https://www.figma.com/make/qBXbr2Uz0nmhWWTgEZt1Ts/Azure-Subscription-Order-Portal?node-id=0-1&p=f&t=aRLXdBiggQmeQVb3-0
+* ChatGPT (2025, Dezember 28). *CORS-Web-Fragment-Konfiguration für Tomcat/Camunda*. ChatGPT: https://chatgpt.com
+* ChatGPT (2025, Dezember 28). *Startup-Script für automatisiertes BPMN-Deployment*. ChatGPT: https://chatgpt.com
 
 ## 8.2 Glossar
