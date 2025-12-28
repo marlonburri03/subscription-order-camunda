@@ -132,3 +132,5 @@ echo "AZURE_CLIENT_SECRET=$(terraform output -raw service_principal_client_secre
 - Das Secret läuft nach dem angegebenen Datum ab und muss erneuert werden
 - Der Service Principal erhält standardmässig die **Contributor**-Rolle auf Subscription-Level
 - Für Subscription-Erstellung werden eventuell höhere Berechtigungen benötigt (Owner-Rolle)
+
+> [⇧ **Back to main page**](../README.md)

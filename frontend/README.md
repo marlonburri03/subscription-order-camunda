@@ -1,11 +1,9 @@
 # Frontend – Azure Subscription Order Portal
 
-> 📍 **Navigation**: [← Hauptdokumentation](../README.md) · [Umsetzung](../README.md#5-umsetzung) · [5.3.6 Frontend](../README.md#536-frontend)
-
 Dieses Frontend stellt ein Bestellformular für Azure Subscriptions bereit und wird im Camunda‑Container unter `/frontend/` (Tomcat Webapps) ausgeliefert. Es startet Camunda‑Prozesse direkt über die Camunda REST‑API und zeigt dem Benutzer verständliche Validierungs- und Erfolgsmeldungen.
 
 ## Überblick
-- Zweck: Erfassung der Bestelldaten und Start des BPMN‑Prozesses `SubscriptionOrderProcess`
+- Zweck: Erfassung der Bestelldaten und Start des BPMN‑Prozesses `SubscriptionOrderProcess_Final`
 - Auslieferung: Bestandteil des Camunda Docker‑Images (siehe `docker/Dockerfile`)
 - Architektur: Statisches HTML/CSS/JS (Tailwind via CDN), direkte Calls an Camunda REST
 - Sicherheit: CSRF‑Handling, CORS‑Konfiguration über `web-fragment.xml`
@@ -19,10 +17,28 @@ frontend/
 ```
 
 ## Funktionsweise
-- Formularvalidierung im Browser (Pflichtfelder, E‑Mail‑Format, Mindestauswahl)
+
+**Zwei mögliche Prozessstart-Szenarien:**
+
+**Szenario 1: Direct Camunda REST (aktuell aktiv)**
+- Frontend sendet direkt an Camunda REST API
+- `POST /engine-rest/process-definition/key/SubscriptionOrderProcess_Final/start`
+- Vorteil: Einfach, keine weitere API nötig
+- Nachteil: Validierung nur im Browser möglich
+
+**Szenario 2: Via Worker-Gateway (optional)**
+- Frontend sendet an Worker API
+- `POST /api/start_process` (Worker Gateway)
+- Worker validiert serverseitig via `SubscriptionInputValidator`
+- Worker startet dann erst Camunda-Prozess
+- Vorteil: Serverseitige Validierung, Idempotenz, Caching
+- Nachteil: Ein zusätzlicher Hop
+
+**Formularvalidierung (Browser):**
+- Pflichtfelder gefüllt? (Name, Email, Institut, Kostenstelle, etc.)
 - Für jede ausgewählte Umgebung (z. B. dev/test/prod) wird eine eigene Prozessinstanz gestartet
-- Start des Prozesses via `POST /engine-rest/process-definition/key/SubscriptionOrderProcess/start`
-- Anzeige eines Erfolgsbanners inkl. (Simulations‑)Prozess‑IDs
+- Start des Prozesses via `POST /engine-rest/process-definition/key/SubscriptionOrderProcess_Final/start`
+- Anzeige eines Erfolgsbanners inkl. Prozess-ID
 
 ## REST‑Integration und CSRF/CORS
 - Basis‑URL: `CONFIG.CAMUNDA_BASE_URL` (leer = gleicher Host wie Camunda)
@@ -36,7 +52,7 @@ frontend/
 ## Konfiguration (`config.js`)
 Wichtige Felder:
 - `CAMUNDA_BASE_URL`: z. B. `''` (gleiches Origin) oder `"http://localhost:8080"`
-- `PROCESS_KEY`: Standard `SubscriptionOrderProcess`
+- `PROCESS_KEY`: Standard `SubscriptionOrderProcess_Final`
 - `ENVIRONMENT`: `development` | `production`
 - `SIMULATION_MODE`: `true` vermeidet echte Cloud‑Erstellung (nur Prozesslauf)
 
@@ -44,7 +60,7 @@ Beispiel:
 ```javascript
 window.CONFIG = {
   CAMUNDA_BASE_URL: 'http://localhost:8080',
-  PROCESS_KEY: 'SubscriptionOrderProcess',
+  PROCESS_KEY: 'SubscriptionOrderProcess_Final',
   ENVIRONMENT: 'development',
   SIMULATION_MODE: true,
   VERSION: '1.0.0',
@@ -78,3 +94,5 @@ npx http-server frontend -p 8081 --cors
 - Derzeit startet das Frontend den Prozess direkt über die Camunda REST‑API. Die eigentliche Subscriptions‑Erstellung erfolgt später im Worker (External Task).
 - Falls stattdessen ein „Worker‑Gateway“ genutzt werden soll (z. B. `POST /api/start_process`), kann `script.js` entsprechend angepasst werden (Input‑Validierung könnte dann serverseitig erfolgen).
 - Für produktive Umgebungen eignen sich zusätzliche Header/Proxies (z. B. über ein Application Gateway) und härtere CSP‑Konfigurationen.
+
+> [⇧ **Back to main page**](../README.md)

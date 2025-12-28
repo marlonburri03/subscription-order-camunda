@@ -1,7 +1,5 @@
 # 5.2 Camunda Docker Container
 
-> 📍 **Navigation**: [← Hauptdokumentation](../README.md) · [Umsetzung](../README.md#5-umsetzung) · [5.3.3 Camunda Container](../README.md#533-camunda-container)
-
 Der Camunda Docker Container bildet das zentrale Element des Subscription-Bestellsystems. In ihm läuft die Camunda Platform 7.23.0 auf Basis von Tomcat. Der Container ist für die vollständige Orchestrierung der BPMN-Prozesse verantwortlich, stellt die REST-API für externe Komponenten bereit und hostet gleichzeitig das Frontend, über das Bestellungen erfasst werden.
 
 Seine Hauptaufgabe ist es, Prozesse auszuführen und deren Zustand zu verwalten. Darüber hinaus stellt Camunda die notwendigen HTTP-Endpunkte bereit, um Prozesse zu starten, Tasks zu bearbeiten und External Tasks durch Worker abholen zu lassen. Zusätzlich wird das HTML/JavaScript-Frontend direkt im Container ausgeliefert, sodass das Bestellformular ohne zusätzliche Web-Infrastruktur erreichbar ist. Sowohl manuelle User Tasks (z. B. Genehmigungen) als auch technische External Tasks werden zentral durch die Engine verwaltet.
@@ -49,3 +47,5 @@ docker/
 ├── camunda-cors-fragment.xml    # CORS-Konfiguration für Tomcat
 └── README.md                    # Diese Datei
 ```
+
+> [⇧ **Back to main page**](../README.md)

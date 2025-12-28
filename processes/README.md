@@ -1,7 +1,5 @@
 # 5.3 Prozessmodellierung mit BPMN und Camunda
 
-> 📍 **Navigation**: [← Hauptdokumentation](../README.md) · [Umsetzung](../README.md#5-umsetzung) · [5.3.4 BPMN Prozesse](../README.md#534-bpmn-prozesse)
-
 Der Bestellprozess wurde nach dem BPMN 2.0 Standard modelliert und nutzt das External Task Pattern, um den Prozess von der technischen Ausführung zu trennen. Ziel ist es, ein stabiles und verständliches Prozessmodell zu haben, das sich nur selten ändert, während die technische Logik im Worker-Container weiterentwickelt und unabhängig deployt werden kann. 
 
 Der BPMN Prozess wurde schrittweise aufgebaut und entsprechend deployed. Der Fokus lag dabei darauf, dass der Prozess schlussendlich funktioniert. Im Verlauf der Umsetzung zeigte sich, dass der initial modellierte Prozess nicht ganz realistisch war und vor allem für den Bestellprozess nicht optimal passte.
@@ -22,11 +20,11 @@ Im Real‑Modus, wenn der Service Principal die notwendigen Berechtigungen hat, 
 
 ## Eckpunkte der Prozessdefinition
 
-- **Prozess-Key**: `SubscriptionOrderProcess`
+- **Prozess-Key**: `SubscriptionOrderProcess_Final`
 - **BPMN-Datei**: [`processes/Subscription_Order_Process_Final.bpmn`](Subscription_Order_Process_Final.bpmn)
 - **Externer Task**: 
   - Topic: `create-azure-subscription`
-  - Verarbeitet vom: Standalone Python-Worker (Azure Container Instance)
+  - Verarbeitet vom: Python-Worker (Azure Container Instance)
   - Poll-Intervall: ~5 Sekunden
   - Lock-Duration: 60 Sekunden
 
@@ -37,7 +35,7 @@ Im Real‑Modus, wenn der Service Principal die notwendigen Berechtigungen hat, 
 Das im Camunda-Container (Tomcat) gehostete Frontend sammelt die Formulardaten und ruft den HTTP‑Endpunkt `POST /api/start_process` des Workers auf. Der Worker validiert die Eingaben serverseitig und startet den Camunda‑Prozess über die REST‑API:
 
 ```
-POST /engine-rest/process-definition/key/SubscriptionOrderProcess/start
+POST /engine-rest/process-definition/key/SubscriptionOrderProcess_Final/start
 ```
 
 ### User Task (Approval)
@@ -65,3 +63,5 @@ processes/
 ## Integration mit Worker
 
 Der Prozess arbeitet eng mit dem [External Task Worker](../app/README.md) zusammen. Die Kommunikation erfolgt über das Camunda REST API und das External Task Protocol.
+
+> [⇧ **Back to main page**](../README.md)
