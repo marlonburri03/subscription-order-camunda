@@ -1,6 +1,6 @@
 # GitLab CI/CD Pipeline for Azure Subscription Ordering System
 #
-# IMPORTANT: This pipeline manages ONLY the infrastructure state (bin/)
+# IMPORTANT: This pipeline manages ONLY the infrastructure state (infra/)
 # The Service Principal bootstrap state (bootstrap/) is managed
 # LOCALLY by Admin accounts - NOT by CI/CD!
 #
@@ -47,7 +47,7 @@ workflow:
   #  when: always
 
 variables:
-  TF_ROOT: ${CI_PROJECT_DIR}/bin
+  TF_ROOT: ${CI_PROJECT_DIR}/infra
   TF_STATE_NAME: default
   TF_CACHE_KEY: ${TF_ROOT}
   AZURE_SUBSCRIPTION_ID: "00000000-0000-0000-0000-000000000012"
@@ -255,8 +255,8 @@ build-and-push-container:
   - docker push ${ACR_LOGIN_SERVER}/camunda-platform:${CI_COMMIT_SHORT_SHA}
   - docker push ${ACR_LOGIN_SERVER}/camunda-platform:latest
   - echo "Container image pushed successfully!"
-  - echo "Restarting Container Instance to use new image..."
-  - az container restart --name $(az container list --resource-group "${AZURE_RESOURCE_GROUP}" --query "[0].name" -o tsv) --resource-group "${AZURE_RESOURCE_GROUP}"
+  - echo "Restarting Camunda Container Instance to use new image..."
+  - az container restart --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}"
   - echo "Container Instance restarted!"
   needs:
   - apply
@@ -264,10 +264,8 @@ build-and-push-container:
   - apply
   when: on_success
 
-# ============================================================================
-# BPMN Deployment & Health Check Stages
-# ============================================================================
 
+# BPMN deployment and health check
 deploy-bpmn:
   stage: deploy-bpmn
   image: ubuntu:22.04
@@ -293,10 +291,8 @@ deploy-bpmn:
   - build-and-push-container
   allow_failure: false
 
-# ============================================================================
-# Azure Function Container Deployment (External Task Worker)
-# ============================================================================
 
+# External worker deployment with function
 deploy-function-app:
   stage: deploy-function
   image: ubuntu:22.04
@@ -330,7 +326,7 @@ deploy-function-app:
   - echo "Step 1:Authenticate with Azure"
   - az login --service-principal -u "${AZURE_CLIENT_ID}" -p "${AZURE_CLIENT_SECRET}" --tenant "${AZURE_TENANT_ID}"
   - az account set --subscription "${AZURE_SUBSCRIPTION_ID}"
-  - echo "✓ Azure login successful"
+  - echo "Azure login successful"
 
   - echo ""
   - echo "Step 2:Get ACR credentials"
@@ -340,18 +336,18 @@ deploy-function-app:
   - echo "ACR Login Server:${ACR_LOGIN_SERVER}"
   - echo "Logging into ACR..."
   - az acr login --name "${ACR_NAME}"
-  - echo "✓ ACR login successful"
+  - echo "ACR login successful"
 
   - echo ""
   - echo "Step 3:Build Azure Function Docker image"
   - docker build -t ${ACR_LOGIN_SERVER}/function-worker:${CI_COMMIT_SHORT_SHA} -t ${ACR_LOGIN_SERVER}/function-worker:latest app/
-  - echo "✓ Docker image built successfully"
+  - echo "Docker image built successfully"
 
   - echo ""
   - echo "Step 4:Push Docker image to ACR"
   - docker push ${ACR_LOGIN_SERVER}/function-worker:${CI_COMMIT_SHORT_SHA}
   - docker push ${ACR_LOGIN_SERVER}/function-worker:latest
-  - echo "✓ Docker image pushed to ACR"
+  - echo "Docker image pushed to ACR"
 
   - echo ""
   - echo "Step 5:Deploy Azure Container Instance for Function Worker"
@@ -362,7 +358,7 @@ deploy-function-app:
     if [ -n "$EXISTING_CONTAINER" ]; then
       echo "Found existing container, deleting..."
       az container delete --name function-worker --resource-group "${AZURE_RESOURCE_GROUP}" --yes
-      echo "✓ Old container deleted"
+      echo "Old container deleted"
       sleep 10
     else
       echo "No existing container found"
@@ -390,12 +386,12 @@ deploy-function-app:
       --registry-password $(az acr credential show --resource-group "${AZURE_RESOURCE_GROUP}" --name "${ACR_NAME}" --query "passwords[0].value" -o tsv) \
       --dns-name-label "function-worker-${AZURE_RESOURCE_GROUP}" \
       --restart-policy Always
-  - echo "✓ Container Instance deployed"
+  - echo "Container Instance deployed"
 
   - echo ""
   - echo "Step 6:Wait for container initialization"
   - sleep 30
-  - echo "✓ Container initialization delay complete"
+  - echo "Container initialization delay complete"
 
   - echo ""
   - echo "Step 7:Verify container health"
@@ -411,7 +407,7 @@ deploy-function-app:
         echo "Health check attempt $i/10..."
         HEALTH=$(curl -s -o /dev/null -w "%{http_code}" "http://${CONTAINER_IP}:7071/api/health" || echo "000")
         if [ "$HEALTH" = "200" ] || [ "$HEALTH" = "503" ]; then
-          echo "✓ Health endpoint responding with HTTP $HEALTH"
+          echo "Health endpoint responding with HTTP $HEALTH"
           break
         fi
         if [ $i -lt 10 ]; then
@@ -420,7 +416,7 @@ deploy-function-app:
         fi
       done
     else
-      echo "⚠️  Warning: Could not retrieve container FQDN"
+      echo "Warning: Could not retrieve container FQDN"
     fi
 
   - echo ""
@@ -462,11 +458,11 @@ health-check:
       echo "Camunda Response: $CAMUNDA_HEALTH"
       
       if echo "$CAMUNDA_HEALTH" | grep -q "default\|name"; then
-        echo "✅ Camunda is healthy!"
+        echo "Camunda is healthy!"
         CAMUNDA_READY=true
         break
       else
-        echo "⏳ Camunda not ready yet (attempt $ATTEMPT/$MAX_ATTEMPTS)"
+        echo "Camunda not ready yet (attempt $ATTEMPT/$MAX_ATTEMPTS)"
         if [ $ATTEMPT -lt $MAX_ATTEMPTS ]; then
           echo "Waiting 15 seconds before retry..."
           sleep 15
@@ -476,7 +472,7 @@ health-check:
     done
 
     if [ "$CAMUNDA_READY" = false ]; then
-      echo "❌ Camunda health check failed after $MAX_ATTEMPTS attempts!"
+      echo "Camunda health check failed after $MAX_ATTEMPTS attempts!"
       echo "Container may still be starting. Check Azure Portal for container logs."
       exit 1
     fi
@@ -485,9 +481,9 @@ health-check:
     PROCESSES=$(curl -s "${CAMUNDA_URL}/engine-rest/process-definition?latestVersion=true" | jq -r '.[].key' 2>/dev/null || echo "")
     echo "Deployed Processes: $PROCESSES"
     if echo "$PROCESSES" | grep -q "SubscriptionOrderProcess"; then
-      echo "✅ SubscriptionOrderProcess is deployed!"
+      echo "SubscriptionOrderProcess is deployed!"
     else
-      echo "⚠️  Warning: SubscriptionOrderProcess not found in deployed processes"
+      echo "Warning: SubscriptionOrderProcess not found in deployed processes"
       echo "This is expected if camunda-startup.sh deploys it on first container start."
     fi
   - echo "============================================"

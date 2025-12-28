@@ -104,7 +104,7 @@ resource "azurerm_role_assignment" "sp_acr_push" {
 }
 
 // Reference Service Principal from Bootstrap State
-// The Service Principal is managed separately by Admin accounts in bin-bootstrap/
+// The Service Principal is managed separately by Admin accounts in bootstrap/
 data "terraform_remote_state" "bootstrap" {
   backend = "azurerm"
   config = {

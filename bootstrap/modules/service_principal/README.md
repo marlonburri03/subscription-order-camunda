@@ -17,7 +17,7 @@ Der Service Principal kann sich **nicht selbst Berechtigungen erteilen**. Daher:
 #### 1. Initiales Deployment (lokal mit Admin)
 
 ```bash
-cd bin
+cd infra
 
 # Mit Admin-Account anmelden
 az login

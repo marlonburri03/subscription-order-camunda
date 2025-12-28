@@ -45,17 +45,17 @@ Die Zone `camunda.internal` löst `app.camunda.internal` zur Container-IP auf. D
 ## Code-Struktur
 
 ```
-bin/
+infra/
 ├── main.tf              # Hauptfile - ruft alle Module auf
 ├── variables.tf         # Variable declarations
 ├── terraform.tfvars     # Konkrete Werte
 ├── outputs.tf           # Outputs für VNet Peering
 └── modules/
-    ├── resource_group/  
-    ├── vnet/           
-    ├── container/      
-    ├── private_dns/    
-    └── role_assignment/ 
+  ├── resource_group/  
+  ├── vnet/           
+  ├── container/      
+  ├── private_dns/    
+  └── role_assignment/ 
 ```
 
 ## Was muss im Connectivity-Repo passieren?

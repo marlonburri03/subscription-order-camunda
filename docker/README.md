@@ -30,7 +30,7 @@ In der aktuellen Konfiguration werden alle Origins zugelassen, was für Entwickl
 
 ## Terraform Container-Modul
 
-Die Azure-seitige Bereitstellung des Camunda-Containers erfolgt über das Terraform-Modul `bin/modules/container`. Dieses Modul erstellt die gesamte Infrastruktur, die für den Betrieb notwendig ist.
+Die Azure-seitige Bereitstellung des Camunda-Containers erfolgt über das Terraform-Modul `infra/modules/container`. Dieses Modul erstellt die gesamte Infrastruktur, die für den Betrieb notwendig ist.
 
 Es definiert eine Azure Container Registry, in der die Custom Camunda Images abgelegt werden. Diese Registry dient als zentrale Quelle für die CI/CD-Pipeline und ermöglicht einen kontrollierten Image-Pull durch die Laufzeitumgebung. Zusätzlich wird eine Azure Container Instance erstellt, in der der Camunda-Container ausgeführt wird. CPU-, Speicher-, Port-Konfiguration und Netzwerkanbindung sind klar definiert.
 

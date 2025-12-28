@@ -485,7 +485,7 @@ Die Camunda Container Instance läuft in einem isolierten Virtual Network (VNet)
 
 Für den Zugriff auf die Camunda-Anwendung wird ein Application Gateway eingesetzt, das in einem separaten VNet (Connectivity-VNet) betrieben wird. Dieses VNet wird über VNet-Peering mit dem Camunda-VNet verbunden, sodass das Application Gateway über die Private DNS Zone den internen FQDN `app.camunda.internal` auflösen und auf den Container zugreifen kann. Die Authentifizierung der Container Instance gegenüber der Azure Container Registry erfolgt über eine Managed Identity mit der Rolle `AcrPull`, wodurch keine Passwörter oder Secrets im Code hinterlegt werden müssen. Diese Architektur stellt sicher, dass die Camunda-Anwendung sicher und hochverfügbar betrieben werden kann, ohne direkt aus dem Internet erreichbar zu sein.
 
-Eine detaillierte Dokumentation der Infrastruktur, einschliesslich Code-Struktur, Deployment-Ablauf und Konfigurationsoptionen, befindet sich in `bin/README.md`.
+Eine detaillierte Dokumentation der Infrastruktur, einschliesslich Code-Struktur, Deployment-Ablauf und Konfigurationsoptionen, befindet sich in `infra/README.md`.
 
 &nbsp;
 
@@ -557,7 +557,7 @@ Logische Hauptkomponenten und ihre Abhängigkeiten:
 
 ```mermaid
 graph LR
-    A["📦 Infrastructure as Code<br/>(bin/)"]
+  A["📦 Infrastructure as Code<br/>(infra/)"]
     B["🐳 Camunda Container<br/>(docker/)"]
     C["⚙️ BPMN Prozesse<br/>(processes/)"]
     D["🔗 Worker API<br/>(app/)"]
@@ -592,7 +592,7 @@ Jede Komponente wird in ihrer eigenen README dokumentiert. Die folgende Tabelle 
 | Nr. | Komponente | Ordner | Dokumentation | Beschreibung |
 |-----|-----------|--------|---------------|-------------|
 | 5.2.1 | **Bootstrap** | `bootstrap/` | [bootstrap/README.md](bootstrap/README.md) | Service Principal Setup, initiale Berechtigungen, State Storage |
-| 5.2.2 | **Infrastructure as Code** | `bin/` | [bin/README.md](bin/README.md) | Terraform-Module, Azure-Ressourcen, Netzwerk-Konfiguration |
+| 5.2.2 | **Infrastructure as Code** | `infra/` | [infra/README.md](infra/README.md) | Terraform-Module, Azure-Ressourcen, Netzwerk-Konfiguration |
 | 5.2.3 | **Camunda Container** | `docker/` | [docker/README.md](docker/README.md) | Custom Docker Image, Startup-Script, CORS & Environment Config |
 | 5.2.4 | **BPMN Prozesse** | `processes/` | [processes/README.md](processes/README.md) | Prozessmodellierung, External Task Pattern, Formulare |
 | 5.2.5 | **Worker API** | `app/` | [app/README.md](app/README.md) | Python Worker, REST-Endpunkte, Polling-Loop, Azure-Integration |
@@ -634,7 +634,7 @@ sequenceDiagram
 
 1. **Bootstrap (einmalig, manuell)**: Service Principal & Berechtigungen erstellen → siehe [bootstrap/README.md](bootstrap/README.md)
 2. **Docker Build & Push (CI)**: Images bauen und in die Registry pushen → siehe [docker/README.md](docker/README.md)
-3. **Terraform Apply**: Azure-Ressourcen (VNet, Registry, Container, DB) deployen; Image‑Tags referenzieren → siehe [bin/README.md](bin/README.md)
+3. **Terraform Apply**: Azure-Ressourcen (VNet, Registry, Container, DB) deployen; Image‑Tags referenzieren → siehe [infra/README.md](infra/README.md)
 4. **Process Deploy**: BPMN-Prozess wird vom Camunda-Container beim Start automatisch deployed → siehe [processes/README.md](processes/README.md)
 5. **Worker Start**: Worker-Container startet, lädt Secrets (Key Vault/MI) und pollt External Tasks → siehe [app/README.md](app/README.md)
 

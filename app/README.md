@@ -103,7 +103,7 @@ Siehe `requirements.txt` für alle installierten Python-Packages. Wichtigste sin
 
 Der Worker wird als Docker Container in Azure Container Instances deployt. Das Image wird gebaut und in die Container Registry gepusht, von wo aus es deployed wird.
 
-Siehe [`bin/modules/container`](../bin/modules/container) für die Terraform-Definition.
+Siehe [`infra/modules/container`](../infra/modules/container) für die Terraform-Definition.
 
 ## Integration mit Camunda
 
