@@ -422,9 +422,18 @@ __Lessons Learned:__
 
 ### 3.4.4 Sprint 3
 
+Im Sprint 3 steht die Stabilisierung des Bestellprozesses im Vordergrund. Nach den erfolgreichen Releases von MVP (Sprint 1) und MLP (Sprint 2) liegt der Fokus nun auf der Produktionsreife. Der Prozess soll durch Refactoring, Security-Verbesserungen und UI-Optimierungen auf ein Niveau gebracht werden, das einen zuverlässigen End-to-End-Durchlauf ohne kritische Fehler ermöglicht. Damit wird die Grundlage für das Minimum Marketable Product (MMP) geschaffen, das grundsätzlich für den Betriebseinsatz geeignet ist.
+
 __Sprint Planning:__
 
-Wird nach Sprintabschluss ergänzt.
+Wie in den vorherigen Sprints wurden zunächst alle User Storys gemäss den DoR-Kriterien aufbereitet, sodass sie ins Sprint Backlog aufgenommen werden konnten. Die Story Points wurden erneut anhand der Fibonacci-Skala geschätzt. Für Sprint 3 wurden insgesamt vier User Stories eingeteilt, die gemeinsam zur Erreichung des Sprintziels beitragen.
+
+Die User Stories umfassen die Verfeinerung des Bestellformulars mit erweiterter Validierung, das Refactoring der Python Worker-Struktur für bessere Wartbarkeit, die Optimierung der Terraform-Module sowie die vollständige Integration von Azure Key Vault für alle Secrets. Besonders die letztgenannte Story ist essentiell für die Produktionsreife, da sie die Sicherheitsanforderungen (siehe Risikoanalyse R2 und R3) adressiert und eine governance-konforme Secret-Verwaltung etabliert.
+
+Sprint 3 erstreckt sich vom __19. Dezember 2025__ bis zum __8. Januar 2026__ und fällt damit teilweise in die Weihnachts- und Ferienzeit, was bei der Planung dementsprechend berücksichtigt wurden. Das Ziel des Sprints besteht darin, ein Minimum Marketable Product (MMP) zu entwickeln, das durch Stabilität, Sicherheit und Benutzerfreundlichkeit überzeugt und einen zuverlässigen End-to-End-Durchlauf gewährleistet.
+
+![Sprint3Planning](./img/Sprint3Planning.png)
+*Screenshot von meinem Sprint 3 Backlog in Jira.*
 
 __Sprint Review:__
 
