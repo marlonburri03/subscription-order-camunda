@@ -264,7 +264,6 @@ build-and-push-container:
   - apply
   when: on_success
 
-
 # BPMN deployment and health check
 deploy-bpmn:
   stage: deploy-bpmn
@@ -290,7 +289,6 @@ deploy-bpmn:
   needs:
   - build-and-push-container
   allow_failure: false
-
 
 # External worker deployment with function
 deploy-function-app:
@@ -365,6 +363,22 @@ deploy-function-app:
     fi
 
     echo "Creating new function-worker container..."
+    # Build environment variables list with conditional SMTP settings
+    ENV_VARS="SIMULATION_MODE=${SIMULATION_MODE:-true}"
+    ENV_VARS="$ENV_VARS CAMUNDA_URL=http://camunda-dev-marlob.northeurope.azurecontainer.io:8080/engine-rest"
+
+    # Add SMTP variables only if they are set in GitLab CI/CD
+    if [ -n "${SMTP_HOST}" ]; then
+      ENV_VARS="$ENV_VARS SMTP_HOST=${SMTP_HOST}"
+      ENV_VARS="$ENV_VARS SMTP_PORT=${SMTP_PORT:-587}"
+      ENV_VARS="$ENV_VARS SMTP_USER=${SMTP_USER}"
+      ENV_VARS="$ENV_VARS SMTP_PASS=${SMTP_PASS}"
+      ENV_VARS="$ENV_VARS MAIL_FROM=${MAIL_FROM}"
+      echo "SMTP variables configured"
+    else
+      echo "Note: SMTP variables not set - email notifications will be skipped"
+    fi
+
     az container create \
       --name "function-worker" \
       --resource-group "${AZURE_RESOURCE_GROUP}" \
@@ -373,14 +387,7 @@ deploy-function-app:
       --cpu 1 \
       --memory 1 \
       --ports 7071 \
-      --environment-variables \
-        SIMULATION_MODE=${SIMULATION_MODE:-true} \
-        CAMUNDA_URL=http://camunda-dev-marlob.northeurope.azurecontainer.io:8080/engine-rest \
-        SMTP_HOST=${SMTP_HOST} \
-        SMTP_PORT=${SMTP_PORT:-587} \
-        SMTP_USER=${SMTP_USER} \
-        SMTP_PASS=${SMTP_PASS} \
-        MAIL_FROM=${MAIL_FROM} \
+      --environment-variables ${ENV_VARS} \
       --registry-login-server ${ACR_LOGIN_SERVER} \
       --registry-username $(az acr credential show --resource-group "${AZURE_RESOURCE_GROUP}" --name "${ACR_NAME}" --query username -o tsv) \
       --registry-password $(az acr credential show --resource-group "${AZURE_RESOURCE_GROUP}" --name "${ACR_NAME}" --query "passwords[0].value" -o tsv) \
