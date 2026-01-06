@@ -1,5 +1,5 @@
 // bootstrap state, sp management
-// this state is managed ONLY by Admin accounts locally
+// this state is managed only by admin accounts locally
 
 terraform {
   required_version = ">= 1.10.0"

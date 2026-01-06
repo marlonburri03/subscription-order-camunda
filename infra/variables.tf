@@ -66,10 +66,9 @@ variable "container_image" {
 variable "container_ip_address_type" {
   description = "The type of IP address to assign to the container group (e.g., Public, Private)."
   type        = string
-  default     = "Public"
 }
 
-// user assigned identity for ACI
+// user assigned identity for aci
 variable "aci_identity_name" {
   type        = string
   description = "The name of the user-assigned managed identity for ACI"
@@ -81,7 +80,6 @@ variable "role_assignments" {
     role_definition_name = string
     scope                = string
   }))
-  default = []
 }
 
 // virtual network
@@ -93,47 +91,40 @@ variable "vnet_name" {
 variable "vnet_address_space" {
   type        = list(string)
   description = "The address space for the virtual network"
-  default     = ["10.20.7.0/24"]
 }
 
 variable "aci_subnet_name" {
   type        = string
   description = "The name of the ACI subnet"
-  default     = "subnet-aci"
 }
 
 variable "aci_subnet_address_prefix" {
   type        = list(string)
   description = "The address prefix for the ACI subnet"
-  default     = ["10.20.7.0/26"]
 }
 
 variable "default_subnet_name" {
   type        = string
   description = "The name of the default subnet"
-  default     = "subnet-default"
 }
 
 variable "default_subnet_address_prefix" {
   type        = list(string)
   description = "The address prefix for the default subnet"
-  default     = ["10.20.7.64/26"]
 }
 
-// private DNS zone
+// private dns zone
 variable "private_dns_zone_name" {
   type        = string
   description = "The name of the private DNS zone"
-  default     = "camunda.internal"
 }
 
 variable "dns_record_name" {
   type        = string
   description = "The DNS A record name for the container"
-  default     = "app"
 }
 
-// postgreSQL database
+// postgresql database
 variable "postgres_server_name" {
   type        = string
   description = "The name of the PostgreSQL Flexible Server"
@@ -168,23 +159,75 @@ variable "key_vault_name" {
   description = "The name of the Key Vault (must be globally unique, 3-24 characters)"
 }
 
+variable "key_vault_sku_name" {
+  type        = string
+  description = "The SKU name for the Key Vault. Possible values are standard and premium."
+}
+
+variable "key_vault_soft_delete_retention_days" {
+  type        = number
+  description = "The number of days that items should be retained for once soft-deleted (7-90 days)"
+}
+
+variable "key_vault_purge_protection_enabled" {
+  type        = bool
+  description = "Whether purge protection is enabled. Recommended for production."
+}
+
 variable "key_vault_allowed_ips" {
   type        = list(string)
   description = "List of IP addresses (CIDR format) allowed to access Key Vault. Include GitLab runner and admin IPs."
-  default     = []
 }
 
 variable "key_vault_public_access_enabled" {
   type        = bool
   description = "Enable public network access to Key Vault. Set to true for GitLab.com runners, false for production with self-hosted runners."
-  default     = true
 }
 
-// azure EA configuration
+variable "key_vault_network_acls_bypass" {
+  type        = string
+  description = "Specifies which traffic can bypass the network rules. Possible values are AzureServices and None."
+}
+
+variable "key_vault_network_acls_default_action" {
+  type        = string
+  description = "The default action when no rule matches. Possible values are Allow and Deny."
+}
+
+variable "key_vault_sp_client_id_secret_name" {
+  type        = string
+  description = "The name of the Key Vault secret for the Service Principal Client ID"
+}
+
+variable "key_vault_sp_client_secret_secret_name" {
+  type        = string
+  description = "The name of the Key Vault secret for the Service Principal Client Secret"
+}
+
+variable "key_vault_sp_tenant_id_secret_name" {
+  type        = string
+  description = "The name of the Key Vault secret for the Tenant ID"
+}
+
+variable "key_vault_enrollment_account_id_secret_name" {
+  type        = string
+  description = "The name of the Key Vault secret for the Enrollment Account ID"
+}
+
+variable "key_vault_camunda_password_secret_name" {
+  type        = string
+  description = "The name of the Key Vault secret for the Camunda password"
+}
+
+variable "key_vault_postgres_password_secret_name" {
+  type        = string
+  description = "The name of the Key Vault secret for the PostgreSQL password"
+}
+
+// azure ea configuration
 variable "enrollment_account_id" {
   type        = string
   description = "The Azure Enterprise Agreement Enrollment Account ID for subscription creation"
-  default     = ""
   sensitive   = true
 }
 
@@ -192,11 +235,9 @@ variable "enrollment_account_id" {
 variable "environment" {
   type        = string
   description = "The environment name (dev, staging, production)"
-  default     = "dev"
 }
 
 variable "simulation_mode" {
   type        = string
   description = "Enable simulation mode for subscription creation (true/false)"
-  default     = "true"
 }

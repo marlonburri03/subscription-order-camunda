@@ -1,7 +1,7 @@
 // data source for current subscription
 data "azurerm_subscription" "current" {}
 
-// data source for current Azure AD config
+// data source for current azure ad config
 data "azuread_client_config" "current" {}
 
 // create the app registration
@@ -31,7 +31,7 @@ resource "azuread_application_password" "camunda_sp_secret" {
   end_date       = var.secret_expiration_date
 }
 
-// assign contributor to the Service Principal
+// assign contributor to the service principal
 resource "azurerm_role_assignment" "camunda_contributor" {
   scope                            = data.azurerm_subscription.current.id
   role_definition_name             = var.role_definition_name
@@ -56,7 +56,7 @@ resource "azurerm_role_assignment" "storage_blob_contributor" {
   }
 }
 
-// assign contributor to the Service Principal on Target Subscription (Camunda-Dev)
+// assign contributor to the service principal on target subscription (camunda-dev)
 resource "azurerm_role_assignment" "camunda_contributor_target" {
   count                            = var.target_subscription_id != "" ? 1 : 0
   scope                            = "/subscriptions/${var.target_subscription_id}"
@@ -69,7 +69,7 @@ resource "azurerm_role_assignment" "camunda_contributor_target" {
   }
 }
 
-// assign User Access Administrator role for Service Principal on Target Subscription
+// assign user access administrator role for service principal on target subscription
 resource "azurerm_role_assignment" "user_access_admin_target" {
   count                            = var.target_subscription_id != "" ? 1 : 0
   scope                            = "/subscriptions/${var.target_subscription_id}"

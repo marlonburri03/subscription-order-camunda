@@ -66,18 +66,15 @@ variable "subnet_ids" {
 variable "db_url" {
   description = "PostgreSQL JDBC connection URL"
   type        = string
-  default     = ""
 }
 
 variable "db_username" {
   description = "PostgreSQL database username"
   type        = string
-  default     = ""
 }
 
 variable "db_password" {
   description = "PostgreSQL database password"
   type        = string
   sensitive   = true
-  default     = ""
 }

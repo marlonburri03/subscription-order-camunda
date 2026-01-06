@@ -16,7 +16,6 @@ variable "location" {
 variable "postgres_admin_username" {
   description = "PostgreSQL administrator username"
   type        = string
-  default     = "camundaadmin"
 }
 
 variable "postgres_admin_password" {
@@ -28,5 +27,4 @@ variable "postgres_admin_password" {
 variable "tags" {
   description = "Tags to apply to resources"
   type        = map(string)
-  default     = {}
 }

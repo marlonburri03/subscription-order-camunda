@@ -1,4 +1,4 @@
-// PostgreSQL Flexible Server
+// postgresql flexible server
 resource "azurerm_postgresql_flexible_server" "camunda" {
   name                   = var.postgres_server_name
   resource_group_name    = var.resource_group_name
@@ -13,7 +13,7 @@ resource "azurerm_postgresql_flexible_server" "camunda" {
   tags = var.tags
 }
 
-// PostgreSQL Database
+// postgresql database
 resource "azurerm_postgresql_flexible_server_database" "camunda" {
   name      = "camunda"
   server_id = azurerm_postgresql_flexible_server.camunda.id
@@ -21,7 +21,7 @@ resource "azurerm_postgresql_flexible_server_database" "camunda" {
   charset   = "UTF8"
 }
 
-// Firewall Rule für Azure Services
+// firewall rule für azure services
 resource "azurerm_postgresql_flexible_server_firewall_rule" "azure_services" {
   name             = "allow-azure-services"
   server_id        = azurerm_postgresql_flexible_server.camunda.id

@@ -1,41 +1,38 @@
 variable "service_principal_name" {
-  description = "Name of the Service Principal"
+  description = "name of the service principal"
   type        = string
 }
 
 variable "secret_expiration_date" {
-  description = "Expiration date for the client secret (RFC3339 format)"
+  description = "expiration date for the client secret (RFC3339 format)"
   type        = string
 }
 
 variable "role_definition_name" {
-  description = "Azure role to assign to the Service Principal"
+  description = "azure role to assign to the service principal"
   type        = string
 }
 
 variable "resource_group_name" {
-  description = "Name of the resource group (for reference)"
+  description = "name of the resource group (for reference)"
   type        = string
 }
 
 variable "location" {
-  description = "Azure region"
+  description = "azure region"
   type        = string
 }
 
 variable "tfstate_storage_account_id" {
-  description = "Resource ID of the Storage Account containing Terraform state files (optional)"
+  description = "resource id of the storage account containing terraform state files (optional)"
   type        = string
-  default     = ""
 }
 variable "target_subscription_id" {
-  description = "Target subscription ID where resources will be deployed (Camunda-Dev)"
+  description = "target subscription id where resources will be deployed (camunda-dev)"
   type        = string
-  default     = ""
 }
 
 variable "acr_resource_id" {
-  description = "Resource ID of the Azure Container Registry for AcrPush role assignment"
+  description = "resource id of the azure container registry for acrpush role assignment"
   type        = string
-  default     = ""
 }

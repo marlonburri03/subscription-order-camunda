@@ -1,4 +1,4 @@
-// Data source for current client
+// data source for current client
 data "azurerm_client_config" "current" {}
 
 // create key vault
@@ -13,20 +13,20 @@ resource "azurerm_key_vault" "vault" {
   sku_name                      = var.sku_name
   public_network_access_enabled = var.public_network_access_enabled
 
-  // network ACLs
+  // network acls
   network_acls {
     bypass         = var.network_acls_bypass
     default_action = var.network_acls_default_action
     ip_rules       = var.allowed_ip_ranges
 
-    // allow access from VNet subnets
+    // allow access from vnet subnets
     virtual_network_subnet_ids = var.allowed_subnet_ids
   }
 
   tags = var.tags
 }
 
-// access policy for the current user/service principal (for Terraform management)
+// access policy for the current user/service principal (for terraform management)
 resource "azurerm_key_vault_access_policy" "terraform" {
   key_vault_id = azurerm_key_vault.vault.id
   tenant_id    = data.azurerm_client_config.current.tenant_id
@@ -51,7 +51,7 @@ resource "azurerm_key_vault_access_policy" "terraform" {
   ]
 }
 
-// access policy for ACI User Assigned Managed Identity
+// access policy for aci user assigned managed identity
 resource "azurerm_key_vault_access_policy" "aci" {
   count        = var.aci_principal_id != "" ? 1 : 0
   key_vault_id = azurerm_key_vault.vault.id
@@ -91,7 +91,7 @@ resource "azurerm_key_vault_secret" "sp_tenant_id" {
   depends_on = [azurerm_key_vault_access_policy.terraform]
 }
 
-// store enrollment account id for EA subscription creation
+// store enrollment account id for ea subscription creation
 resource "azurerm_key_vault_secret" "enrollment_account_id" {
   count        = var.enrollment_account_id != "" ? 1 : 0
   name         = var.enrollment_account_id_secret_name

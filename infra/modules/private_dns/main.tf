@@ -1,11 +1,11 @@
-// create private DNS zone
+// create private dns zone
 resource "azurerm_private_dns_zone" "camunda" {
   name                = var.private_dns_zone_name
   resource_group_name = var.resource_group_name
   tags                = var.tags
 }
 
-// link private DNS zone to VNet
+// link private dns zone to vnet
 resource "azurerm_private_dns_zone_virtual_network_link" "camunda" {
   name                  = "${var.vnet_name}-link"
   resource_group_name   = var.resource_group_name
@@ -15,7 +15,7 @@ resource "azurerm_private_dns_zone_virtual_network_link" "camunda" {
   tags                  = var.tags
 }
 
-// create A record for container instance
+// create a record for container instance
 resource "azurerm_private_dns_a_record" "camunda" {
   name                = var.dns_record_name
   zone_name           = azurerm_private_dns_zone.camunda.name

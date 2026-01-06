@@ -1,4 +1,4 @@
-// create managed identity for ACI
+// create managed identity for aci
 resource "azurerm_user_assigned_identity" "aci" {
   resource_group_name = module.resource_group.resource_group_name
   location            = var.default_location
@@ -30,7 +30,7 @@ module "vnet" {
   depends_on = [module.resource_group]
 }
 
-// create PostgreSQL database for Camunda
+// create postgresql database for camunda
 module "postgres" {
   source                  = "./modules/postgres"
   postgres_server_name    = var.postgres_server_name
@@ -56,20 +56,20 @@ module "container" {
   container_ip_address_type   = var.container_ip_address_type
   container_port              = var.container_port
   container_image             = var.container_image
-  // Pass user-assigned identity ID for ACI authentication
+  // pass user-assigned identity ID for ACI authentication
   aci_identity_id = azurerm_user_assigned_identity.aci.id
-  // PostgreSQL connection details for Camunda database
+  // postgresql connection details for camunda database
   db_url      = module.postgres.connection_string
   db_username = var.postgres_admin_username
   db_password = var.postgres_admin_password
-  // Enable VNet integration for Private IP
+  // enable vnet integration for private ip
   subnet_ids = var.container_ip_address_type == "Private" ? [module.vnet.aci_subnet_id] : []
   tags       = var.tags
 
   depends_on = [module.vnet, module.postgres]
 }
 
-// create private DNS zone and A record for container (only for Private IP)
+// create private dns zone and a record for container (only for private ip)
 module "private_dns" {
   count = var.container_ip_address_type == "Private" ? 1 : 0
 
@@ -96,15 +96,15 @@ module "role_assignment" {
   container_group_principal_id = azurerm_user_assigned_identity.aci.principal_id
 }
 
-// grant sp AcrPush rights for GitLab CI/CD
+// grant sp acrpush rights for gitlab ci/cd
 resource "azurerm_role_assignment" "sp_acr_push" {
   scope                = module.container.container_registry_id
   role_definition_name = "AcrPush"
   principal_id         = data.terraform_remote_state.bootstrap.outputs.service_principal_object_id
 }
 
-// Reference Service Principal from Bootstrap State
-// The Service Principal is managed separately by Admin accounts in bootstrap/
+// reference service principal from bootstrap state
+// the service principal is managed separately by admin accounts in bootstrap/
 data "terraform_remote_state" "bootstrap" {
   backend = "azurerm"
   config = {
@@ -124,15 +124,20 @@ module "key_vault" {
   location            = var.default_location
   resource_group_name = module.resource_group.resource_group_name
 
-  // Network configuration: public access for GitLab.com runners (dev) or deny for self-hosted runners (prod)
-  public_network_access_enabled = var.key_vault_public_access_enabled
-  network_acls_default_action   = var.key_vault_public_access_enabled ? "Allow" : "Deny"
-  network_acls_bypass           = "AzureServices"
+  // key vault configuration
+  sku_name                   = var.key_vault_sku_name
+  soft_delete_retention_days = var.key_vault_soft_delete_retention_days
+  purge_protection_enabled   = var.key_vault_purge_protection_enabled
 
-  // allow access from GitLab runner and any admin IPs
+  // network configuration: public access for gitlab.com runners (dev) or deny for self-hosted runners (prod)
+  public_network_access_enabled = var.key_vault_public_access_enabled
+  network_acls_default_action   = var.key_vault_network_acls_default_action
+  network_acls_bypass           = var.key_vault_network_acls_bypass
+
+  // allow access from gitlab runner and any admin ips
   allowed_ip_ranges = var.key_vault_allowed_ips
 
-  // allow access from VNet subnets
+  // allow access from vnet subnets
   allowed_subnet_ids = [
     module.vnet.default_subnet_id,
     module.vnet.aci_subnet_id
@@ -143,15 +148,23 @@ module "key_vault" {
   sp_client_secret = data.terraform_remote_state.bootstrap.outputs.service_principal_client_secret
   sp_tenant_id     = data.terraform_remote_state.bootstrap.outputs.service_principal_tenant_id
 
-  // pass ACI principal ID for access policy
+  // key vault secret names for service principal
+  sp_client_id_secret_name     = var.key_vault_sp_client_id_secret_name
+  sp_client_secret_secret_name = var.key_vault_sp_client_secret_secret_name
+  sp_tenant_id_secret_name     = var.key_vault_sp_tenant_id_secret_name
+
+  // pass aci principal id for access policy
   aci_principal_id = azurerm_user_assigned_identity.aci.principal_id
 
-  // store enrollment account ID
-  enrollment_account_id = var.enrollment_account_id
+  // store enrollment account id
+  enrollment_account_id             = var.enrollment_account_id
+  enrollment_account_id_secret_name = var.key_vault_enrollment_account_id_secret_name
 
-  // store camunda and postgreSQL passwords
-  camunda_password  = var.camunda_password
-  postgres_password = var.postgres_admin_password
+  // store camunda and postgresql passwords
+  camunda_password              = var.camunda_password
+  camunda_password_secret_name  = var.key_vault_camunda_password_secret_name
+  postgres_password             = var.postgres_admin_password
+  postgres_password_secret_name = var.key_vault_postgres_password_secret_name
 
   tags = var.tags
 

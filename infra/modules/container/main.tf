@@ -16,10 +16,10 @@ resource "azurerm_container_group" "camunda" {
   os_type             = var.container_os_type
   ip_address_type     = var.container_ip_address_type
 
-  // set dns label only for public IPs
+  // set dns label only for public ips
   dns_name_label = var.container_ip_address_type == "Public" ? var.dns_name_label : null
 
-  // assign subnet ids only for private IPs
+  // assign subnet ids only for private ips
   subnet_ids = var.container_ip_address_type == "Private" ? var.subnet_ids : null
 
   identity {
@@ -27,7 +27,7 @@ resource "azurerm_container_group" "camunda" {
     identity_ids = [var.aci_identity_id]
   }
 
-  // image pull credentials for ACR
+  // image pull credentials for acr
   image_registry_credential {
     server   = azurerm_container_registry.camunda.login_server
     username = azurerm_container_registry.camunda.admin_username

@@ -86,7 +86,7 @@ output "service_principal_object_id" {
   value       = data.terraform_remote_state.bootstrap.outputs.service_principal_object_id
 }
 
-// postgreSQL outputs
+// postgresql outputs
 output "postgres_fqdn" {
   description = "The FQDN of the PostgreSQL server"
   value       = module.postgres.postgres_fqdn

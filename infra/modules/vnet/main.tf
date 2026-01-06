@@ -7,7 +7,7 @@ resource "azurerm_virtual_network" "camunda" {
   tags                = var.tags
 }
 
-// create subnet for ACI with delegation
+// create subnet for aci with delegation
 resource "azurerm_subnet" "aci" {
   name                 = var.aci_subnet_name
   resource_group_name  = var.resource_group_name
