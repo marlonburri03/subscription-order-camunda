@@ -295,12 +295,14 @@ build-and-push-container:
   - docker push ${ACR_LOGIN_SERVER}/camunda-platform:${CI_COMMIT_SHORT_SHA}
   - docker push ${ACR_LOGIN_SERVER}/camunda-platform:latest
   - echo "Container image pushed successfully!"
-  - echo "Restarting Camunda Container Instance to use new image..."
+  - echo "Updating Camunda Container Instance to use new image..."
   - |
     # Try to restart container if it exists
     echo "Checking if container '${CONTAINER_NAME}' exists in resource group '${AZURE_RESOURCE_GROUP}'..."
     if az container show --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" &>/dev/null; then
-      echo "[OK] Container found, restarting..."
+      echo "[OK] Container found, updating image to latest..."
+      az container update --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --image ${ACR_LOGIN_SERVER}/camunda-platform:latest
+      echo "[OK] Image updated, restarting container..."
       az container restart --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}"
       echo "[OK] Container restarted successfully with new image!"
     else
