@@ -287,16 +287,20 @@ build-and-push-container:
   - echo "Container image pushed successfully!"
   - echo "Restarting Camunda Container Instance to use new image..."
   - |
-    # Check if container exists before restart (graceful degradation)
-    CONTAINER_EXISTS=$(az container show --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" 2>/dev/null || echo "")
-    if [ -z "$CONTAINER_EXISTS" ]; then
-      echo "Container ${CONTAINER_NAME} does not exist yet (normal on first deployment)"
-      echo "Infrastructure will be created on next 'infra/' directory push"
-      echo "✓ Docker image built and pushed to ACR successfully"
-      echo "✓ Container will start automatically after infrastructure deployment"
-    else
+    # Try to restart container if it exists
+    echo "Checking if container '${CONTAINER_NAME}' exists in resource group '${AZURE_RESOURCE_GROUP}'..."
+    if az container show --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" &>/dev/null; then
+      echo "[OK] Container found, restarting..."
       az container restart --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}"
-      echo "✓ Container Instance restarted successfully!"
+      echo "[OK] Container restarted successfully with new image!"
+    else
+      echo "[WARN] Container '${CONTAINER_NAME}' not found"
+      echo "[INFO] This is normal if infrastructure hasn't been deployed yet"
+      echo "[INFO] Available containers in resource group:"
+      az container list --resource-group "${AZURE_RESOURCE_GROUP}" --query "[].{Name:name,Status:containers[0].instanceView.currentState.state}" -o table || echo "  (none)"
+      echo ""
+      echo "[OK] Docker image successfully built and pushed to ACR"
+      echo "[INFO] Container will use the new image once infrastructure is deployed"
     fi
   when: on_success
   allow_failure: false
@@ -337,6 +341,10 @@ deploy-bpmn:
   - echo "BPMN deployment completed!"
   when: on_success
   allow_failure: false
+  # Run independently of infrastructure deployment
+  needs:
+  - job: build-and-push-container
+    optional: true
 
 # External worker deployment with function
 deploy-function-app:
@@ -494,6 +502,10 @@ deploy-function-app:
     name: function-worker
     action: prepare
   allow_failure: false
+  # Run independently of infrastructure deployment
+  needs:
+  - job: apply
+    optional: true
 
 health-check:
   stage: health-check
@@ -559,3 +571,11 @@ health-check:
   - echo "============================================"
   when: always
   allow_failure: true
+  # Run independently of other deployments
+  needs:
+  - job: build-and-push-container
+    optional: true
+  - job: deploy-function-app
+    optional: true
+  - job: deploy-bpmn
+    optional: true
