@@ -287,16 +287,17 @@ build-and-push-container:
   - echo "Container image pushed successfully!"
   - echo "Restarting Camunda Container Instance to use new image..."
   - |
-    # Check if container exists before restart (required!)
+    # Check if container exists before restart (graceful degradation)
     CONTAINER_EXISTS=$(az container show --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" 2>/dev/null || echo "")
     if [ -z "$CONTAINER_EXISTS" ]; then
-      echo "ERROR: Container ${CONTAINER_NAME} does not exist!"
-      echo "This means infrastructure has not been deployed yet."
-      echo "Solution: Push changes to 'infra/' directory to trigger infrastructure deployment."
-      exit 1
+      echo "Container ${CONTAINER_NAME} does not exist yet (normal on first deployment)"
+      echo "Infrastructure will be created on next 'infra/' directory push"
+      echo "✓ Docker image built and pushed to ACR successfully"
+      echo "✓ Container will start automatically after infrastructure deployment"
+    else
+      az container restart --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}"
+      echo "✓ Container Instance restarted successfully!"
     fi
-    az container restart --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}"
-    echo "Container Instance restarted successfully!"
   when: on_success
   allow_failure: false
   # Wait for apply to finish IF it's running (infra changes), but don't require it

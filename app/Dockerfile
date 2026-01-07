@@ -14,8 +14,11 @@ COPY requirements.txt .
 # Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy application code
+# Copy application code and modules
 COPY function_app.py .
+COPY config.py .
+COPY utils.py .
+COPY services/ ./services/
 
 # Expose port (if needed for monitoring)
 EXPOSE 7071
