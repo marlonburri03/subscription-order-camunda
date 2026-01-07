@@ -282,7 +282,11 @@ build-and-push-container:
       --query ipAddress.fqdn -o tsv 2>/dev/null || echo "")
     if [ -n "$FUNCTION_FQDN" ]; then
       echo "Found function-worker FQDN: $FUNCTION_FQDN"
+      echo "Before injection:"
+      grep "API_BASE_URL:" frontend/config.js || echo "API_BASE_URL not found"
       sed -i.bak "s#API_BASE_URL: ''#API_BASE_URL: 'http://$FUNCTION_FQDN:7071/api'#" frontend/config.js || true
+      echo "After injection:"
+      grep "API_BASE_URL:" frontend/config.js || echo "API_BASE_URL not found"
       echo "Injected API_BASE_URL into frontend/config.js"
     else
       echo "No function-worker FQDN found yet; leaving API_BASE_URL empty"
