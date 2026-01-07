@@ -304,9 +304,11 @@ build-and-push-container:
     fi
   when: on_success
   allow_failure: false
-  # Wait for apply to finish IF it's running (infra changes), but don't require it
+  # Wait for infrastructure deployment if running
   needs:
   - job: apply
+    optional: true
+  - job: validate-and-plan
     optional: true
 
 # BPMN deployment and health check
@@ -341,9 +343,11 @@ deploy-bpmn:
   - echo "BPMN deployment completed!"
   when: on_success
   allow_failure: false
-  # Run independently of infrastructure deployment
+  # Requires Camunda to be running
   needs:
   - job: build-and-push-container
+    optional: true
+  - job: apply
     optional: true
 
 # External worker deployment with function
@@ -502,9 +506,11 @@ deploy-function-app:
     name: function-worker
     action: prepare
   allow_failure: false
-  # Run independently of infrastructure deployment
+  # Requires ACR to exist (from apply)
   needs:
   - job: apply
+    optional: true
+  - job: validate-and-plan
     optional: true
 
 health-check:
@@ -571,8 +577,10 @@ health-check:
   - echo "============================================"
   when: always
   allow_failure: true
-  # Run independently of other deployments
+  # Wait for all deployments that ran
   needs:
+  - job: apply
+    optional: true
   - job: build-and-push-container
     optional: true
   - job: deploy-function-app
