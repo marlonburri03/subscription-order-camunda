@@ -293,22 +293,21 @@ build-and-push-container:
     fi
   - echo "Logging into ACR..."
   - az acr login --name "${ACR_NAME}"
-  - echo "Building Docker image..."
-  - docker build -f docker/Dockerfile -t ${ACR_LOGIN_SERVER}/camunda-platform:${CI_COMMIT_SHORT_SHA} -t ${ACR_LOGIN_SERVER}/camunda-platform:latest .
+  - echo "Building Docker image (no-cache to ensure fresh build)..."
+  - docker build --no-cache --pull -f docker/Dockerfile -t ${ACR_LOGIN_SERVER}/camunda-platform:${CI_COMMIT_SHORT_SHA} -t ${ACR_LOGIN_SERVER}/camunda-platform:latest .
   - echo "Pushing image to ACR..."
   - docker push ${ACR_LOGIN_SERVER}/camunda-platform:${CI_COMMIT_SHORT_SHA}
   - docker push ${ACR_LOGIN_SERVER}/camunda-platform:latest
   - echo "Container image pushed successfully!"
-  - echo "Updating Camunda Container Instance to use new image..."
+  - echo "Recreating Camunda Container Instance with new image..."
   - |
-    # Try to restart container if it exists
+    # Delete and recreate container to force pull of new image
     echo "Checking if container '${CONTAINER_NAME}' exists in resource group '${AZURE_RESOURCE_GROUP}'..."
     if az container show --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" &>/dev/null; then
-      echo "[OK] Container found, updating image to latest..."
-      az container update --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --image ${ACR_LOGIN_SERVER}/camunda-platform:latest
-      echo "[OK] Image updated, restarting container..."
-      az container restart --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}"
-      echo "[OK] Container restarted successfully with new image!"
+      echo "[OK] Container found, deleting to force new image pull..."
+      az container delete --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --yes
+      echo "[OK] Container deleted, waiting 10 seconds..."
+      sleep 10
     else
       echo "[WARN] Container '${CONTAINER_NAME}' not found"
       echo "[INFO] This is normal if infrastructure hasn't been deployed yet"
