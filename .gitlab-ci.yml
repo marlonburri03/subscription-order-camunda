@@ -31,9 +31,9 @@
 stages:
 - validate-plan
 - apply
+- deploy-function
 - build-container
 - deploy-bpmn
-- deploy-function
 - health-check
 
 workflow:
