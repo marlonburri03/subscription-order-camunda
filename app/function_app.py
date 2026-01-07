@@ -8,6 +8,12 @@ This is a clean, maintainable FaaS implementation following best practices:
 - Comprehensive error handling
 - Proper logging
 - Testable code structure
+
+Features:
+- Email confirmation after successful subscription order
+- Camunda BPMN process integration
+- Azure Subscription Management API
+- Graceful degradation (SMTP optional)
 """
 
 import azure.functions as func
