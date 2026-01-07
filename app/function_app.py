@@ -425,7 +425,8 @@ def send_confirmation_email(req: func.HttpRequest) -> func.HttpResponse:
             return func.HttpResponse(
                 json.dumps({"success": True, "message": "Skipped (SMTP not configured)"}),
                 status_code=200,
-                mimetype="application/json"
+                mimetype="application/json",
+                headers={"Access-Control-Allow-Origin": "*"}
             )
         
         # Prepare email
@@ -457,14 +458,16 @@ def send_confirmation_email(req: func.HttpRequest) -> func.HttpResponse:
             return func.HttpResponse(
                 json.dumps({"success": True, "message": "Email sent successfully"}),
                 status_code=200,
-                mimetype="application/json"
+                mimetype="application/json",
+                headers={"Access-Control-Allow-Origin": "*"}
             )
         else:
             # Email is non-critical, don't fail the order
             return func.HttpResponse(
                 json.dumps({"success": True, "message": "Order received (email delivery failed)"}),
                 status_code=200,
-                mimetype="application/json"
+                mimetype="application/json",
+                headers={"Access-Control-Allow-Origin": "*"}
             )
     
     except Exception as e:
@@ -473,5 +476,6 @@ def send_confirmation_email(req: func.HttpRequest) -> func.HttpResponse:
         return func.HttpResponse(
             json.dumps({"success": True, "message": "Order received (email service unavailable)"}),
             status_code=200,
-            mimetype="application/json"
+            mimetype="application/json",
+            headers={"Access-Control-Allow-Origin": "*"}
         )

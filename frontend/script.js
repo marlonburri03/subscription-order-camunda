@@ -307,6 +307,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 console.log(`✓ Process started for ${environment}:`, data);
                 return {
                     environment: environment,
+                    subscriptionName: subscriptionName,
                     processId: data.id,
                     success: true
                 };
@@ -322,11 +323,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 
                 if (successful.length > 0) {
                     const successCount = successful.length;
-                    showMultiSuccess(successful.map(r => r.value));
-                    
+                    const successValues = successful.map(r => r.value);
+                    showMultiSuccess(successValues);
+
+                    // Wähle einen repräsentativen Namen (erster Erfolg)
+                    const representativeName = successValues[0]?.subscriptionName || `${projectName}`;
+
                     // Send confirmation email after successful submission
                     sendConfirmationEmail({
-                        subscriptionName: subscriptionName,
+                        subscriptionName: representativeName,
                         projectName: projectName,
                         subscriptionType: subscriptionType,
                         workload: subscriptionType === 'production' ? 'Production' : 'DevTest',
