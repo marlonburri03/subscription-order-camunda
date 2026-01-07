@@ -4,7 +4,7 @@ Email Service for sending notifications
 import logging
 import smtplib
 from email.message import EmailMessage
-from typing import Optional
+from typing import Optional, Sequence
 
 logger = logging.getLogger(__name__)
 
@@ -15,9 +15,10 @@ def send_email_notification(
     smtp_user: str,
     smtp_pass: str,
     mail_from: str,
-    to_email: str,
+    to_emails: Sequence[str],
     subject: str,
-    body: str
+    body: str,
+    html_body: Optional[str] = None
 ) -> bool:
     """
     Send an email via SMTP
@@ -28,21 +29,30 @@ def send_email_notification(
             logger.warning("SMTP not configured (missing env vars), skipping email notification")
             return False
 
+        # Normalize recipients and drop empties
+        recipients = [addr for addr in (to_emails or []) if addr]
+        if not recipients:
+            logger.warning("No recipients provided for email notification")
+            return False
+
         msg = EmailMessage()
         msg["From"] = mail_from
-        msg["To"] = to_email
+        msg["To"] = ", ".join(recipients)
         msg["Subject"] = subject
-        msg.set_content(body)
+        msg.set_content(body or "")
+
+        if html_body:
+            msg.add_alternative(html_body, subtype="html")
 
         with smtplib.SMTP(smtp_host, smtp_port) as server:
             server.starttls()
             server.login(smtp_user, smtp_pass)
             server.send_message(msg)
 
-        logger.info(f"Notification email sent to {to_email}")
+        logger.info(f"Notification email sent to {recipients}")
         return True
     except Exception as e:
-        logger.error(f"Failed to send email to {to_email}: {e}")
+        logger.error(f"Failed to send email to {recipients}: {e}")
         return False
 
 

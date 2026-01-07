@@ -420,7 +420,7 @@ def send_confirmation_email(req: func.HttpRequest) -> func.HttpResponse:
                 )
         
         # Skip email if SMTP not configured
-        if not config.SMTP_HOST or not config.SMTP_USER:
+        if not (config.SMTP_HOST and config.SMTP_USER and config.SMTP_PASS and config.MAIL_FROM):
             logger.warning("SMTP not configured - skipping email in development mode")
             return func.HttpResponse(
                 json.dumps({"success": True, "message": "Skipped (SMTP not configured)"}),
@@ -437,20 +437,23 @@ def send_confirmation_email(req: func.HttpRequest) -> func.HttpResponse:
         html_body = generate_confirmation_email_html(req_body)
         text_body = generate_confirmation_email_text(req_body)
         
-        # Send email
+        # Collect recipients and send email (HTML + text)
         recipients = [responsible_email]
         if second_email:
             recipients.append(second_email)
-        
+
+        logger.info(f"Attempting to send confirmation email via SMTP host {config.SMTP_HOST} to {recipients}")
+
         success = send_email_notification(
             smtp_host=config.SMTP_HOST,
             smtp_port=config.SMTP_PORT,
             smtp_user=config.SMTP_USER,
             smtp_pass=config.SMTP_PASS,
             mail_from=config.MAIL_FROM,
-            to_email=responsible_email,
+            to_emails=recipients,
             subject=subject,
-            body=text_body
+            body=text_body,
+            html_body=html_body
         )
         
         if success:

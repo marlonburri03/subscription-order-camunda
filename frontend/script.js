@@ -14,6 +14,7 @@ console.log('Simulation Mode:', SIMULATION_MODE);
 
 // Backend (function-worker) API base
 const API_BASE = (window.CONFIG?.API_BASE_URL || '/api').replace(/\/$/, '');
+console.log('API Base:', API_BASE);
 
 document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('orderForm');
@@ -329,8 +330,19 @@ document.addEventListener('DOMContentLoaded', function() {
                     const successValues = successful.map(r => r.value);
                     showMultiSuccess(successValues);
 
-                    // Wähle einen repräsentativen Namen (erster Erfolg)
-                    const representativeName = successValues[0]?.subscriptionName || `${projectName}`;
+                    // Repräsentativen Namen bestimmen (erster Erfolg oder deterministischer Fallback)
+                    const firstEnv = selectedEnvironments[0];
+                    const envMapRep = {
+                        'production': 'prod',
+                        'development': 'dev',
+                        'prod': 'prod',
+                        'dev': 'dev',
+                        'test': 'test'
+                    };
+                    const envShortRep = envMapRep[firstEnv] || firstEnv || 'dev';
+                    const representativeName = successValues[0]?.subscriptionName
+                        ? successValues[0].subscriptionName
+                        : `sub-${(institute || 'contoso')}-${envShortRep}-${projectName}`.toLowerCase();
 
                     // Send confirmation email after successful submission
                     sendConfirmationEmail({
