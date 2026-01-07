@@ -80,6 +80,10 @@ resource "azurerm_key_vault_secret" "sp_client_secret" {
   key_vault_id = azurerm_key_vault.vault.id
 
   depends_on = [azurerm_key_vault_access_policy.terraform]
+
+  lifecycle {
+    ignore_changes = [value]
+  }
 }
 
 // store sp tenant id
@@ -109,6 +113,10 @@ resource "azurerm_key_vault_secret" "camunda_password" {
   key_vault_id = azurerm_key_vault.vault.id
 
   depends_on = [azurerm_key_vault_access_policy.terraform]
+
+  lifecycle {
+    ignore_changes = [value]
+  }
 }
 
 // store postgresql admin password
