@@ -299,15 +299,16 @@ build-and-push-container:
   - docker push ${ACR_LOGIN_SERVER}/camunda-platform:${CI_COMMIT_SHORT_SHA}
   - docker push ${ACR_LOGIN_SERVER}/camunda-platform:latest
   - echo "Container image pushed successfully!"
-  - echo "Recreating Camunda Container Instance with new image..."
+  - echo "Forcing Camunda Container restart with new image..."
   - |
-    # Delete and recreate container to force pull of new image
+    # Force container to pull new image by using commit SHA tag (unique per build)
     echo "Checking if container '${CONTAINER_NAME}' exists in resource group '${AZURE_RESOURCE_GROUP}'..."
     if az container show --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" &>/dev/null; then
-      echo "[OK] Container found, deleting to force new image pull..."
-      az container delete --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --yes
-      echo "[OK] Container deleted, waiting 10 seconds..."
-      sleep 10
+      echo "[OK] Container found, updating to new image (commit SHA: ${CI_COMMIT_SHORT_SHA})..."
+      az container update --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" --image ${ACR_LOGIN_SERVER}/camunda-platform:${CI_COMMIT_SHORT_SHA}
+      echo "[OK] Image updated, waiting 30 seconds for container restart..."
+      sleep 30
+      echo "[OK] Container updated with new image"
     else
       echo "[WARN] Container '${CONTAINER_NAME}' not found"
       echo "[INFO] This is normal if infrastructure hasn't been deployed yet"
