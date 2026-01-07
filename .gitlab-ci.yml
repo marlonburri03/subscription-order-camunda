@@ -77,6 +77,14 @@ cache:
 
 validate-and-plan:
   stage: validate-plan
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - infra/**/*
+    when: always
+  - if: '$CI_PIPELINE_SOURCE == "web" && $FORCE_INFRASTRUCTURE_DEPLOY == "true"'
+    when: always
+  - when: never
   before_script:
   - echo "Installing prerequisites, Azure CLI and OpenTofu"
   - apt-get update -y
@@ -128,6 +136,14 @@ validate-and-plan:
 
 apply:
   stage: apply
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - infra/**/*
+    when: on_success
+  - if: '$CI_PIPELINE_SOURCE == "web" && $FORCE_INFRASTRUCTURE_DEPLOY == "true"'
+    when: on_success
+  - when: never
   before_script:
   - echo "Installing prerequisites, Azure CLI and OpenTofu"
   - apt-get update -y
@@ -183,9 +199,14 @@ apply:
   environment:
     name: production
     action: prepare
+  allow_failure: false
 
 destroy:
   stage: apply
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    when: manual
+  - when: never
   before_script:
   - echo "Installing prerequisites, Azure CLI and OpenTofu"
   - apt-get update -y
@@ -204,7 +225,6 @@ destroy:
   - if ! command -v tofu >/dev/null 2>&1; then echo "tofu not found"; exit 1; fi
   - cd ${TF_ROOT}
   - tofu destroy -auto-approve -var="postgres_admin_password=${POSTGRES_ADMIN_PASSWORD}" -var="camunda_password=${CAMUNDA_PASSWORD}"
-  when: manual
   needs:
   - validate-and-plan
   dependencies:
@@ -215,6 +235,16 @@ destroy:
 
 build-and-push-container:
   stage: build-container
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - app/**/*
+    - docker/**/*
+    - frontend/**/*
+    when: always
+  - if: '$CI_PIPELINE_SOURCE == "web" && $FORCE_CONTAINER_BUILD == "true"'
+    when: always
+  - when: never
   image: ubuntu:22.04
   services:
   - docker:dind
@@ -256,17 +286,35 @@ build-and-push-container:
   - docker push ${ACR_LOGIN_SERVER}/camunda-platform:latest
   - echo "Container image pushed successfully!"
   - echo "Restarting Camunda Container Instance to use new image..."
-  - az container restart --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}"
-  - echo "Container Instance restarted!"
-  needs:
-  - apply
-  dependencies:
-  - apply
+  - |
+    # Check if container exists before restart (required!)
+    CONTAINER_EXISTS=$(az container show --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}" 2>/dev/null || echo "")
+    if [ -z "$CONTAINER_EXISTS" ]; then
+      echo "ERROR: Container ${CONTAINER_NAME} does not exist!"
+      echo "This means infrastructure has not been deployed yet."
+      echo "Solution: Push changes to 'infra/' directory to trigger infrastructure deployment."
+      exit 1
+    fi
+    az container restart --name "${CONTAINER_NAME}" --resource-group "${AZURE_RESOURCE_GROUP}"
+    echo "Container Instance restarted successfully!"
   when: on_success
+  allow_failure: false
+  # Wait for apply to finish IF it's running (infra changes), but don't require it
+  needs:
+  - job: apply
+    optional: true
 
 # BPMN deployment and health check
 deploy-bpmn:
   stage: deploy-bpmn
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - processes/**/*
+    when: on_success
+  - if: '$CI_PIPELINE_SOURCE == "web" && $FORCE_BPMN_DEPLOY == "true"'
+    when: on_success
+  - when: never
   image: ubuntu:22.04
   before_script:
   - apt-get update -y
@@ -286,13 +334,20 @@ deploy-bpmn:
       -F "file=@processes/Subscription_Order_Process_Final.bpmn;type=text/xml" \
       --fail-with-body || echo "Warning: Failed to deploy BPMN"
   - echo "BPMN deployment completed!"
-  needs:
-  - build-and-push-container
+  when: on_success
   allow_failure: false
 
 # External worker deployment with function
 deploy-function-app:
   stage: deploy-function
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - app/**/*
+    when: on_success
+  - if: '$CI_PIPELINE_SOURCE == "web" && $FORCE_FUNCTION_DEPLOY == "true"'
+    when: on_success
+  - when: never
   image: ubuntu:22.04
   services:
   - docker:dind
@@ -433,9 +488,6 @@ deploy-function-app:
   - echo "Image:${ACR_LOGIN_SERVER}/function-worker:latest"
   - echo "======================================"
 
-  needs:
-  - apply
-  - deploy-bpmn
   when: on_success
   environment:
     name: function-worker
@@ -444,6 +496,12 @@ deploy-function-app:
 
 health-check:
   stage: health-check
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main" && $SKIP_HEALTH_CHECK != "true"'
+    when: always
+  - if: '$CI_PIPELINE_SOURCE == "web"'
+    when: always
+  - when: never
   image: ubuntu:22.04
   before_script:
   - apt-get update -y
@@ -498,7 +556,5 @@ health-check:
   - echo "Camunda URL - ${CAMUNDA_URL}/camunda/app/tasklist/"
   - echo "Frontend URL - ${CAMUNDA_URL}/frontend/"
   - echo "============================================"
-  needs:
-  - deploy-bpmn
-  - deploy-function-app
+  when: always
   allow_failure: true
