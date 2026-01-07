@@ -12,6 +12,9 @@ console.log('Camunda Base URL:', CAMUNDA_BASE_URL);
 console.log('Start Process URL:', START_PROCESS_URL);
 console.log('Simulation Mode:', SIMULATION_MODE);
 
+// Backend (function-worker) API base
+const API_BASE = (window.CONFIG?.API_BASE_URL || '/api').replace(/\/$/, '');
+
 document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('orderForm');
     const submitButton = document.getElementById('submitButton');
@@ -368,7 +371,7 @@ document.addEventListener('DOMContentLoaded', function() {
     async function sendConfirmationEmail(orderData) {
         try {
             // Send email via backend API endpoint
-            const response = await fetch('/api/send-confirmation-email', {
+            const response = await fetch(`${API_BASE}/send-confirmation-email`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
