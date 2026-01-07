@@ -316,6 +316,7 @@ build-and-push-container:
   allow_failure: false
   # Wait for infrastructure deployment if running
   needs:
+  - job: deploy-function-app
   - job: apply
     optional: true
   - job: validate-and-plan
