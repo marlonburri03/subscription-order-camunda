@@ -38,13 +38,9 @@ stages:
 
 workflow:
   rules:
-  - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push" && $TRIGGER_PIPELINE == "true"'
-    when: always
   - if: '$CI_PIPELINE_SOURCE == "web"'
     when: always
   - when: never
-  #- if: '$CI_PIPELINE_SOURCE == "api"'
-  #  when: always
 
 variables:
   TF_ROOT: ${CI_PROJECT_DIR}/infra
@@ -78,11 +74,7 @@ cache:
 validate-and-plan:
   stage: validate-plan
   rules:
-  - if: '$CI_COMMIT_BRANCH == "main"'
-    changes:
-    - infra/**/*
-    when: always
-  - if: '$CI_PIPELINE_SOURCE == "web" && $FORCE_INFRASTRUCTURE_DEPLOY == "true"'
+  - if: '$CI_PIPELINE_SOURCE == "web"'
     when: always
   - when: never
   before_script:
@@ -152,11 +144,7 @@ validate-and-plan:
 apply:
   stage: apply
   rules:
-  - if: '$CI_COMMIT_BRANCH == "main"'
-    changes:
-    - infra/**/*
-    when: on_success
-  - if: '$CI_PIPELINE_SOURCE == "web" && $FORCE_INFRASTRUCTURE_DEPLOY == "true"'
+  - if: '$CI_PIPELINE_SOURCE == "web"'
     when: on_success
   - when: never
   before_script:
@@ -251,13 +239,7 @@ destroy:
 build-and-push-container:
   stage: build-container
   rules:
-  - if: '$CI_COMMIT_BRANCH == "main"'
-    changes:
-    - app/**/*
-    - docker/**/*
-    - frontend/**/*
-    when: always
-  - if: '$CI_PIPELINE_SOURCE == "web" && $FORCE_CONTAINER_BUILD == "true"'
+  - if: '$CI_PIPELINE_SOURCE == "web"'
     when: always
   - when: never
   image: ubuntu:22.04
@@ -343,11 +325,7 @@ build-and-push-container:
 deploy-bpmn:
   stage: deploy-bpmn
   rules:
-  - if: '$CI_COMMIT_BRANCH == "main"'
-    changes:
-    - processes/**/*
-    when: on_success
-  - if: '$CI_PIPELINE_SOURCE == "web" && $FORCE_BPMN_DEPLOY == "true"'
+  - if: '$CI_PIPELINE_SOURCE == "web"'
     when: on_success
   - when: never
   image: ubuntu:22.04
@@ -382,11 +360,7 @@ deploy-bpmn:
 deploy-function-app:
   stage: deploy-function
   rules:
-  - if: '$CI_COMMIT_BRANCH == "main"'
-    changes:
-    - app/**/*
-    when: on_success
-  - if: '$CI_PIPELINE_SOURCE == "web" && $FORCE_FUNCTION_DEPLOY == "true"'
+  - if: '$CI_PIPELINE_SOURCE == "web"'
     when: on_success
   - when: never
   image: ubuntu:22.04
@@ -544,8 +518,6 @@ deploy-function-app:
 health-check:
   stage: health-check
   rules:
-  - if: '$CI_COMMIT_BRANCH == "main" && $SKIP_HEALTH_CHECK != "true"'
-    when: always
   - if: '$CI_PIPELINE_SOURCE == "web"'
     when: always
   - when: never
