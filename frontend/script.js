@@ -226,9 +226,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     subscriptionType: {
                         value: subscriptionType
                     },
-                    workload: {
-                        value: subscriptionType === 'production' ? 'Production' : 'DevTest'
-                    },
                     environment: {
                         value: environment
                     },
@@ -349,7 +346,6 @@ document.addEventListener('DOMContentLoaded', function() {
                         subscriptionName: representativeName,
                         projectName: projectName,
                         subscriptionType: subscriptionType,
-                        workload: subscriptionType === 'production' ? 'Production' : 'DevTest',
                         responsible: `${document.getElementById('firstResponsibleName').value} (${document.getElementById('firstResponsibleShortname').value})`,
                         responsibleEmail: document.getElementById('firstResponsibleEmail').value,
                         secondResponsible: `${document.getElementById('secondResponsibleName').value} (${document.getElementById('secondResponsibleShortname').value})`,

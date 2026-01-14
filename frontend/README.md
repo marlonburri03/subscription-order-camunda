@@ -92,11 +92,11 @@ credentials: 'include'  // Cookies mitschicken
 - `orgunit` — Wird aus Institut generiert (z.B. "OU_contoso")
 - `cost_center` — Direkter Kopie aus Formular
 - `subscriptionType` — Wert aus Dropdown
-- `workload` — Deriviert aus subscriptionType
-- `environment` — Die ausgewählte Umgebung (prod/dev/test)
-- `environments` — Array aller ausgewählten Umgebungen
+- `environments` — Array aller ausgewählten Umgebungen (z.B. `['dev', 'test']`)
 - `termsAgreed` — true/false
 - `simulationMode` — Wert aus CONFIG
+- **Intern abgeleitete Variablen:**
+  - `workload` — Automatisch deriviert: "Production" falls "Production" in environments, sonst "DevTest"
 
 **Fehlerbehandlung:**
 ```javascript

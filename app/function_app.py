@@ -102,7 +102,6 @@ def start_process_handler(req: func.HttpRequest) -> func.HttpResponse:
                 "orgunit": {"value": data.get("orgunit", ""), "type": "String"},
                 "cost_center": {"value": data.get("cost_center", ""), "type": "String"},
                 "subscriptionType": {"value": data.get("subscriptionType", "devtest"), "type": "String"},
-                "workload": {"value": data.get("workload", "DevTest"), "type": "String"},
                 "environments": {"value": data.get("environments", ""), "type": "String"},
                 "termsAgreed": {"value": data.get("termsAgreed", False), "type": "Boolean"}
             }
@@ -176,11 +175,12 @@ def start_process_handler(req: func.HttpRequest) -> func.HttpResponse:
 # ============================================================================
 
 @app.function_name(name="SubscriptionWorker")
-@app.timer_trigger(schedule="*/30 * * * * *", arg_name="mytimer", run_on_startup=False)
+@app.timer_trigger(schedule="*/5 * * * * *", arg_name="mytimer", run_on_startup=True)
 def subscription_worker_handler(mytimer: func.TimerRequest) -> None:
     """
-    External Task Worker - Polls Camunda every 30 seconds
+    External Task Worker - Polls Camunda every 5 seconds
     Creates Azure subscriptions for pending Camunda external tasks
+    Starts automatically on function app startup
     """
     logger.info("SubscriptionWorker: Triggered")
     
@@ -211,21 +211,24 @@ def _process_subscription_task(task: Dict[str, Any], worker: CamundaExternalTask
     try:
         variables = task.get("variables", {})
         subscription_name = variables.get("subscriptionName", {}).get("value", "Unknown")
-        workload = variables.get("workload", {}).get("value", "DevTest")
+        subscription_type = variables.get("subscriptionType", {}).get("value", "devtest")
+        environments = variables.get("environments", {}).get("value", "")
         responsible = variables.get("responsible", {}).get("value", "")
         responsible_email = variables.get("responsibleEmail", {}).get("value", "")
         orgunit = variables.get("orgunit", {}).get("value", "")
         cost_center = variables.get("cost_center", {}).get("value", "")
         
         logger.info(f"   Subscription: {subscription_name}")
-        logger.info(f"   Workload: {workload}")
+        logger.info(f"   Type: {subscription_type}")
+        logger.info(f"   Environments: {environments}")
         logger.info(f"   Responsible: {responsible}")
         
         # Create subscription service and execute
         service = AzureSubscriptionService(config, simulation_mode=config.SIMULATION_MODE)
         result = service.create_subscription(
             subscription_name=subscription_name,
-            workload=workload,
+            subscription_type=subscription_type,
+            environments=environments,
             responsible=responsible,
             responsible_email=responsible_email,
             orgunit=orgunit,
@@ -266,7 +269,7 @@ def _send_confirmation_email_after_task(variables: Dict[str, Any]) -> None:
         second_responsible_email = variables.get("secondResponsibleEmail", {}).get("value", "")
         subscription_name = variables.get("subscriptionName", {}).get("value", "")
         responsible = variables.get("responsible", {}).get("value", "")
-        workload = variables.get("workload", {}).get("value", "")
+        environments = variables.get("environments", {}).get("value", "")
         orgunit = variables.get("orgunit", {}).get("value", "")
         
         logger.info(f"   Extracted emails: {responsible_email}, {second_responsible_email}")
@@ -283,10 +286,9 @@ def _send_confirmation_email_after_task(variables: Dict[str, Any]) -> None:
             "subscriptionName": subscription_name,
             "responsible": responsible,
             "responsibleEmail": responsible_email,
-            "workload": workload,
             "orgunit": orgunit,
             "projectName": subscription_name,  # Use subscription name as project name
-            "environments": ""  # May be available in full process variables
+            "environments": environments
         }
         
         subject = f"[CONFIRMATION] Azure Subscription Order: {subscription_name}"
@@ -348,7 +350,6 @@ def _send_order_received_email(data: Dict[str, Any]) -> None:
         
         subscription_name = data.get("subscriptionName", "N/A")
         first_responsible = data.get("firstResponsibleName", "N/A")
-        workload = data.get("workload", "N/A")
         orgunit = data.get("orgunit", "N/A")
         
         subject = f"[EMPFANGEN] Azure Subscription Bestellung eingegangen: {subscription_name}"
@@ -529,10 +530,6 @@ def _send_order_received_email(data: Dict[str, Any]) -> None:
                     <span class="value">{first_responsible}</span>
                 </div>
                 <div class="field">
-                    <span class="label">Workload Type:</span>
-                    <span class="value">{workload}</span>
-                </div>
-                <div class="field">
                     <span class="label">Organisationseinheit:</span>
                     <span class="value">{orgunit}</span>
                 </div>
@@ -599,7 +596,6 @@ BESTELLDETAILS / ORDER DETAILS
 
 Subscription Name:    {subscription_name}
 Antragsteller*in:     {first_responsible}
-Workload Type:        {workload}
 Organisationseinheit: {orgunit}
 
 

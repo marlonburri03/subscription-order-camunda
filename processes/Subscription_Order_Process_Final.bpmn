@@ -28,7 +28,7 @@
     <bpmn:endEvent id="EndEvent_Success" name="Subscription Created">
       <bpmn:incoming>Flow_ToSuccess</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:userTask id="Task_ApproveSubscription" name="Approve Subscription Request" camunda:assignee="${responsibleEmail}">
+    <bpmn:userTask id="Task_ApproveSubscription" name="Approve Subscription Request">
       <bpmn:extensionElements>
         <camunda:formData>
           <camunda:formField id="subscriptionName" label="Subscription Name" type="string">
@@ -42,11 +42,6 @@
             </camunda:validation>
           </camunda:formField>
           <camunda:formField id="subscriptionType" label="Subscription Type" type="string">
-            <camunda:validation>
-              <camunda:constraint name="readonly" />
-            </camunda:validation>
-          </camunda:formField>
-          <camunda:formField id="workload" label="Workload" type="string">
             <camunda:validation>
               <camunda:constraint name="readonly" />
             </camunda:validation>

@@ -31,11 +31,15 @@ class CamundaExternalTaskWorker:
                 "lockDuration": lock_duration,
                 "variables": [
                     "subscriptionName",
-                    "workload",
+                    "subscriptionType",
+                    "environments",
                     "responsible",
                     "responsibleEmail",
+                    "secondResponsible",
+                    "secondResponsibleEmail",
                     "orgunit",
-                    "cost_center"
+                    "cost_center",
+                    "projectName"
                 ]
             }]
         }

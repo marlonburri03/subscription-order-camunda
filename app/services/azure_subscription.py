@@ -57,7 +57,8 @@ class AzureSubscriptionService:
     def create_subscription(
         self,
         subscription_name: str,
-        workload: str,
+        subscription_type: str,
+        environments: str,
         responsible: str,
         responsible_email: str,
         orgunit: str,
@@ -68,7 +69,7 @@ class AzureSubscriptionService:
         """Create Azure Subscription with governance tags"""
         if self.simulation_mode:
             return self._create_simulated_subscription(
-                subscription_name, workload, responsible, orgunit, cost_center
+                subscription_name, subscription_type, environments, responsible, orgunit, cost_center
             )
         
         try:
@@ -76,7 +77,7 @@ class AzureSubscriptionService:
             
             alias_name = self._generate_alias_name(subscription_name)
             subscription_id = self._create_subscription_alias(
-                alias_name, subscription_name, workload
+                alias_name, subscription_name, environments
             )
             
             subscription_details = self._wait_for_provisioning(
@@ -89,7 +90,7 @@ class AzureSubscriptionService:
                 responsible_email,
                 orgunit,
                 cost_center,
-                workload
+                environments
             )
             
             logging.info(f"Subscription created successfully: {subscription_id}")
@@ -114,10 +115,13 @@ class AzureSubscriptionService:
             }
     
     def _create_subscription_alias(
-        self, alias_name: str, subscription_name: str, workload: str
+        self, alias_name: str, subscription_name: str, environments: str
     ) -> str:
         """Create subscription alias via Azure Management API"""
         url = f"{self.BASE_URL}/providers/Microsoft.Subscription/aliases/{alias_name}?api-version={self.MANAGEMENT_API_VERSION}"
+        
+        # Derive workload from environments: Production if 'Production' is in environments, else DevTest
+        workload = "Production" if "Production" in environments else "DevTest"
         
         headers = {
             "Authorization": f"Bearer {self.access_token}",
@@ -186,7 +190,7 @@ class AzureSubscriptionService:
         responsible_email: str,
         orgunit: str,
         cost_center: str,
-        workload: str
+        environments: str
     ):
         """Apply governance tags to subscription"""
         url = f"{self.BASE_URL}/subscriptions/{subscription_id}/providers/Microsoft.Resources/tags/default?api-version=2021-04-01"
@@ -203,7 +207,7 @@ class AzureSubscriptionService:
                     "ResponsibleEmail": responsible_email,
                     "OrgUnit": orgunit,
                     "CostCenter": cost_center,
-                    "Workload": workload,
+                    "Environments": environments,
                     "CreatedBy": "Camunda-Automation",
                     "CreatedDate": datetime.utcnow().isoformat()
                 }
@@ -227,7 +231,8 @@ class AzureSubscriptionService:
     def _create_simulated_subscription(
         self,
         subscription_name: str,
-        workload: str,
+        subscription_type: str,
+        environments: str,
         responsible: str,
         orgunit: str,
         cost_center: str
@@ -255,7 +260,7 @@ class AzureSubscriptionService:
                     "Responsible": responsible,
                     "OrgUnit": orgunit,
                     "CostCenter": cost_center,
-                    "Workload": workload,
+                    "Environments": environments,
                     "CreatedBy": "Camunda-Automation"
                 }
             }

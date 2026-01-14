@@ -19,9 +19,9 @@ Stellt einen REST-Endpunkt (`POST /api/start_process`) bereit, über den die Dat
 - Prüft: Pflichtfelder vorhanden?
 - Prüft: Email-Format gültig?
 - Prüft: subscriptionType in [devtest, production, training, poc]?
-- Prüft: workload in [web, database, ai-ml, iot, analytics, development]?
 - Prüft: environments in [dev, test, staging, production]?
 - Prüft: termsAgreed=true?
+- **Workload wird intern abgeleitet:** "Production" wenn environments "Production" enthält, sonst "DevTest"
 
 **Idempotenz & Caching:**
 - Duplikate werden erkannt via `_generate_idempotency_key()` (SHA256 Hash: responsible + email + date)
@@ -80,7 +80,7 @@ Die `AzureSubscriptionService` Klasse verwaltet die Erstellung von Azure Subscri
   - `ResponsibleEmail`: E-Mail für Benachrichtigungen
   - `OrgUnit`: Organisationseinheit
   - `CostCenter`: Kostenstelle für Billing
-  - `Workload`: Workload-Typ (web, database, ai-ml, etc.)
+  - `Environments`: Ausgewählte Umgebungen
   - `CreatedBy`: "Camunda-Automation"
   - `CreatedDate`: Timestamp der Erstellung
 - **Provisionierungs-Polling:**

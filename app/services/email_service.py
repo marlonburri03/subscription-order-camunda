@@ -212,10 +212,6 @@ def generate_confirmation_email_html(data: dict) -> str:
                     <span class="value"><strong>{data.get('subscriptionName', 'N/A')}</strong></span>
                 </div>
                 <div class="field">
-                    <span class="label">Workload Type:</span>
-                    <span class="value">{data.get('workload', 'N/A')}</span>
-                </div>
-                <div class="field">
                     <span class="label">Organisationseinheit:</span>
                     <span class="value">{data.get('orgunit', 'N/A')}</span>
                 </div>
@@ -258,7 +254,6 @@ def generate_confirmation_email_text(data: dict) -> str:
     subscription_name = data.get('subscriptionName', 'N/A')
     responsible = data.get('responsible', 'N/A')
     responsible_email = data.get('responsibleEmail', 'N/A')
-    workload = data.get('workload', 'N/A')
     orgunit = data.get('orgunit', 'N/A')
     
     return f"""
@@ -273,7 +268,6 @@ SUBSCRIPTION-DETAILS
 {'-' * 60}
 
 Subscription Name:    {subscription_name}
-Workload Type:        {workload}
 Organisationseinheit: {orgunit}
 
 
