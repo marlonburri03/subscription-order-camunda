@@ -94,9 +94,10 @@ def start_process_handler(req: func.HttpRequest) -> func.HttpResponse:
         camunda_payload = {
             "variables": {
                 "subscriptionName": {"value": data.get("subscriptionName", ""), "type": "String"},
+                "projectName": {"value": data.get("projectName", ""), "type": "String"},
                 "responsible": {"value": data.get("firstResponsibleName", ""), "type": "String"},
                 "responsibleEmail": {"value": data.get("firstResponsibleEmail", ""), "type": "String"},
-                "secondResponsibleName": {"value": data.get("secondResponsibleName", ""), "type": "String"},
+                "secondResponsible": {"value": data.get("secondResponsibleName", ""), "type": "String"},
                 "secondResponsibleEmail": {"value": data.get("secondResponsibleEmail", ""), "type": "String"},
                 "orgunit": {"value": data.get("orgunit", ""), "type": "String"},
                 "cost_center": {"value": data.get("cost_center", ""), "type": "String"},
@@ -257,6 +258,9 @@ def _process_subscription_task(task: Dict[str, Any], worker: CamundaExternalTask
 def _send_confirmation_email_after_task(variables: Dict[str, Any]) -> None:
     """Send confirmation email after successful subscription creation"""
     try:
+        logger.info("📧 === CONFIRMATION EMAIL FUNCTION CALLED ===")
+        logger.info(f"   Variables received: {list(variables.keys())}")
+        
         # Extract values from Camunda typed variables
         responsible_email = variables.get("responsibleEmail", {}).get("value", "")
         second_responsible_email = variables.get("secondResponsibleEmail", {}).get("value", "")
@@ -265,11 +269,13 @@ def _send_confirmation_email_after_task(variables: Dict[str, Any]) -> None:
         workload = variables.get("workload", {}).get("value", "")
         orgunit = variables.get("orgunit", {}).get("value", "")
         
+        logger.info(f"   Extracted emails: {responsible_email}, {second_responsible_email}")
+        
         # Collect both email addresses
         recipients = [addr for addr in [responsible_email, second_responsible_email] if addr]
         
         if not recipients:
-            logger.warning("No responsible email found, skipping confirmation email")
+            logger.warning("❌ EMAIL SKIPPED: No responsible email found in variables")
             return
         
         # Build email content data
@@ -320,13 +326,25 @@ def _send_order_received_email(data: Dict[str, Any]) -> None:
         recipients = [addr for addr in [first_email, second_email] if addr]
         
         if not recipients:
-            logger.warning("No email addresses provided, skipping order received notification")
+            logger.warning("❌ EMAIL SKIPPED: No email addresses provided for order received notification")
             return
         
-        # Skip email if SMTP not configured
-        if not (config.SMTP_HOST and config.SMTP_USER and config.SMTP_PASS and config.MAIL_FROM):
-            logger.debug("SMTP not configured - skipping email notification")
+        # Check SMTP configuration with detailed logging
+        if not config.SMTP_HOST:
+            logger.warning("❌ EMAIL SKIPPED: SMTP_HOST not configured")
             return
+        if not config.SMTP_USER:
+            logger.warning("❌ EMAIL SKIPPED: SMTP_USER not configured")
+            return
+        if not config.SMTP_PASS:
+            logger.warning("❌ EMAIL SKIPPED: SMTP_PASS not configured")
+            return
+        if not config.MAIL_FROM:
+            logger.warning("❌ EMAIL SKIPPED: MAIL_FROM not configured")
+            return
+        
+        logger.info(f"📧 Attempting to send order received email to: {recipients}")
+        logger.info(f"   SMTP Config: {config.SMTP_HOST}:{config.SMTP_PORT} (User: {config.SMTP_USER})")
         
         subscription_name = data.get("subscriptionName", "N/A")
         first_responsible = data.get("firstResponsibleName", "N/A")
@@ -862,4 +880,104 @@ def send_confirmation_email(req: func.HttpRequest) -> func.HttpResponse:
             status_code=200,
             mimetype="application/json",
             headers={"Access-Control-Allow-Origin": "*"}
+        )
+
+# ============================================================================
+# FUNCTION: Test SMTP - HTTP Trigger (for debugging email configuration)
+# ============================================================================
+
+@app.function_name(name="TestSMTP")
+@app.route(route="test_smtp", methods=["GET", "POST"], auth_level=func.AuthLevel.ANONYMOUS)
+def test_smtp_handler(req: func.HttpRequest) -> func.HttpResponse:
+    """
+    Test SMTP configuration and send a test email
+    GET /test_smtp - Check SMTP configuration
+    POST /test_smtp with {"email": "test@example.com"} - Send test email
+    """
+    try:
+        # Check configuration
+        smtp_config = {
+            "SMTP_HOST": config.SMTP_HOST or "NOT SET",
+            "SMTP_PORT": config.SMTP_PORT,
+            "SMTP_USER": config.SMTP_USER or "NOT SET",
+            "SMTP_PASS": "***" if config.SMTP_PASS else "NOT SET",
+            "MAIL_FROM": config.MAIL_FROM or "NOT SET",
+            "configured": bool(config.SMTP_HOST and config.SMTP_USER and config.SMTP_PASS and config.MAIL_FROM)
+        }
+        
+        if req.method == "GET":
+            return func.HttpResponse(
+                json.dumps(smtp_config, indent=2),
+                status_code=200,
+                mimetype="application/json"
+            )
+        
+        # POST: Send test email
+        if not smtp_config["configured"]:
+            return func.HttpResponse(
+                json.dumps({"error": "SMTP not configured", "config": smtp_config}),
+                status_code=400,
+                mimetype="application/json"
+            )
+        
+        data = req.get_json()
+        test_email = data.get("email") if data else None
+        
+        if not test_email:
+            return func.HttpResponse(
+                json.dumps({"error": "Please provide 'email' in request body"}),
+                status_code=400,
+                mimetype="application/json"
+            )
+        
+        # Send test email
+        success = send_email_notification(
+            smtp_host=config.SMTP_HOST,
+            smtp_port=config.SMTP_PORT,
+            smtp_user=config.SMTP_USER,
+            smtp_pass=config.SMTP_PASS,
+            mail_from=config.MAIL_FROM,
+            to_emails=[test_email],
+            subject="Azure Subscription System - Test Email",
+            body="This is a test email from your Azure Subscription Order system. If you receive this, SMTP is configured correctly!",
+            html_body="""
+                <html>
+                <body style="font-family: Arial, sans-serif; padding: 20px;">
+                    <h2>✅ SMTP Test Successful</h2>
+                    <p>This is a test email from your <strong>Azure Subscription Order system</strong>.</p>
+                    <p>If you receive this, your SMTP configuration is working correctly!</p>
+                    <hr>
+                    <p><small>Configuration: {}</small></p>
+                </body>
+                </html>
+            """.format(f"{config.SMTP_HOST}:{config.SMTP_PORT}")
+        )
+        
+        if success:
+            return func.HttpResponse(
+                json.dumps({
+                    "success": True,
+                    "message": f"Test email sent successfully to {test_email}",
+                    "config": smtp_config
+                }),
+                status_code=200,
+                mimetype="application/json"
+            )
+        else:
+            return func.HttpResponse(
+                json.dumps({
+                    "success": False,
+                    "message": "Failed to send test email - check application logs for details",
+                    "config": smtp_config
+                }),
+                status_code=500,
+                mimetype="application/json"
+            )
+    
+    except Exception as e:
+        logger.error(f"Error in test_smtp: {str(e)}")
+        return func.HttpResponse(
+            json.dumps({"error": str(e)}),
+            status_code=500,
+            mimetype="application/json"
         )

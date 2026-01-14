@@ -1,8 +1,4 @@
-"""
-Azure Functions v2 - Main Entry Point
-All functions and services in this single file for production deployment compatibility
-This single-file approach ensures all dependencies are available in the Azure Functions runtime
-"""
+# Standard library imports
 import azure.functions as func
 import json
 import logging

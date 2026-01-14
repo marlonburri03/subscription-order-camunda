@@ -14,7 +14,7 @@ class Config:
         "CAMUNDA_URL",
         "http://camunda-dev-marlob.northeurope.azurecontainer.io:8080/engine-rest"
     )
-    CAMUNDA_PROCESS_KEY: str = "SubscriptionOrderProcess_Final"
+    CAMUNDA_PROCESS_KEY: str = "SubscriptionOrderProcess"
     
     # Azure Configuration
     AZURE_SUBSCRIPTION_ID: str = os.environ.get("AZURE_SUBSCRIPTION_ID", "")
@@ -35,7 +35,7 @@ class Config:
     SMTP_PORT: int = int(os.environ.get("SMTP_PORT", "587"))
     SMTP_USER: Optional[str] = os.environ.get("SMTP_USER")
     SMTP_PASS: Optional[str] = os.environ.get("SMTP_PASS")
-    MAIL_FROM: str = os.environ.get("MAIL_FROM", SMTP_USER or "noreply@example.com")
+    MAIL_FROM: Optional[str] = os.environ.get("MAIL_FROM") or os.environ.get("SMTP_USER")
     
     # Feature Flags
     SIMULATION_MODE: bool = os.environ.get("SIMULATION_MODE", "false").lower() == "true"

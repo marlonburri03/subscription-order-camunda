@@ -1,6 +1,8 @@
-# 5.4 External Task Worker: Standalone Python Application
+# External Task Worker
 
-Der External Task Worker läuft als eigenständige Container Instance in Azure und bildet das technische Rückgrat der Prozessausführung. Er wird bewusst getrennt vom Camunda Container betrieben, um eine klare Entkopplung zu erreichen. 
+Der External Task Worker läuft als eigenständige Container Instance in Azure und bildet das Herzstück des Bestellsystems. Es empfängt Bestellanfragen vom Frontend, validiert die Eingaben, leitet den Prozess an Camunda weiter und führt schliesslich die technische Erstellung von Azure Subscriptions durch. 
+
+Die App wird bewusst getrennt vom Camunda Container betrieben und funktioniert nach dem External Task Worker Pattern um eine klare Entkopplung zu erreichen. 
 
 Camunda übernimmt ausschliesslich die Modellierung und Orchestrierung des Prozesses, während der Worker die eigentliche Business- und Integrationslogik ausführt. Dadurch kann der Worker unabhängig versioniert, getestet und deployt werden, ohne dass am BPMN-Modell laufend Anpassungen nötig sind.
 
