@@ -1,21 +1,4 @@
-"""
-Azure Functions v2 - Refactored
-Subscription Order Processing with Camunda Integration
-
-This is a clean, maintainable FaaS implementation following best practices:
-- Clear separation of concerns
-- Dependency injection (config passed to services)
-- Comprehensive error handling
-- Proper logging
-- Testable code structure
-
-Features:
-- Email confirmation after successful subscription order
-- Camunda BPMN process integration
-- Azure Subscription Management API
-- Graceful degradation (SMTP optional)
-"""
-
+# Standard library imports
 import azure.functions as func
 import json
 import logging
@@ -111,8 +94,10 @@ def start_process_handler(req: func.HttpRequest) -> func.HttpResponse:
         camunda_payload = {
             "variables": {
                 "subscriptionName": {"value": data.get("subscriptionName", ""), "type": "String"},
-                "responsible": {"value": data.get("responsible", ""), "type": "String"},
-                "responsibleEmail": {"value": data.get("responsibleEmail", ""), "type": "String"},
+                "responsible": {"value": data.get("firstResponsibleName", ""), "type": "String"},
+                "responsibleEmail": {"value": data.get("firstResponsibleEmail", ""), "type": "String"},
+                "secondResponsibleName": {"value": data.get("secondResponsibleName", ""), "type": "String"},
+                "secondResponsibleEmail": {"value": data.get("secondResponsibleEmail", ""), "type": "String"},
                 "orgunit": {"value": data.get("orgunit", ""), "type": "String"},
                 "cost_center": {"value": data.get("cost_center", ""), "type": "String"},
                 "subscriptionType": {"value": data.get("subscriptionType", "devtest"), "type": "String"},
@@ -138,6 +123,9 @@ def start_process_handler(req: func.HttpRequest) -> func.HttpResponse:
             result = response.json()
             process_instance_id = result.get("id", "N/A")
             logging.info(f"Process started successfully: {process_instance_id}")
+            
+            # Send immediate confirmation email to customer
+            _send_order_received_email(data)
             
             success_response = func.HttpResponse(
                 json.dumps({
@@ -252,6 +240,9 @@ def _process_subscription_task(task: Dict[str, Any], worker: CamundaExternalTask
             }
             worker.complete_task(task_id, camunda_result)
             logger.info(f"Task {task_id} completed successfully")
+            
+            # Send confirmation email after successful completion
+            _send_confirmation_email_after_task(variables)
         else:
             error_msg = result.get("error", "Unknown error")
             logger.error(f"Subscription creation failed: {error_msg}")
@@ -261,6 +252,396 @@ def _process_subscription_task(task: Dict[str, Any], worker: CamundaExternalTask
         error_msg = f"Failed to process task: {str(e)}"
         logger.error(error_msg)
         worker.fail_task(task_id, error_msg, retries=3)
+
+
+def _send_confirmation_email_after_task(variables: Dict[str, Any]) -> None:
+    """Send confirmation email after successful subscription creation"""
+    try:
+        # Extract values from Camunda typed variables
+        responsible_email = variables.get("responsibleEmail", {}).get("value", "")
+        second_responsible_email = variables.get("secondResponsibleEmail", {}).get("value", "")
+        subscription_name = variables.get("subscriptionName", {}).get("value", "")
+        responsible = variables.get("responsible", {}).get("value", "")
+        workload = variables.get("workload", {}).get("value", "")
+        orgunit = variables.get("orgunit", {}).get("value", "")
+        
+        # Collect both email addresses
+        recipients = [addr for addr in [responsible_email, second_responsible_email] if addr]
+        
+        if not recipients:
+            logger.warning("No responsible email found, skipping confirmation email")
+            return
+        
+        # Build email content data
+        email_data = {
+            "subscriptionName": subscription_name,
+            "responsible": responsible,
+            "responsibleEmail": responsible_email,
+            "workload": workload,
+            "orgunit": orgunit,
+            "projectName": subscription_name,  # Use subscription name as project name
+            "environments": ""  # May be available in full process variables
+        }
+        
+        subject = f"[CONFIRMATION] Azure Subscription Order: {subscription_name}"
+        html_body = generate_confirmation_email_html(email_data)
+        text_body = generate_confirmation_email_text(email_data)
+        
+        logger.info(f"Sending confirmation email to {recipients}")
+        
+        success = send_email_notification(
+            smtp_host=config.SMTP_HOST,
+            smtp_port=config.SMTP_PORT,
+            smtp_user=config.SMTP_USER,
+            smtp_pass=config.SMTP_PASS,
+            mail_from=config.MAIL_FROM,
+            to_emails=recipients,
+            subject=subject,
+            body=text_body,
+            html_body=html_body
+        )
+        
+        if success:
+            logger.info(f"Confirmation email sent successfully to {recipients}")
+        else:
+            logger.warning(f"Failed to send confirmation email to {recipients}")
+            
+    except Exception as e:
+        logger.error(f"Error sending confirmation email: {e}")
+
+
+def _send_order_received_email(data: Dict[str, Any]) -> None:
+    """Send immediate 'order received' acknowledgment email after form submission"""
+    try:
+        # Collect both responsible email addresses
+        first_email = data.get("firstResponsibleEmail", "")
+        second_email = data.get("secondResponsibleEmail", "")
+        
+        recipients = [addr for addr in [first_email, second_email] if addr]
+        
+        if not recipients:
+            logger.warning("No email addresses provided, skipping order received notification")
+            return
+        
+        # Skip email if SMTP not configured
+        if not (config.SMTP_HOST and config.SMTP_USER and config.SMTP_PASS and config.MAIL_FROM):
+            logger.debug("SMTP not configured - skipping email notification")
+            return
+        
+        subscription_name = data.get("subscriptionName", "N/A")
+        first_responsible = data.get("firstResponsibleName", "N/A")
+        workload = data.get("workload", "N/A")
+        orgunit = data.get("orgunit", "N/A")
+        
+        subject = f"[EMPFANGEN] Azure Subscription Bestellung eingegangen: {subscription_name}"
+        
+        html_body = f"""
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bestellung eingegangen</title>
+    <style>
+        * {{ margin: 0; padding: 0; }}
+        body {{ 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #2d3748;
+            background-color: #f7fafc;
+        }}
+        .container {{ 
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }}
+        .header {{ 
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+        }}
+        .header h1 {{ 
+            font-size: 28px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }}
+        .header p {{ 
+            font-size: 14px;
+            opacity: 0.95;
+        }}
+        .content {{ 
+            padding: 30px 20px;
+        }}
+        .success-banner {{
+            background-color: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 16px;
+            margin-bottom: 24px;
+            border-radius: 4px;
+        }}
+        .success-banner p {{
+            margin: 8px 0;
+            color: #155724;
+            font-weight: 500;
+        }}
+        .section {{
+            margin-bottom: 28px;
+        }}
+        .section-title {{
+            font-size: 16px;
+            font-weight: 600;
+            color: #28a745;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #e2e8f0;
+        }}
+        .field {{
+            display: flex;
+            margin-bottom: 12px;
+            padding: 10px;
+            background-color: #f7fafc;
+            border-radius: 4px;
+        }}
+        .label {{
+            font-weight: 600;
+            color: #2d3748;
+            min-width: 160px;
+            flex-shrink: 0;
+        }}
+        .value {{
+            color: #4a5568;
+            word-break: break-word;
+        }}
+        .timeline {{
+            background-color: #f0f9ff;
+            border-left: 4px solid #0078d4;
+            padding: 16px;
+            margin: 24px 0;
+            border-radius: 4px;
+        }}
+        .timeline-item {{
+            display: flex;
+            margin-bottom: 16px;
+        }}
+        .timeline-item:last-child {{
+            margin-bottom: 0;
+        }}
+        .timeline-marker {{
+            width: 24px;
+            height: 24px;
+            background-color: #0078d4;
+            border-radius: 50%;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 12px;
+            margin-right: 12px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }}
+        .timeline-content {{
+            flex: 1;
+        }}
+        .timeline-title {{
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 4px;
+        }}
+        .timeline-description {{
+            color: #4a5568;
+            font-size: 14px;
+        }}
+        .info-box {{
+            background-color: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 16px;
+            margin: 24px 0;
+            border-radius: 4px;
+        }}
+        .info-box p {{
+            margin: 8px 0;
+            color: #1565c0;
+            font-size: 14px;
+        }}
+        .footer {{
+            background-color: #f7fafc;
+            padding: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: #718096;
+            border-top: 1px solid #e2e8f0;
+        }}
+        .footer p {{
+            margin: 4px 0;
+        }}
+        @media (max-width: 600px) {{
+            .content {{ padding: 20px 15px; }}
+            .field {{ flex-direction: column; }}
+            .label {{ min-width: auto; margin-bottom: 4px; }}
+        }}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>✓ Bestellung eingegangen</h1>
+            <p>Your order has been received</p>
+        </div>
+        
+        <div class="content">
+            <div class="success-banner">
+                <p>✓ Ihre Bestellung wurde erfolgreich empfangen</p>
+                <p>✓ Your order has been successfully received</p>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Bestelldetails</div>
+                <div class="field">
+                    <span class="label">Subscription Name:</span>
+                    <span class="value"><strong>{subscription_name}</strong></span>
+                </div>
+                <div class="field">
+                    <span class="label">Antragsteller*in:</span>
+                    <span class="value">{first_responsible}</span>
+                </div>
+                <div class="field">
+                    <span class="label">Workload Type:</span>
+                    <span class="value">{workload}</span>
+                </div>
+                <div class="field">
+                    <span class="label">Organisationseinheit:</span>
+                    <span class="value">{orgunit}</span>
+                </div>
+            </div>
+
+            <div class="timeline">
+                <div class="timeline-item">
+                    <div class="timeline-marker">1</div>
+                    <div class="timeline-content">
+                        <div class="timeline-title">Bestellung eingegangen ✓</div>
+                        <div class="timeline-description">Ihre Anfrage wurde soeben empfangen und verarbeitet</div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-marker">2</div>
+                    <div class="timeline-content">
+                        <div class="timeline-title">Prüfung durch Cloud-Team</div>
+                        <div class="timeline-description">Unser Team überprüft Ihre Bestellung (üblicherweise 1-2 Geschäftstage)</div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-marker">3</div>
+                    <div class="timeline-content">
+                        <div class="timeline-title">Genehmigung & Erstellung</div>
+                        <div class="timeline-description">Nach Genehmigung wird Ihre Azure Subscription erstellt</div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-marker">4</div>
+                    <div class="timeline-content">
+                        <div class="timeline-title">Bestätigungsemail</div>
+                        <div class="timeline-description">Sie erhalten eine Benachrichtigung mit den Zugangsdaten</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <p><strong>ℹ️ Was passiert jetzt?</strong></p>
+                <p>Ihre Bestellung wurde erfolgreich eingegeben und wird jetzt von unserem Cloud-Team überprüft. Sie erhalten regelmässig Aktualisierungen zum Status Ihrer Anfrage per E-Mail.</p>
+                <p style="margin-top: 12px;"><strong>What happens next?</strong> Your order has been successfully submitted and will now be reviewed by our Cloud Team. You will receive regular updates about the status of your request by email.</p>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p><strong>Azure Subscription Ordering System</strong></p>
+            <p>Contoso University | IT-Services</p>
+            <p style="margin-top: 8px; color: #a0aec0;">Bitte nicht antworten auf diese E-Mail / Please do not reply to this email</p>
+        </div>
+    </div>
+</body>
+</html>
+        """
+        
+        text_body = f"""
+BESTELLUNG EINGEGANGEN / ORDER RECEIVED
+{'=' * 70}
+
+✓ Ihre Bestellung wurde erfolgreich eingegeben
+✓ Your order has been successfully received
+
+
+BESTELLDETAILS / ORDER DETAILS
+{'-' * 70}
+
+Subscription Name:    {subscription_name}
+Antragsteller*in:     {first_responsible}
+Workload Type:        {workload}
+Organisationseinheit: {orgunit}
+
+
+PROCESSING-TIMELINE
+{'-' * 70}
+
+1. ✓ Bestellung eingegangen - Ihre Anfrage wurde soeben empfangen
+   ✓ Order received - Your request has just been received
+
+2. ⏳ Prüfung durch Cloud-Team (üblicherweise 1-2 Geschäftstage)
+   ⏳ Review by Cloud Team (typically 1-2 business days)
+
+3. ⏳ Genehmigung & Erstellung der Azure Subscription
+   ⏳ Approval & creation of Azure subscription
+
+4. ⏳ Bestätigungsemail mit Zugangsdaten
+   ⏳ Confirmation email with access details
+
+
+WAS PASSIERT JETZT? / WHAT HAPPENS NEXT?
+{'-' * 70}
+
+Ihre Bestellung wurde erfolgreich eingegeben und wird jetzt von unserem
+Cloud-Team überprüft. Sie erhalten regelmässig Aktualisierungen zum 
+Status Ihrer Anfrage per E-Mail.
+
+Your order has been successfully submitted and will now be reviewed by 
+our Cloud Team. You will receive regular updates about the status of 
+your request by email.
+
+{'-' * 70}
+
+Azure Subscription Ordering System
+Contoso University | IT-Services
+
+Bitte nicht antworten auf diese E-Mail
+Please do not reply to this email
+        """
+        
+        logger.info(f"Sending order received acknowledgment email to {recipients}")
+        
+        success = send_email_notification(
+            smtp_host=config.SMTP_HOST,
+            smtp_port=config.SMTP_PORT,
+            smtp_user=config.SMTP_USER,
+            smtp_pass=config.SMTP_PASS,
+            mail_from=config.MAIL_FROM,
+            to_emails=recipients,
+            subject=subject,
+            body=text_body,
+            html_body=html_body
+        )
+        
+        if success:
+            logger.info(f"Order received email sent successfully to {recipients}")
+        else:
+            logger.warning(f"Failed to send order received email to {recipients}")
+            
+    except Exception as e:
+        logger.error(f"Error sending order received email: {e}")
 
 
 # ============================================================================

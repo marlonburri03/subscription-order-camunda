@@ -63,58 +63,168 @@ def generate_confirmation_email_html(data: dict) -> str:
 <html lang="de">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bestellbestätigung</title>
     <style>
-        body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; }}
-        .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
-        .header {{ background: linear-gradient(135deg, #003366 0%, #0078D4 100%); color: white; padding: 30px; border-radius: 8px 8px 0 0; text-align: center; }}
-        .header h1 {{ margin: 0; font-size: 24px; }}
-        .content {{ background: #f9f9f9; padding: 30px; border: 1px solid #e0e0e0; }}
-        .section {{ margin-bottom: 20px; }}
-        .section-title {{ font-weight: bold; color: #003366; border-bottom: 2px solid #0078D4; padding-bottom: 10px; margin-bottom: 15px; }}
-        .field {{ margin: 10px 0; }}
-        .label {{ font-weight: bold; color: #003366; }}
-        .value {{ margin-left: 10px; }}
-        .badge {{ display: inline-block; padding: 5px 10px; border-radius: 4px; font-size: 12px; font-weight: bold; background: #E7F3FF; color: #003366; }}
-        .footer {{ background: #f0f0f0; padding: 20px; text-align: center; font-size: 12px; color: #666; border-radius: 0 0 8px 8px; }}
-        .success-banner {{ background: #D4EDDA; border-left: 4px solid #28a745; padding: 15px; margin-bottom: 20px; border-radius: 4px; }}
-        .success-banner p {{ margin: 0; color: #155724; font-weight: bold; }}
+        * {{ margin: 0; padding: 0; }}
+        body {{ 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #2d3748;
+            background-color: #f7fafc;
+        }}
+        .container {{ 
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }}
+        .header {{ 
+            background: linear-gradient(135deg, #0066cc 0%, #0078d4 100%);
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+        }}
+        .header h1 {{ 
+            font-size: 28px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }}
+        .header p {{ 
+            font-size: 14px;
+            opacity: 0.95;
+        }}
+        .content {{ 
+            padding: 30px 20px;
+        }}
+        .success-banner {{
+            background-color: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 16px;
+            margin-bottom: 24px;
+            border-radius: 4px;
+        }}
+        .success-banner p {{
+            margin: 8px 0;
+            color: #155724;
+            font-weight: 500;
+        }}
+        .section {{
+            margin-bottom: 28px;
+        }}
+        .section-title {{
+            font-size: 16px;
+            font-weight: 600;
+            color: #0066cc;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #e2e8f0;
+        }}
+        .field {{
+            display: flex;
+            margin-bottom: 12px;
+            padding: 10px;
+            background-color: #f7fafc;
+            border-radius: 4px;
+        }}
+        .label {{
+            font-weight: 600;
+            color: #2d3748;
+            min-width: 160px;
+            flex-shrink: 0;
+        }}
+        .value {{
+            color: #4a5568;
+            word-break: break-word;
+        }}
+        .badges {{
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }}
+        .badge {{
+            display: inline-block;
+            padding: 6px 12px;
+            background-color: #bee3f8;
+            color: #2c5282;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }}
+        .info-box {{
+            background-color: #fffaf0;
+            border-left: 4px solid #ed8936;
+            padding: 16px;
+            margin: 24px 0;
+            border-radius: 4px;
+        }}
+        .info-box p {{
+            margin: 8px 0;
+            color: #7c2d12;
+            font-size: 14px;
+        }}
+        .info-box strong {{
+            color: #92400e;
+        }}
+        .divider {{
+            height: 1px;
+            background-color: #e2e8f0;
+            margin: 20px 0;
+        }}
+        .footer {{
+            background-color: #f7fafc;
+            padding: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: #718096;
+            border-top: 1px solid #e2e8f0;
+        }}
+        .footer p {{
+            margin: 4px 0;
+        }}
+        @media (max-width: 600px) {{
+            .content {{ padding: 20px 15px; }}
+            .field {{ flex-direction: column; }}
+            .label {{ min-width: auto; margin-bottom: 4px; }}
+        }}
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <h1>📋 Bestellbestätigung</h1>
+            <h1>✓ Bestellbestätigung</h1>
             <p>Azure Subscription Order Confirmation</p>
         </div>
         
         <div class="content">
             <div class="success-banner">
                 <p>✓ Ihre Bestellung wurde erfolgreich eingegeben</p>
-                <p>Your order has been successfully submitted</p>
+                <p>Your order has been successfully received</p>
             </div>
 
             <div class="section">
-                <div class="section-title">Subscription Details</div>
+                <div class="section-title">Subscription-Details</div>
                 <div class="field">
                     <span class="label">Subscription Name:</span>
                     <span class="value"><strong>{data.get('subscriptionName', 'N/A')}</strong></span>
                 </div>
                 <div class="field">
-                    <span class="label">Project/Vorhaben:</span>
-                    <span class="value">{data.get('projectName', 'N/A')}</span>
+                    <span class="label">Workload Type:</span>
+                    <span class="value">{data.get('workload', 'N/A')}</span>
                 </div>
                 <div class="field">
-                    <span class="label">Environments:</span>
-                    <span class="value">
-                        {' '.join([f'<span class="badge">{env.strip()}</span>' for env in data.get('environments', '').split(',')])}
-                    </span>
+                    <span class="label">Organisationseinheit:</span>
+                    <span class="value">{data.get('orgunit', 'N/A')}</span>
                 </div>
             </div>
 
             <div class="section">
-                <div class="section-title">Requester Details</div>
+                <div class="section-title">Antragsteller*in</div>
                 <div class="field">
-                    <span class="label">Responsible Person:</span>
+                    <span class="label">Name:</span>
                     <span class="value">{data.get('responsible', 'N/A')}</span>
                 </div>
                 <div class="field">
@@ -123,17 +233,19 @@ def generate_confirmation_email_html(data: dict) -> str:
                 </div>
             </div>
 
-            <div class="section" style="background: #FFF3CD; border-left: 4px solid #FFC107; padding: 15px; border-radius: 4px; margin-top: 20px;">
-                <p style="margin: 0; color: #856404;"><strong>⏳ Nächste Schritte / Next Steps:</strong></p>
-                <p style="margin: 5px 0 0 0; color: #856404; font-size: 14px;">
-                    Ihre Bestellung wird von unserem Cloud-Team überprüft und genehmigt. Sie erhalten eine weitere Benachrichtigung, sobald die Subscription erstellt wird.
-                </p>
+            <div class="info-box">
+                <p><strong>⏳ Nächste Schritte:</strong></p>
+                <p>Ihre Bestellung wird von unserem Cloud-Team überprüft und verarbeitet. Sie erhalten eine Benachrichtigung per E-Mail, sobald Ihre Azure Subscription erfolgreich erstellt wurde.</p>
+                <p style="margin-top: 12px; font-size: 13px;"><strong>Next Steps:</strong> Your order will be reviewed and processed by our Cloud Team. You will receive an email notification once your Azure subscription has been successfully created.</p>
             </div>
+
+            <div class="divider"></div>
         </div>
 
         <div class="footer">
-            <p>Azure Subscription Ordering System - Contoso University</p>
-            <p>Bitte nicht antworten auf diese Email / Please do not reply to this email</p>
+            <p><strong>Azure Subscription Ordering System</strong></p>
+            <p>Contoso University | IT-Services</p>
+            <p style="margin-top: 8px; color: #a0aec0;">Bitte nicht antworten auf diese E-Mail / Please do not reply to this email</p>
         </div>
     </div>
 </body>
@@ -143,24 +255,55 @@ def generate_confirmation_email_html(data: dict) -> str:
 
 def generate_confirmation_email_text(data: dict) -> str:
     """Generate text version of confirmation email"""
+    subscription_name = data.get('subscriptionName', 'N/A')
+    responsible = data.get('responsible', 'N/A')
+    responsible_email = data.get('responsibleEmail', 'N/A')
+    workload = data.get('workload', 'N/A')
+    orgunit = data.get('orgunit', 'N/A')
+    
     return f"""
 BESTELLBESTÄTIGUNG / ORDER CONFIRMATION
-======================================
+{'=' * 60}
 
-Subscription Name: {data.get('subscriptionName', 'N/A')}
-Project/Vorhaben: {data.get('projectName', 'N/A')}
-Environments: {data.get('environments', 'N/A')}
+✓ Ihre Bestellung wurde erfolgreich eingegeben
+✓ Your order has been successfully received
 
-REQUESTER DETAILS
------------------
-Responsible Person: {data.get('responsible', 'N/A')}
-Email: {data.get('responsibleEmail', 'N/A')}
 
-NEXT STEPS
-----------
-Ihre Bestellung wird von unserem Cloud-Team überprüft und genehmigt.
-Your order will be reviewed and approved by our Cloud Team.
+SUBSCRIPTION-DETAILS
+{'-' * 60}
 
-Azure Subscription Ordering System - Contoso University
-Bitte nicht antworten auf diese Email / Please do not reply to this email
-    """
+Subscription Name:    {subscription_name}
+Workload Type:        {workload}
+Organisationseinheit: {orgunit}
+
+
+ANTRAGSTELLER*IN
+{'-' * 60}
+
+Name:  {responsible}
+Email: {responsible_email}
+
+
+NÄCHSTE SCHRITTE / NEXT STEPS
+{'-' * 60}
+
+Deutsch:
+Ihre Bestellung wird von unserem Cloud-Team überprüft und verarbeitet.
+Sie erhalten eine Benachrichtigung per E-Mail, sobald Ihre Azure 
+Subscription erfolgreich erstellt wurde.
+
+English:
+Your order will be reviewed and processed by our Cloud Team.
+You will receive an email notification once your Azure subscription 
+has been successfully created.
+
+
+{'-' * 60}
+
+Azure Subscription Ordering System
+Contoso University | IT-Services
+
+Bitte nicht antworten auf diese E-Mail
+Please do not reply to this email
+
+"""
