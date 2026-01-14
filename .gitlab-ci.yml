@@ -440,22 +440,29 @@ deploy-function-app:
     fi
 
     echo "Creating new function-worker container..."
-    # Build environment variables list with conditional SMTP settings
+    # Build environment variables list
     ENV_VARS="SIMULATION_MODE=${SIMULATION_MODE:-true}"
     ENV_VARS="$ENV_VARS CAMUNDA_URL=http://camunda-dev-marlob.northeurope.azurecontainer.io:8080/engine-rest"
+    ENV_VARS="$ENV_VARS AZURE_SUBSCRIPTION_ID=${AZURE_SUBSCRIPTION_ID}"
+    ENV_VARS="$ENV_VARS AZURE_TENANT_ID=${AZURE_TENANT_ID}"
+
+    # Build secure environment variables list (for secrets)
+    SECURE_ENV_VARS="AZURE_CLIENT_ID=${AZURE_CLIENT_ID}"
+    SECURE_ENV_VARS="$SECURE_ENV_VARS AZURE_CLIENT_SECRET=${AZURE_CLIENT_SECRET}"
 
     # Add SMTP variables only if they are set in GitLab CI/CD
     if [ -n "${SMTP_HOST}" ]; then
       ENV_VARS="$ENV_VARS SMTP_HOST=${SMTP_HOST}"
       ENV_VARS="$ENV_VARS SMTP_PORT=${SMTP_PORT:-587}"
       ENV_VARS="$ENV_VARS SMTP_USER=${SMTP_USER}"
-      ENV_VARS="$ENV_VARS SMTP_PASS=${SMTP_PASS}"
-      ENV_VARS="$ENV_VARS MAIL_FROM=${MAIL_FROM}"
-      echo "SMTP variables configured"
+      ENV_VARS="$ENV_VARS MAIL_FROM=${MAIL_FROM:-${SMTP_USER}}"
+      SECURE_ENV_VARS="$SECURE_ENV_VARS SMTP_PASS=${SMTP_PASS}"
+      echo "✓ SMTP variables configured"
     else
-      echo "Note: SMTP variables not set - email notifications will be skipped"
+      echo "⚠ Note: SMTP variables not set - email notifications will be skipped"
     fi
 
+    echo "Deploying container with environment variables..."
     az container create \
       --name "function-worker" \
       --resource-group "${AZURE_RESOURCE_GROUP}" \
@@ -465,6 +472,7 @@ deploy-function-app:
       --memory 1 \
       --ports 7071 \
       --environment-variables ${ENV_VARS} \
+      --secure-environment-variables ${SECURE_ENV_VARS} \
       --registry-login-server ${ACR_LOGIN_SERVER} \
       --registry-username $(az acr credential show --resource-group "${AZURE_RESOURCE_GROUP}" --name "${ACR_NAME}" --query username -o tsv) \
       --registry-password $(az acr credential show --resource-group "${AZURE_RESOURCE_GROUP}" --name "${ACR_NAME}" --query "passwords[0].value" -o tsv) \

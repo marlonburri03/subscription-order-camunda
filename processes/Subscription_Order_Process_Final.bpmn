@@ -1,25 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" 
-                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" 
-                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" 
-                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI" 
-                  xmlns:camunda="http://camunda.org/schema/1.0/bpmn" 
-                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
-                  id="Definitions_Final" 
-                  targetNamespace="http://bpmn.io/schema/bpmn" 
-                  exporter="Camunda Modeler" 
-                  exporterVersion="5.38.1">
-  
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_Final" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.40.0">
+  <bpmn:collaboration id="Collaboration_10cs1xa">
+    <bpmn:participant id="Participant_0506tpw" name="Azure Subscription Order Process" processRef="SubscriptionOrderProcess" />
+  </bpmn:collaboration>
   <bpmn:process id="SubscriptionOrderProcess" name="Azure Subscription Order Process" isExecutable="true" camunda:historyTimeToLive="180">
-    
-    <!-- Start Event (triggered by Frontend via start_process Function) -->
-    <bpmn:startEvent id="StartEvent_1" name="New Subscription Request">
-      <bpmn:outgoing>Flow_ToApproval</bpmn:outgoing>
-    </bpmn:startEvent>
-    
-    <!-- User Task: Approval (only task with form - for internal approvers) -->
-    <bpmn:userTask id="Task_ApproveSubscription" name="Approve Subscription Request" 
-                   camunda:assignee="${responsibleEmail}">
+    <bpmn:laneSet id="LaneSet_1h8e35m">
+      <bpmn:lane id="Lane_0p4j6up" name="Costumer">
+        <bpmn:flowNodeRef>StartEvent_1</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_0wsfy8e" name="Cloud Team">
+        <bpmn:flowNodeRef>Task_ApproveSubscription</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_1vcyoyj" name="Function / Automation">
+        <bpmn:flowNodeRef>Task_CreateSubscription</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_Rejected</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_Success</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_Approved</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:serviceTask id="Task_CreateSubscription" name="Create Azure Subscription" camunda:type="external" camunda:topic="create-azure-subscription">
+      <bpmn:incoming>Flow_Approved</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToSuccess</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndEvent_Rejected" name="Request Rejected">
+      <bpmn:incoming>Flow_Rejected</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="EndEvent_Success" name="Subscription Created">
+      <bpmn:incoming>Flow_ToSuccess</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="Task_ApproveSubscription" name="Approve Subscription Request" camunda:assignee="${responsibleEmail}">
       <bpmn:extensionElements>
         <camunda:formData>
           <camunda:formField id="subscriptionName" label="Subscription Name" type="string">
@@ -84,118 +93,100 @@
       <bpmn:incoming>Flow_ToApproval</bpmn:incoming>
       <bpmn:outgoing>Flow_ToGateway</bpmn:outgoing>
     </bpmn:userTask>
-    
-    <!-- Exclusive Gateway: Approved? -->
     <bpmn:exclusiveGateway id="Gateway_Approved" name="Approved?">
       <bpmn:incoming>Flow_ToGateway</bpmn:incoming>
       <bpmn:outgoing>Flow_Approved</bpmn:outgoing>
       <bpmn:outgoing>Flow_Rejected</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    
-    <!-- External Task: Create Azure Subscription (handled by subscription_worker Function) -->
-    <bpmn:serviceTask id="Task_CreateSubscription" name="Create Azure Subscription" 
-                      camunda:type="external" 
-                      camunda:topic="create-azure-subscription">
-      <bpmn:incoming>Flow_Approved</bpmn:incoming>
-      <bpmn:outgoing>Flow_ToSuccess</bpmn:outgoing>
-    </bpmn:serviceTask>
-    
-    <!-- End Events -->
-    <bpmn:endEvent id="EndEvent_Success" name="Subscription Created">
-      <bpmn:incoming>Flow_ToSuccess</bpmn:incoming>
-    </bpmn:endEvent>
-    
-    <bpmn:endEvent id="EndEvent_Rejected" name="Request Rejected">
-      <bpmn:incoming>Flow_Rejected</bpmn:incoming>
-    </bpmn:endEvent>
-    
-    <!-- Sequence Flows -->
-    <bpmn:sequenceFlow id="Flow_ToApproval" sourceRef="StartEvent_1" targetRef="Task_ApproveSubscription" />
-    <bpmn:sequenceFlow id="Flow_ToGateway" sourceRef="Task_ApproveSubscription" targetRef="Gateway_Approved" />
+    <bpmn:startEvent id="StartEvent_1" name="Fill out order form">
+      <bpmn:outgoing>Flow_ToApproval</bpmn:outgoing>
+    </bpmn:startEvent>
     <bpmn:sequenceFlow id="Flow_Approved" name="Yes" sourceRef="Gateway_Approved" targetRef="Task_CreateSubscription">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${approved == true}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_ToSuccess" sourceRef="Task_CreateSubscription" targetRef="EndEvent_Success" />
     <bpmn:sequenceFlow id="Flow_Rejected" name="No" sourceRef="Gateway_Approved" targetRef="EndEvent_Rejected">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${approved == false}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_ToSuccess" sourceRef="Task_CreateSubscription" targetRef="EndEvent_Success" />
-    
+    <bpmn:sequenceFlow id="Flow_ToApproval" sourceRef="StartEvent_1" targetRef="Task_ApproveSubscription" />
+    <bpmn:sequenceFlow id="Flow_ToGateway" sourceRef="Task_ApproveSubscription" targetRef="Gateway_Approved" />
   </bpmn:process>
-  
-  <!-- BPMN Diagram (Visual Layout) -->
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
-    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="SubscriptionOrderProcess">
-      
-      <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1">
-        <dc:Bounds x="179" y="159" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="167" y="202" width="60" height="27" />
-        </bpmndi:BPMNLabel>
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_10cs1xa">
+      <bpmndi:BPMNShape id="Participant_0506tpw_di" bpmnElement="Participant_0506tpw" isHorizontal="true">
+        <dc:Bounds x="160" y="100" width="770" height="640" />
+        <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
-      
-      <bpmndi:BPMNShape id="Task_ApproveSubscription_di" bpmnElement="Task_ApproveSubscription">
-        <dc:Bounds x="270" y="137" width="100" height="80" />
+      <bpmndi:BPMNShape id="Lane_0p4j6up_di" bpmnElement="Lane_0p4j6up" isHorizontal="true">
+        <dc:Bounds x="190" y="100" width="740" height="157" />
+        <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
-      
-      <bpmndi:BPMNShape id="Gateway_Approved_di" bpmnElement="Gateway_Approved" isMarkerVisible="true">
-        <dc:Bounds x="425" y="152" width="50" height="50" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="425" y="128" width="50" height="14" />
-        </bpmndi:BPMNLabel>
+      <bpmndi:BPMNShape id="Lane_0wsfy8e_di" bpmnElement="Lane_0wsfy8e" isHorizontal="true">
+        <dc:Bounds x="190" y="257" width="740" height="157" />
+        <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
-      
+      <bpmndi:BPMNShape id="Lane_1vcyoyj_di" bpmnElement="Lane_1vcyoyj" isHorizontal="true">
+        <dc:Bounds x="190" y="414" width="740" height="326" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_CreateSubscription_di" bpmnElement="Task_CreateSubscription">
-        <dc:Bounds x="530" y="137" width="100" height="80" />
+        <dc:Bounds x="600" y="570" width="100" height="80" />
       </bpmndi:BPMNShape>
-      
-      <bpmndi:BPMNShape id="EndEvent_Success_di" bpmnElement="EndEvent_Success">
-        <dc:Bounds x="692" y="159" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="678" y="202" width="65" height="27" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      
       <bpmndi:BPMNShape id="EndEvent_Rejected_di" bpmnElement="EndEvent_Rejected">
-        <dc:Bounds x="532" y="282" width="36" height="36" />
+        <dc:Bounds x="582" y="492" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="510" y="325" width="81" height="14" />
+          <dc:Bounds x="557" y="535" width="88" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      
-      <!-- Edges -->
+      <bpmndi:BPMNShape id="EndEvent_Success_di" bpmnElement="EndEvent_Success">
+        <dc:Bounds x="792" y="592" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="780" y="635" width="61" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ApproveSubscription_di" bpmnElement="Task_ApproveSubscription">
+        <dc:Bounds x="380" y="290" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Approved_di" bpmnElement="Gateway_Approved" isMarkerVisible="true">
+        <dc:Bounds x="405" y="485" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="342" y="503" width="53" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1">
+        <dc:Bounds x="282" y="142" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="256" y="118" width="87" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_ToApproval_di" bpmnElement="Flow_ToApproval">
-        <di:waypoint x="215" y="177" />
-        <di:waypoint x="270" y="177" />
+        <di:waypoint x="300" y="178" />
+        <di:waypoint x="300" y="330" />
+        <di:waypoint x="380" y="330" />
       </bpmndi:BPMNEdge>
-      
       <bpmndi:BPMNEdge id="Flow_ToGateway_di" bpmnElement="Flow_ToGateway">
-        <di:waypoint x="370" y="177" />
-        <di:waypoint x="425" y="177" />
+        <di:waypoint x="430" y="370" />
+        <di:waypoint x="430" y="485" />
       </bpmndi:BPMNEdge>
-      
       <bpmndi:BPMNEdge id="Flow_Approved_di" bpmnElement="Flow_Approved">
-        <di:waypoint x="475" y="177" />
-        <di:waypoint x="530" y="177" />
+        <di:waypoint x="430" y="535" />
+        <di:waypoint x="430" y="610" />
+        <di:waypoint x="600" y="610" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="494" y="159" width="18" height="14" />
+          <dc:Bounds x="432" y="566" width="18" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-      
       <bpmndi:BPMNEdge id="Flow_Rejected_di" bpmnElement="Flow_Rejected">
-        <di:waypoint x="450" y="202" />
-        <di:waypoint x="450" y="300" />
-        <di:waypoint x="532" y="300" />
+        <di:waypoint x="455" y="510" />
+        <di:waypoint x="582" y="510" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="458" y="248" width="15" height="14" />
+          <dc:Bounds x="516" y="487" width="15" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-      
       <bpmndi:BPMNEdge id="Flow_ToSuccess_di" bpmnElement="Flow_ToSuccess">
-        <di:waypoint x="630" y="177" />
-        <di:waypoint x="692" y="177" />
+        <di:waypoint x="700" y="610" />
+        <di:waypoint x="792" y="610" />
       </bpmndi:BPMNEdge>
-      
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
-  
 </bpmn:definitions>
