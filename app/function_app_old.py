@@ -1126,7 +1126,7 @@ def send_confirmation_email(req: func.HttpRequest) -> func.HttpResponse:
                 smtp.login(smtp_user, smtp_pass)
                 smtp.send_message(msg)
             
-            logger.info(f"✓ Confirmation email sent to {', '.join(recipients)}")
+            logger.info(f"Confirmation email sent to {', '.join(recipients)}")
             
             return func.HttpResponse(
                 json.dumps({"success": True, "message": "Email sent successfully"}),
@@ -1180,13 +1180,13 @@ def generate_confirmation_email_html(data: Dict) -> str:
 <body>
     <div class="container">
         <div class="header">
-            <h1>📋 Bestellbestätigung</h1>
+            <h1>Bestellbestätigung</h1>
             <p>Azure Subscription Order Confirmation</p>
         </div>
         
         <div class="content">
             <div class="success-banner">
-                <p>✓ Ihre Bestellung wurde erfolgreich eingegeben</p>
+                <p>Ihre Bestellung wurde erfolgreich eingegeben</p>
                 <p>Your order has been successfully submitted</p>
             </div>
 
@@ -1221,7 +1221,7 @@ def generate_confirmation_email_html(data: Dict) -> str:
             </div>
 
             <div class="section" style="background: #FFF3CD; border-left: 4px solid #FFC107; padding: 15px; border-radius: 4px; margin-top: 20px;">
-                <p style="margin: 0; color: #856404;"><strong>⏳ Nächste Schritte / Next Steps:</strong></p>
+                <p style="margin: 0; color: #856404;"><strong>Nächste Schritte / Next Steps:</strong></p>
                 <p style="margin: 5px 0 0 0; color: #856404; font-size: 14px;">
                     Ihre Bestellung wird von unserem Cloud-Team überprüft und genehmigt. Sie erhalten eine weitere Benachrichtigung, sobald die Subscription erstellt wird.
                 </p>

@@ -182,13 +182,13 @@ def generate_order_received_email_html(data: dict) -> str:
 <body>
     <div class="container">
         <div class="header">
-            <h1>✓ Bestellung eingegangen</h1>
+            <h1>Bestellung eingegangen</h1>
             <p>Azure Subscription Order Received</p>
         </div>
         
         <div class="content">
             <div class="success-banner">
-                <p>✓ Ihre Bestellung wurde erfolgreich eingegeben</p>
+                <p>Ihre Bestellung wurde erfolgreich eingegeben</p>
                 <p>Your order has been successfully received</p>
             </div>
 
@@ -201,6 +201,10 @@ def generate_order_received_email_html(data: dict) -> str:
                 <div class="field">
                     <span class="label">Organisationseinheit:</span>
                     <span class="value">{data.get('orgunit', 'N/A')}</span>
+                </div>
+                <div class="field">
+                    <span class="label">Kostenstelle:</span>
+                    <span class="value">{data.get('cost_center', 'N/A')}</span>
                 </div>
             </div>
 
@@ -217,7 +221,7 @@ def generate_order_received_email_html(data: dict) -> str:
             </div>
 
             <div class="info-box">
-                <p><strong>⏳ Nächste Schritte:</strong></p>
+                <p><strong>Nächste Schritte:</strong></p>
                 <p>Ihre Bestellung wird von unserem Cloud-Team überprüft und genehmigt. Nach Genehmigung werden Sie von uns kontaktiert.</p>
                 <p style="margin-top: 12px; font-size: 13px;"><strong>Next Steps:</strong> Your order will be reviewed and approved by our Cloud Team. You will be contacted after approval.</p>
             </div>
@@ -362,13 +366,13 @@ def generate_confirmation_email_html(data: dict) -> str:
 <body>
     <div class="container">
         <div class="header">
-            <h1>✓ Azure Subscription erstellt</h1>
+            <h1>Azure Subscription erstellt</h1>
             <p>Azure Subscription Successfully Created</p>
         </div>
         
         <div class="content">
             <div class="success-banner">
-                <p>✓ Ihre Azure Subscription wurde erfolgreich genehmigt und erstellt</p>
+                <p>Ihre Azure Subscription wurde erfolgreich genehmigt und erstellt</p>
                 <p>Your Azure subscription has been successfully approved and created</p>
             </div>
 
@@ -417,7 +421,7 @@ def generate_confirmation_email_html(data: dict) -> str:
             </div>
 
             <div class="info-box">
-                <p><strong>✓ Genehmigt und aktiviert</strong></p>
+                <p><strong>Genehmigt und aktiviert</strong></p>
                 <p>Ihre Subscription ist nun aktiv und bereit zur Nutzung. Sie können sich mit Ihren Azure-Credentials anmelden und die Ressourcen verwenden.</p>
                 <p style="margin-top: 12px; font-size: 13px;"><strong>Approved and Activated:</strong> Your subscription is now active and ready to use. You can log in with your Azure credentials and start using the resources.</p>
             </div>
@@ -447,8 +451,8 @@ def generate_order_received_email_text(data: dict) -> str:
 BESTELLUNG EINGEGANGEN / ORDER RECEIVED
 {'=' * 60}
 
-✓ Ihre Bestellung wurde erfolgreich eingegeben
-✓ Your order has been successfully received
+Ihre Bestellung wurde erfolgreich eingegeben
+Your order has been successfully received
 
 
 SUBSCRIPTION-DETAILS
@@ -456,6 +460,7 @@ SUBSCRIPTION-DETAILS
 
 Subscription Name:    {subscription_name}
 Organisationseinheit: {orgunit}
+Kostenstelle:         {data.get('cost_center', 'N/A')}
 
 
 ANTRAGSTELLER*IN
@@ -503,8 +508,8 @@ def generate_confirmation_email_text(data: dict) -> str:
 AZURE SUBSCRIPTION AKTIVIERT / SUBSCRIPTION ACTIVATED
 {'=' * 60}
 
-✓ Ihre Azure Subscription wurde erfolgreich erstellt und genehmigt
-✓ Your Azure subscription has been successfully created and approved
+Ihre Azure Subscription wurde erfolgreich erstellt und genehmigt
+Your Azure subscription has been successfully created and approved
 
 
 SUBSCRIPTION-DETAILS

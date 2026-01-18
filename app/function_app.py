@@ -200,7 +200,7 @@ def subscription_worker_handler(mytimer: func.TimerRequest) -> None:
             logger.info("No tasks available - waiting for next cycle")
             return
         
-        logger.info(f"✓ Found {len(tasks)} task(s) to process")
+        logger.info(f"Found {len(tasks)} task(s) to process")
         
         for task in tasks:
             _process_subscription_task(task, worker)
@@ -208,13 +208,13 @@ def subscription_worker_handler(mytimer: func.TimerRequest) -> None:
         logger.info("SubscriptionWorker: Cycle completed successfully")
         
     except Exception as e:
-        logger.error(f"❌ Error in SubscriptionWorker: {e}", exc_info=True)
+        logger.error(f"Error in SubscriptionWorker: {e}", exc_info=True)
 
 
 def _process_subscription_task(task: Dict[str, Any], worker: CamundaExternalTaskWorker) -> None:
     """Process a single subscription creation task"""
     task_id = task.get("id")
-    logger.info(f"📝 Processing task: {task_id}")
+    logger.info(f"Processing task: {task_id}")
     
     try:
         variables = task.get("variables", {})
@@ -260,7 +260,7 @@ def _process_subscription_task(task: Dict[str, Any], worker: CamundaExternalTask
             }
             logger.info(f"Completing task {task_id} with result: {camunda_result}")
             worker.complete_task(task_id, camunda_result)
-            logger.info(f"✅ Task {task_id} completed successfully")
+            logger.info(f"Task {task_id} completed successfully")
             
             # Check if this is after approval or initial order
             is_approved = variables.get("approved", {}).get("value", False)
@@ -269,23 +269,22 @@ def _process_subscription_task(task: Dict[str, Any], worker: CamundaExternalTask
                 # Send confirmation email after approval
                 _send_confirmation_email_after_task(variables)
             else:
-                # Send order received email for initial submission
-                _send_order_received_email_from_variables(variables)
+                logger.info("Skipping order-received email here; handled by dedicated OrderReceivedEmailWorker")
         else:
             error_msg = result.get("error", "Unknown error")
-            logger.error(f"❌ Subscription creation failed: {error_msg}")
+            logger.error(f"Subscription creation failed: {error_msg}")
             worker.fail_task(task_id, error_msg, retries=3)
         
     except Exception as e:
         error_msg = f"Failed to process task: {str(e)}"
-        logger.error(f"❌ {error_msg}", exc_info=True)
+        logger.error(f"{error_msg}", exc_info=True)
         worker.fail_task(task_id, error_msg, retries=3)
 
 
 def _send_confirmation_email_after_task(variables: Dict[str, Any]) -> None:
     """Send confirmation email after successful subscription creation"""
     try:
-        logger.info("📧 === CONFIRMATION EMAIL FUNCTION CALLED ===")
+        logger.info("=== CONFIRMATION EMAIL FUNCTION CALLED ===")
         logger.info(f"   Variables received: {list(variables.keys())}")
         
         # Extract values from Camunda typed variables
@@ -311,7 +310,7 @@ def _send_confirmation_email_after_task(variables: Dict[str, Any]) -> None:
         recipients = [addr for addr in [responsible_email, second_responsible_email] if addr]
         
         if not recipients:
-            logger.warning("❌ EMAIL SKIPPED: No responsible email found in variables")
+            logger.warning("EMAIL SKIPPED: No responsible email found in variables")
             return
         
         # Build email content data
@@ -364,38 +363,40 @@ def _send_order_received_email(data: Dict[str, Any]) -> None:
         recipients = [addr for addr in [first_email, second_email] if addr]
         
         if not recipients:
-            logger.warning("❌ EMAIL SKIPPED: No email addresses provided for order received notification")
+            logger.warning("EMAIL SKIPPED: No email addresses provided for order received notification")
             return
         
         # Check SMTP configuration with detailed logging
         if not config.SMTP_HOST:
-            logger.warning("❌ EMAIL SKIPPED: SMTP_HOST not configured")
+            logger.warning("EMAIL SKIPPED: SMTP_HOST not configured")
             return
         if not config.SMTP_USER:
-            logger.warning("❌ EMAIL SKIPPED: SMTP_USER not configured")
+            logger.warning("EMAIL SKIPPED: SMTP_USER not configured")
             return
         if not config.SMTP_PASS:
-            logger.warning("❌ EMAIL SKIPPED: SMTP_PASS not configured")
+            logger.warning("EMAIL SKIPPED: SMTP_PASS not configured")
             return
         if not config.MAIL_FROM:
-            logger.warning("❌ EMAIL SKIPPED: MAIL_FROM not configured")
+            logger.warning("EMAIL SKIPPED: MAIL_FROM not configured")
             return
         
-        logger.info(f"📧 Attempting to send order received email to: {recipients}")
+        logger.info(f"Attempting to send order received email to: {recipients}")
         logger.info(f"   SMTP Config: {config.SMTP_HOST}:{config.SMTP_PORT} (User: {config.SMTP_USER})")
         
         subscription_name = data.get("subscriptionName", "N/A")
         first_responsible = data.get("firstResponsibleName", "N/A")
         orgunit = data.get("orgunit", "N/A")
+        cost_center = data.get("cost_center", "N/A")
         
-        subject = f"[EMPFANGEN] Azure Subscription Bestellung eingegangen: {subscription_name}"
+        subject = f"[RECEIVED] Azure Subscription Order: {subscription_name}"
         
         # Prepare email data
         email_data = {
             "subscriptionName": subscription_name,
             "responsible": first_responsible,
             "responsibleEmail": first_email,
-            "orgunit": orgunit
+            "orgunit": orgunit,
+            "cost_center": cost_center
         }
         
         # Generate email content using template functions
@@ -416,9 +417,9 @@ def _send_order_received_email(data: Dict[str, Any]) -> None:
         )
         
         if success:
-            logger.info(f"✅ Order received email sent successfully to {recipients}")
+            logger.info(f"Order received email sent successfully to {recipients}")
         else:
-            logger.warning(f"❌ Failed to send order received email to {recipients}")
+            logger.warning(f"Failed to send order received email to {recipients}")
             
     except Exception as e:
         logger.error(f"Error sending order received email: {e}", exc_info=True)
@@ -455,27 +456,29 @@ def _send_order_received_email_from_variables(variables: Dict[str, Any]) -> None
         recipients = [addr for addr in [first_email, second_email] if addr]
         
         if not recipients:
-            logger.warning("❌ EMAIL SKIPPED: No email addresses in Camunda variables")
+            logger.warning("EMAIL SKIPPED: No email addresses in Camunda variables")
             return
         
         # Check SMTP configuration
         if not all([config.SMTP_HOST, config.SMTP_USER, config.SMTP_PASS, config.MAIL_FROM]):
-            logger.warning("❌ EMAIL SKIPPED: SMTP not fully configured")
+            logger.warning("EMAIL SKIPPED: SMTP not fully configured")
             return
         
-        logger.info(f"📧 Sending order received email from Worker to: {recipients}")
+        logger.info(f"Sending order received email from Worker to: {recipients}")
         
         subscription_name = variables.get("subscriptionName", {}).get("value", "N/A")
         first_responsible = variables.get("responsible", {}).get("value", "N/A")
         orgunit = variables.get("orgunit", {}).get("value", "N/A")
+        cost_center = variables.get("cost_center", {}).get("value", "N/A")
         
-        subject = f"[EMPFANGEN] Azure Subscription Bestellung eingegangen: {subscription_name}"
+        subject = f"[RECEIVED] Azure Subscription Order: {subscription_name}"
         
         email_data = {
             "subscriptionName": subscription_name,
             "responsible": first_responsible,
             "responsibleEmail": first_email,
-            "orgunit": orgunit
+            "orgunit": orgunit,
+            "cost_center": cost_center
         }
         
         html_body = generate_order_received_email_html(email_data)
@@ -494,9 +497,9 @@ def _send_order_received_email_from_variables(variables: Dict[str, Any]) -> None
         )
         
         if success:
-            logger.info(f"✅ Order received email sent from Worker successfully")
+            logger.info("Order received email sent from Worker successfully")
         else:
-            logger.warning(f"❌ Failed to send order received email from Worker")
+            logger.warning("Failed to send order received email from Worker")
             
     except Exception as e:
         logger.error(f"Error sending order received email from Worker: {e}", exc_info=True)
@@ -530,7 +533,7 @@ def order_received_email_worker_handler(mytimer: func.TimerRequest) -> None:
             logger.info("No order received email tasks available - waiting for next cycle")
             return
         
-        logger.info(f"✓ Found {len(tasks)} order received email task(s) to process")
+        logger.info(f"Found {len(tasks)} order received email task(s) to process")
         
         for task in tasks:
             _process_order_received_email_task(task, worker)
@@ -538,13 +541,13 @@ def order_received_email_worker_handler(mytimer: func.TimerRequest) -> None:
         logger.info("OrderReceivedEmailWorker: Cycle completed successfully")
         
     except Exception as e:
-        logger.error(f"❌ Error in OrderReceivedEmailWorker: {e}", exc_info=True)
+        logger.error(f"Error in OrderReceivedEmailWorker: {e}", exc_info=True)
 
 
 def _process_order_received_email_task(task: Dict[str, Any], worker: CamundaExternalTaskWorker) -> None:
     """Process a single order received email task"""
     task_id = task.get("id")
-    logger.info(f"📧 Processing order received email task: {task_id}")
+    logger.info(f"Processing order received email task: {task_id}")
     
     try:
         variables = task.get("variables", {})
@@ -563,11 +566,11 @@ def _process_order_received_email_task(task: Dict[str, Any], worker: CamundaExte
         # Complete the task
         logger.info(f"Completing task {task_id}")
         worker.complete_task(task_id, {})
-        logger.info(f"✅ Order received email task {task_id} completed successfully")
+        logger.info(f"Order received email task {task_id} completed successfully")
         
     except Exception as e:
         error_msg = f"Failed to process order received email task: {str(e)}"
-        logger.error(f"❌ {error_msg}", exc_info=True)
+        logger.error(f"{error_msg}", exc_info=True)
         worker.fail_task(task_id, error_msg, retries=3)
 
 
@@ -857,7 +860,7 @@ def test_smtp_handler(req: func.HttpRequest) -> func.HttpResponse:
             html_body="""
                 <html>
                 <body style="font-family: Arial, sans-serif; padding: 20px;">
-                    <h2>✅ SMTP Test Successful</h2>
+                    <h2>SMTP Test Successful</h2>
                     <p>This is a test email from your <strong>Azure Subscription Order system</strong>.</p>
                     <p>If you receive this, your SMTP configuration is working correctly!</p>
                     <hr>
@@ -920,7 +923,7 @@ def test_order_received_email_handler(req: func.HttpRequest) -> func.HttpRespons
                 "orgunit": "IT-Services"
             }
         
-        logger.info(f"🧪 Testing order received email with data: {data}")
+        logger.info(f"Testing order received email with data: {data}")
         
         # Call the function directly
         _send_order_received_email(data)
