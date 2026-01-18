@@ -262,14 +262,9 @@ def _process_subscription_task(task: Dict[str, Any], worker: CamundaExternalTask
             worker.complete_task(task_id, camunda_result)
             logger.info(f"Task {task_id} completed successfully")
             
-            # Check if this is after approval or initial order
-            is_approved = variables.get("approved", {}).get("value", False)
-            
-            if is_approved:
-                # Send confirmation email after approval
-                _send_confirmation_email_after_task(variables)
-            else:
-                logger.info("Skipping order-received email here; handled by dedicated OrderReceivedEmailWorker")
+            # Send confirmation email after successful subscription creation
+            # This means the subscription was approved and created successfully
+            _send_confirmation_email_after_task(variables)
         else:
             error_msg = result.get("error", "Unknown error")
             logger.error(f"Subscription creation failed: {error_msg}")
@@ -706,81 +701,18 @@ def send_confirmation_email(req: func.HttpRequest) -> func.HttpResponse:
         )
     
     try:
-        logger.info("SendConfirmationEmail: Processing request")
-        
-        # Parse request
-        req_body = req.get_json()
-        
-        # Validate required fields
-        required_fields = ['responsibleEmail', 'subscriptionName', 'projectName', 'environments']
-        for field in required_fields:
-            if field not in req_body:
-                logger.error(f"Missing required field: {field}")
-                return func.HttpResponse(
-                    json.dumps({"error": f"Missing field: {field}"}),
-                    status_code=400,
-                    mimetype="application/json"
-                )
-        
-        # Skip email if SMTP not configured
-        if not (config.SMTP_HOST and config.SMTP_USER and config.SMTP_PASS and config.MAIL_FROM):
-            logger.warning("SMTP not configured - skipping email in development mode")
-            return func.HttpResponse(
-                json.dumps({"success": True, "message": "Skipped (SMTP not configured)"}),
-                status_code=200,
-                mimetype="application/json",
-                headers={"Access-Control-Allow-Origin": "*"}
-            )
-        
-        # Prepare email
-        responsible_email = req_body.get('responsibleEmail')
-        second_email = req_body.get('secondResponsibleEmail')
-        
-        subject = f"[CONFIRMATION] Azure Subscription Order: {req_body.get('subscriptionName')}"
-        html_body = generate_confirmation_email_html(req_body)
-        text_body = generate_confirmation_email_text(req_body)
-        
-        # Collect recipients and send email (HTML + text)
-        recipients = [responsible_email]
-        if second_email:
-            recipients.append(second_email)
-
-        logger.info(f"Attempting to send confirmation email via SMTP host {config.SMTP_HOST} to {recipients}")
-
-        success = send_email_notification(
-            smtp_host=config.SMTP_HOST,
-            smtp_port=config.SMTP_PORT,
-            smtp_user=config.SMTP_USER,
-            smtp_pass=config.SMTP_PASS,
-            mail_from=config.MAIL_FROM,
-            to_emails=recipients,
-            subject=subject,
-            body=text_body,
-            html_body=html_body
+        logger.info("SendConfirmationEmail: DISABLED - confirmation email is sent by Worker after approval")
+        return func.HttpResponse(
+            json.dumps({"success": True, "message": "Confirmation email will be sent after approval"}),
+            status_code=200,
+            mimetype="application/json",
+            headers={"Access-Control-Allow-Origin": "*"}
         )
-        
-        if success:
-            logger.info(f"Confirmation email sent to {responsible_email}")
-            return func.HttpResponse(
-                json.dumps({"success": True, "message": "Email sent successfully"}),
-                status_code=200,
-                mimetype="application/json",
-                headers={"Access-Control-Allow-Origin": "*"}
-            )
-        else:
-            # Email is non-critical, don't fail the order
-            return func.HttpResponse(
-                json.dumps({"success": True, "message": "Order received (email delivery failed)"}),
-                status_code=200,
-                mimetype="application/json",
-                headers={"Access-Control-Allow-Origin": "*"}
-            )
     
     except Exception as e:
         logger.error(f"Error in SendConfirmationEmail: {str(e)}")
-        # Non-critical operation
         return func.HttpResponse(
-            json.dumps({"success": True, "message": "Order received (email service unavailable)"}),
+            json.dumps({"success": True, "message": "Confirmation email will be sent after approval"}),
             status_code=200,
             mimetype="application/json",
             headers={"Access-Control-Allow-Origin": "*"}
