@@ -10,7 +10,7 @@ window.CONFIG = {
     PROCESS_KEY: 'SubscriptionOrderProcess',
 
     // Base URL for backend API (function-worker)
-    API_BASE_URL: 'http://function-worker-rg-camunda-dev-ne-01.northeurope.azurecontainer.io/api',
+    API_BASE_URL: '/api',
     
     // Environment indicator
     ENVIRONMENT: 'development',

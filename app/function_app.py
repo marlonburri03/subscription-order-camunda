@@ -16,7 +16,7 @@ from services.azure_subscription import AzureSubscriptionService
 from services.camunda_worker import CamundaExternalTaskWorker
 from services.email_service import (
     send_email_notification,
-    generate_order_received_email_html,
+     generate_order_received_email_html,
     generate_order_received_email_text,
     generate_confirmation_email_html,
     generate_confirmation_email_text
@@ -286,10 +286,19 @@ def _send_confirmation_email_after_task(variables: Dict[str, Any]) -> None:
         second_responsible_email = variables.get("secondResponsibleEmail", {}).get("value", "")
         subscription_name = variables.get("subscriptionName", {}).get("value", "")
         responsible = variables.get("responsible", {}).get("value", "")
+        second_responsible = variables.get("secondResponsible", {}).get("value", "")
         environments = variables.get("environments", {}).get("value", "")
         orgunit = variables.get("orgunit", {}).get("value", "")
+        cost_center = variables.get("cost_center", {}).get("value", "")
+        subscription_id = variables.get("subscriptionId", {}).get("value", "")
         
         logger.info(f"   Extracted emails: {responsible_email}, {second_responsible_email}")
+        logger.info(f"   Extracted subscription_id: {subscription_id}")
+        
+        # Generate fake subscription ID in simulation mode if not provided
+        if not subscription_id:
+            subscription_id = str(uuid.uuid4())
+            logger.info(f"   Generated subscription_id (simulation): {subscription_id}")
         
         # Collect both email addresses
         recipients = [addr for addr in [responsible_email, second_responsible_email] if addr]
@@ -301,14 +310,17 @@ def _send_confirmation_email_after_task(variables: Dict[str, Any]) -> None:
         # Build email content data
         email_data = {
             "subscriptionName": subscription_name,
+            "subscriptionId": subscription_id,
             "responsible": responsible,
+            "secondResponsible": second_responsible,
             "responsibleEmail": responsible_email,
             "orgunit": orgunit,
             "projectName": subscription_name,  # Use subscription name as project name
-            "environments": environments
+            "environments": environments,
+            "cost_center": cost_center
         }
         
-        subject = f"[CONFIRMATION] Azure Subscription Order: {subscription_name}"
+        subject = f"[CONFIRMATION] Azure Subscription aktiviert: {subscription_name}"
         html_body = generate_confirmation_email_html(email_data)
         text_body = generate_confirmation_email_text(email_data)
         
@@ -745,6 +757,49 @@ def test_smtp_handler(req: func.HttpRequest) -> func.HttpResponse:
     
     except Exception as e:
         logger.error(f"Error in test_smtp: {str(e)}")
+        return func.HttpResponse(
+            json.dumps({"error": str(e)}),
+            status_code=500,
+            mimetype="application/json"
+        )
+
+
+# ============================================================================
+# FUNCTION 5: Test Order Received Email
+# ============================================================================
+
+@app.route(route="test_order_received_email", methods=["POST"], auth_level=func.AuthLevel.ANONYMOUS)
+def test_order_received_email_handler(req: func.HttpRequest) -> func.HttpResponse:
+    """
+    Test the 'order received' email sending
+    POST /test_order_received_email with test data
+    """
+    try:
+        data = req.get_json() if req.method == "POST" else {}
+        
+        # Use provided data or test data
+        if not data:
+            data = {
+                "subscriptionName": "Test Subscription",
+                "firstResponsibleName": "Test User",
+                "firstResponsibleEmail": "you@example.com",
+                "secondResponsibleEmail": "",
+                "orgunit": "IT-Services"
+            }
+        
+        logger.info(f"🧪 Testing order received email with data: {data}")
+        
+        # Call the function directly
+        _send_order_received_email(data)
+        
+        return func.HttpResponse(
+            json.dumps({"success": True, "message": "Order received email test triggered"}),
+            status_code=200,
+            mimetype="application/json"
+        )
+        
+    except Exception as e:
+        logger.error(f"Error in test_order_received_email: {str(e)}", exc_info=True)
         return func.HttpResponse(
             json.dumps({"error": str(e)}),
             status_code=500,

@@ -358,18 +358,22 @@ def generate_confirmation_email_html(data: dict) -> str:
 <body>
     <div class="container">
         <div class="header">
-            <h1>✓ Azure Subscription aktiviert</h1>
+            <h1>✓ Azure Subscription erstellt</h1>
             <p>Azure Subscription Successfully Created</p>
         </div>
         
         <div class="content">
             <div class="success-banner">
-                <p>✓ Ihre Azure Subscription wurde erfolgreich erstellt und genehmigt</p>
-                <p>Your Azure subscription has been successfully created and approved</p>
+                <p>✓ Ihre Azure Subscription wurde erfolgreich genehmigt und erstellt</p>
+                <p>Your Azure subscription has been successfully approved and created</p>
             </div>
 
             <div class="section">
                 <div class="section-title">Subscription-Details</div>
+                <div class="field">
+                    <span class="label">Subscription ID:</span>
+                    <span class="value"><strong>{data.get('subscriptionId', 'N/A')}</strong></span>
+                </div>
                 <div class="field">
                     <span class="label">Subscription Name:</span>
                     <span class="value"><strong>{data.get('subscriptionName', 'N/A')}</strong></span>
@@ -379,20 +383,28 @@ def generate_confirmation_email_html(data: dict) -> str:
                     <span class="value">{data.get('orgunit', 'N/A')}</span>
                 </div>
                 <div class="field">
+                    <span class="label">Kostenstelle:</span>
+                    <span class="value">{data.get('cost_center', 'N/A')}</span>
+                </div>
+                <div class="field">
                     <span class="label">Environments:</span>
                     <span class="value">{data.get('environments', 'N/A')}</span>
                 </div>
             </div>
 
             <div class="section">
-                <div class="section-title">Verantwortliche Person</div>
+                <div class="section-title">Verantwortliche Personen</div>
                 <div class="field">
-                    <span class="label">Name:</span>
+                    <span class="label">Antragsteller*in:</span>
                     <span class="value">{data.get('responsible', 'N/A')}</span>
                 </div>
                 <div class="field">
                     <span class="label">Email:</span>
                     <span class="value">{data.get('responsibleEmail', 'N/A')}</span>
+                </div>
+                <div class="field">
+                    <span class="label">Zweite Verantwortliche Person:</span>
+                    <span class="value">{data.get('secondResponsible', 'N/A')}</span>
                 </div>
             </div>
 
@@ -471,9 +483,12 @@ Please do not reply to this email
 def generate_confirmation_email_text(data: dict) -> str:
     """Generate text version of confirmation email (post-approval)"""
     subscription_name = data.get('subscriptionName', 'N/A')
+    subscription_id = data.get('subscriptionId', 'N/A')
     responsible = data.get('responsible', 'N/A')
+    second_responsible = data.get('secondResponsible', 'N/A')
     responsible_email = data.get('responsibleEmail', 'N/A')
     orgunit = data.get('orgunit', 'N/A')
+    cost_center = data.get('cost_center', 'N/A')
     environments = data.get('environments', 'N/A')
     
     return f"""
@@ -487,16 +502,19 @@ AZURE SUBSCRIPTION AKTIVIERT / SUBSCRIPTION ACTIVATED
 SUBSCRIPTION-DETAILS
 {'-' * 60}
 
+Subscription ID:      {subscription_id}
 Subscription Name:    {subscription_name}
 Organisationseinheit: {orgunit}
+Kostenstelle:         {cost_center}
 Environments:         {environments}
 
 
-VERANTWORTLICHE PERSON
+VERANTWORTLICHE PERSONEN
 {'-' * 60}
 
-Name:  {responsible}
-Email: {responsible_email}
+Antragsteller*in:     {responsible}
+Email:                {responsible_email}
+Zweite Person:        {second_responsible}
 
 
 STATUS / STATUS
