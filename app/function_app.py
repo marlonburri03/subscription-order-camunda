@@ -182,34 +182,42 @@ def subscription_worker_handler(mytimer: func.TimerRequest) -> None:
     Creates Azure subscriptions for pending Camunda external tasks
     Starts automatically on function app startup
     """
+    logger.info("=====================================")
     logger.info("SubscriptionWorker: Triggered")
+    logger.info(f"Camunda URL: {config.CAMUNDA_URL}")
+    logger.info(f"Topic: {config.EXTERNAL_TASK_TOPIC}")
+    logger.info(f"Worker ID: {config.WORKER_ID}")
+    logger.info("=====================================")
     
     try:
         worker = CamundaExternalTaskWorker(config.CAMUNDA_URL, config.WORKER_ID)
+        logger.info("Fetching tasks from Camunda...")
         tasks = worker.fetch_and_lock(config.EXTERNAL_TASK_TOPIC, config.EXTERNAL_TASK_LOCK_DURATION)
         
         if not tasks:
-            logger.debug("No tasks available")
+            logger.info("No tasks available - waiting for next cycle")
             return
         
-        logger.info(f"Found {len(tasks)} task(s)")
+        logger.info(f"✓ Found {len(tasks)} task(s) to process")
         
         for task in tasks:
             _process_subscription_task(task, worker)
         
-        logger.info("SubscriptionWorker: Cycle completed")
+        logger.info("SubscriptionWorker: Cycle completed successfully")
         
     except Exception as e:
-        logger.error(f"Error in SubscriptionWorker: {e}")
+        logger.error(f"❌ Error in SubscriptionWorker: {e}", exc_info=True)
 
 
 def _process_subscription_task(task: Dict[str, Any], worker: CamundaExternalTaskWorker) -> None:
     """Process a single subscription creation task"""
     task_id = task.get("id")
-    logger.info(f"Processing task: {task_id}")
+    logger.info(f"📝 Processing task: {task_id}")
     
     try:
         variables = task.get("variables", {})
+        logger.info(f"Task variables: {list(variables.keys())}")
+        
         subscription_name = variables.get("subscriptionName", {}).get("value", "Unknown")
         subscription_type = variables.get("subscriptionType", {}).get("value", "devtest")
         environments = variables.get("environments", {}).get("value", "")
@@ -221,10 +229,14 @@ def _process_subscription_task(task: Dict[str, Any], worker: CamundaExternalTask
         logger.info(f"   Subscription: {subscription_name}")
         logger.info(f"   Type: {subscription_type}")
         logger.info(f"   Environments: {environments}")
-        logger.info(f"   Responsible: {responsible}")
+        logger.info(f"   Responsible: {responsible} <{responsible_email}>")
+        logger.info(f"   Org Unit: {orgunit}, Cost Center: {cost_center}")
         
         # Create subscription service and execute
+        logger.info("Creating Azure Subscription Service...")
         service = AzureSubscriptionService(config, simulation_mode=config.SIMULATION_MODE)
+        
+        logger.info(f"Calling create_subscription (simulation={config.SIMULATION_MODE})...")
         result = service.create_subscription(
             subscription_name=subscription_name,
             subscription_type=subscription_type,
@@ -235,6 +247,8 @@ def _process_subscription_task(task: Dict[str, Any], worker: CamundaExternalTask
             cost_center=cost_center
         )
         
+        logger.info(f"Subscription creation result: {result.get('success')}")
+        
         if result.get("success"):
             camunda_result = {
                 "subscriptionId": result.get("subscription_id"),
@@ -242,19 +256,20 @@ def _process_subscription_task(task: Dict[str, Any], worker: CamundaExternalTask
                 "message": result.get("message"),
                 "simulationMode": str(result.get("simulation_mode"))
             }
+            logger.info(f"Completing task {task_id} with result: {camunda_result}")
             worker.complete_task(task_id, camunda_result)
-            logger.info(f"Task {task_id} completed successfully")
+            logger.info(f"✅ Task {task_id} completed successfully")
             
             # Send confirmation email after successful completion
             _send_confirmation_email_after_task(variables)
         else:
             error_msg = result.get("error", "Unknown error")
-            logger.error(f"Subscription creation failed: {error_msg}")
+            logger.error(f"❌ Subscription creation failed: {error_msg}")
             worker.fail_task(task_id, error_msg, retries=3)
         
     except Exception as e:
         error_msg = f"Failed to process task: {str(e)}"
-        logger.error(error_msg)
+        logger.error(f"❌ {error_msg}", exc_info=True)
         worker.fail_task(task_id, error_msg, retries=3)
 
 
@@ -672,6 +687,7 @@ def health_check(req: func.HttpRequest) -> func.HttpResponse:
     try:
         # Check Camunda connectivity
         camunda_healthy = False
+        camunda_error = None
         
         if config.CAMUNDA_URL:
             try:
@@ -681,6 +697,7 @@ def health_check(req: func.HttpRequest) -> func.HttpResponse:
             except Exception as e:
                 logger.warning(f"Camunda health check failed: {e}")
                 camunda_healthy = False
+                camunda_error = str(e)
         
         health_data = {
             "status": "healthy" if camunda_healthy else "degraded",
@@ -688,8 +705,11 @@ def health_check(req: func.HttpRequest) -> func.HttpResponse:
             "version": "2.0.0",
             "checks": {
                 "camunda": "healthy" if camunda_healthy else "unhealthy",
+                "camunda_error": camunda_error,
+                "camunda_url": config.CAMUNDA_URL,
                 "function": "healthy",
-                "simulation_mode": config.SIMULATION_MODE
+                "simulation_mode": config.SIMULATION_MODE,
+                "worker_topic": config.EXTERNAL_TASK_TOPIC
             }
         }
         
