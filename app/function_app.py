@@ -262,15 +262,9 @@ def _process_subscription_task(task: Dict[str, Any], worker: CamundaExternalTask
             worker.complete_task(task_id, camunda_result)
             logger.info(f"✅ Task {task_id} completed successfully")
             
-            # Check if this is after approval or initial order
-            is_approved = variables.get("approved", {}).get("value", False)
-            
-            if is_approved:
-                # Send confirmation email after approval
-                _send_confirmation_email_after_task(variables)
-            else:
-                # Send order received email for initial submission
-                _send_order_received_email_from_variables(variables)
+            # Send confirmation email after successful subscription creation
+            # This task only runs AFTER approval, so always send confirmation
+            _send_confirmation_email_after_task(variables)
         else:
             error_msg = result.get("error", "Unknown error")
             logger.error(f"❌ Subscription creation failed: {error_msg}")
@@ -387,15 +381,17 @@ def _send_order_received_email(data: Dict[str, Any]) -> None:
         subscription_name = data.get("subscriptionName", "N/A")
         first_responsible = data.get("firstResponsibleName", "N/A")
         orgunit = data.get("orgunit", "N/A")
+        cost_center = data.get("cost_center", "N/A")
         
-        subject = f"[EMPFANGEN] Azure Subscription Bestellung eingegangen: {subscription_name}"
+        subject = f"[RECEIVED] Azure Subscription Order: {subscription_name}"
         
         # Prepare email data
         email_data = {
             "subscriptionName": subscription_name,
             "responsible": first_responsible,
             "responsibleEmail": first_email,
-            "orgunit": orgunit
+            "orgunit": orgunit,
+            "cost_center": cost_center
         }
         
         # Generate email content using template functions
@@ -422,27 +418,6 @@ def _send_order_received_email(data: Dict[str, Any]) -> None:
             
     except Exception as e:
         logger.error(f"Error sending order received email: {e}", exc_info=True)
-        logger.info(f"Sending order received acknowledgment email to {recipients}")
-        
-        success = send_email_notification(
-            smtp_host=config.SMTP_HOST,
-            smtp_port=config.SMTP_PORT,
-            smtp_user=config.SMTP_USER,
-            smtp_pass=config.SMTP_PASS,
-            mail_from=config.MAIL_FROM,
-            to_emails=recipients,
-            subject=subject,
-            body=text_body,
-            html_body=html_body
-        )
-        
-        if success:
-            logger.info(f"Order received email sent successfully to {recipients}")
-        else:
-            logger.warning(f"Failed to send order received email to {recipients}")
-            
-    except Exception as e:
-        logger.error(f"Error sending order received email: {e}")
 
 
 def _send_order_received_email_from_variables(variables: Dict[str, Any]) -> None:
@@ -468,14 +443,16 @@ def _send_order_received_email_from_variables(variables: Dict[str, Any]) -> None
         subscription_name = variables.get("subscriptionName", {}).get("value", "N/A")
         first_responsible = variables.get("responsible", {}).get("value", "N/A")
         orgunit = variables.get("orgunit", {}).get("value", "N/A")
+        cost_center = variables.get("cost_center", {}).get("value", "N/A")
         
-        subject = f"[EMPFANGEN] Azure Subscription Bestellung eingegangen: {subscription_name}"
+        subject = f"[RECEIVED] Azure Subscription Order: {subscription_name}"
         
         email_data = {
             "subscriptionName": subscription_name,
             "responsible": first_responsible,
             "responsibleEmail": first_email,
-            "orgunit": orgunit
+            "orgunit": orgunit,
+            "cost_center": cost_center
         }
         
         html_body = generate_order_received_email_html(email_data)
@@ -716,81 +693,18 @@ def send_confirmation_email(req: func.HttpRequest) -> func.HttpResponse:
         )
     
     try:
-        logger.info("SendConfirmationEmail: Processing request")
-        
-        # Parse request
-        req_body = req.get_json()
-        
-        # Validate required fields
-        required_fields = ['responsibleEmail', 'subscriptionName', 'projectName', 'environments']
-        for field in required_fields:
-            if field not in req_body:
-                logger.error(f"Missing required field: {field}")
-                return func.HttpResponse(
-                    json.dumps({"error": f"Missing field: {field}"}),
-                    status_code=400,
-                    mimetype="application/json"
-                )
-        
-        # Skip email if SMTP not configured
-        if not (config.SMTP_HOST and config.SMTP_USER and config.SMTP_PASS and config.MAIL_FROM):
-            logger.warning("SMTP not configured - skipping email in development mode")
-            return func.HttpResponse(
-                json.dumps({"success": True, "message": "Skipped (SMTP not configured)"}),
-                status_code=200,
-                mimetype="application/json",
-                headers={"Access-Control-Allow-Origin": "*"}
-            )
-        
-        # Prepare email
-        responsible_email = req_body.get('responsibleEmail')
-        second_email = req_body.get('secondResponsibleEmail')
-        
-        subject = f"[CONFIRMATION] Azure Subscription Order: {req_body.get('subscriptionName')}"
-        html_body = generate_confirmation_email_html(req_body)
-        text_body = generate_confirmation_email_text(req_body)
-        
-        # Collect recipients and send email (HTML + text)
-        recipients = [responsible_email]
-        if second_email:
-            recipients.append(second_email)
-
-        logger.info(f"Attempting to send confirmation email via SMTP host {config.SMTP_HOST} to {recipients}")
-
-        success = send_email_notification(
-            smtp_host=config.SMTP_HOST,
-            smtp_port=config.SMTP_PORT,
-            smtp_user=config.SMTP_USER,
-            smtp_pass=config.SMTP_PASS,
-            mail_from=config.MAIL_FROM,
-            to_emails=recipients,
-            subject=subject,
-            body=text_body,
-            html_body=html_body
+        logger.info("SendConfirmationEmail: DISABLED - confirmation email is sent by SubscriptionWorker after approval")
+        return func.HttpResponse(
+            json.dumps({"success": True, "message": "Confirmation email will be sent after approval"}),
+            status_code=200,
+            mimetype="application/json",
+            headers={"Access-Control-Allow-Origin": "*"}
         )
-        
-        if success:
-            logger.info(f"Confirmation email sent to {responsible_email}")
-            return func.HttpResponse(
-                json.dumps({"success": True, "message": "Email sent successfully"}),
-                status_code=200,
-                mimetype="application/json",
-                headers={"Access-Control-Allow-Origin": "*"}
-            )
-        else:
-            # Email is non-critical, don't fail the order
-            return func.HttpResponse(
-                json.dumps({"success": True, "message": "Order received (email delivery failed)"}),
-                status_code=200,
-                mimetype="application/json",
-                headers={"Access-Control-Allow-Origin": "*"}
-            )
     
     except Exception as e:
         logger.error(f"Error in SendConfirmationEmail: {str(e)}")
-        # Non-critical operation
         return func.HttpResponse(
-            json.dumps({"success": True, "message": "Order received (email service unavailable)"}),
+            json.dumps({"success": True, "message": "Confirmation email will be sent after approval"}),
             status_code=200,
             mimetype="application/json",
             headers={"Access-Control-Allow-Origin": "*"}
@@ -857,7 +771,7 @@ def test_smtp_handler(req: func.HttpRequest) -> func.HttpResponse:
             html_body="""
                 <html>
                 <body style="font-family: Arial, sans-serif; padding: 20px;">
-                    <h2>✅ SMTP Test Successful</h2>
+                    <h2> SMTP Test Successful</h2>
                     <p>This is a test email from your <strong>Azure Subscription Order system</strong>.</p>
                     <p>If you receive this, your SMTP configuration is working correctly!</p>
                     <hr>
@@ -920,7 +834,7 @@ def test_order_received_email_handler(req: func.HttpRequest) -> func.HttpRespons
                 "orgunit": "IT-Services"
             }
         
-        logger.info(f"🧪 Testing order received email with data: {data}")
+        logger.info(f"Testing order received email with data: {data}")
         
         # Call the function directly
         _send_order_received_email(data)
