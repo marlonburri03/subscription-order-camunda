@@ -262,8 +262,15 @@ def _process_subscription_task(task: Dict[str, Any], worker: CamundaExternalTask
             worker.complete_task(task_id, camunda_result)
             logger.info(f"✅ Task {task_id} completed successfully")
             
-            # Send confirmation email after successful completion
-            _send_confirmation_email_after_task(variables)
+            # Check if this is after approval or initial order
+            is_approved = variables.get("approved", {}).get("value", False)
+            
+            if is_approved:
+                # Send confirmation email after approval
+                _send_confirmation_email_after_task(variables)
+            else:
+                # Send order received email for initial submission
+                _send_order_received_email_from_variables(variables)
         else:
             error_msg = result.get("error", "Unknown error")
             logger.error(f"❌ Subscription creation failed: {error_msg}")
@@ -438,8 +445,134 @@ def _send_order_received_email(data: Dict[str, Any]) -> None:
         logger.error(f"Error sending order received email: {e}")
 
 
+def _send_order_received_email_from_variables(variables: Dict[str, Any]) -> None:
+    """Send 'order received' email from Camunda variables (used by Worker)"""
+    try:
+        # Extract email addresses
+        first_email = variables.get("responsibleEmail", {}).get("value", "")
+        second_email = variables.get("secondResponsibleEmail", {}).get("value", "")
+        
+        recipients = [addr for addr in [first_email, second_email] if addr]
+        
+        if not recipients:
+            logger.warning("❌ EMAIL SKIPPED: No email addresses in Camunda variables")
+            return
+        
+        # Check SMTP configuration
+        if not all([config.SMTP_HOST, config.SMTP_USER, config.SMTP_PASS, config.MAIL_FROM]):
+            logger.warning("❌ EMAIL SKIPPED: SMTP not fully configured")
+            return
+        
+        logger.info(f"📧 Sending order received email from Worker to: {recipients}")
+        
+        subscription_name = variables.get("subscriptionName", {}).get("value", "N/A")
+        first_responsible = variables.get("responsible", {}).get("value", "N/A")
+        orgunit = variables.get("orgunit", {}).get("value", "N/A")
+        
+        subject = f"[EMPFANGEN] Azure Subscription Bestellung eingegangen: {subscription_name}"
+        
+        email_data = {
+            "subscriptionName": subscription_name,
+            "responsible": first_responsible,
+            "responsibleEmail": first_email,
+            "orgunit": orgunit
+        }
+        
+        html_body = generate_order_received_email_html(email_data)
+        text_body = generate_order_received_email_text(email_data)
+        
+        success = send_email_notification(
+            smtp_host=config.SMTP_HOST,
+            smtp_port=config.SMTP_PORT,
+            smtp_user=config.SMTP_USER,
+            smtp_pass=config.SMTP_PASS,
+            mail_from=config.MAIL_FROM,
+            to_emails=recipients,
+            subject=subject,
+            body=text_body,
+            html_body=html_body
+        )
+        
+        if success:
+            logger.info(f"✅ Order received email sent from Worker successfully")
+        else:
+            logger.warning(f"❌ Failed to send order received email from Worker")
+            
+    except Exception as e:
+        logger.error(f"Error sending order received email from Worker: {e}", exc_info=True)
+
+
 # ============================================================================
-# FUNCTION 3: Health - Health Check Endpoint
+# FUNCTION 3: OrderReceivedEmailWorker - Timer Trigger
+# ============================================================================
+
+@app.function_name(name="OrderReceivedEmailWorker")
+@app.timer_trigger(schedule="*/5 * * * * *", arg_name="mytimer", run_on_startup=True)
+def order_received_email_worker_handler(mytimer: func.TimerRequest) -> None:
+    """
+    External Task Worker - Polls Camunda every 5 seconds
+    Sends order received notification emails for pending external tasks
+    Starts automatically on function app startup
+    """
+    logger.info("=====================================")
+    logger.info("OrderReceivedEmailWorker: Triggered")
+    logger.info(f"Camunda URL: {config.CAMUNDA_URL}")
+    logger.info("Topic: send-order-received-email")
+    logger.info(f"Worker ID: {config.WORKER_ID}")
+    logger.info("=====================================")
+    
+    try:
+        worker = CamundaExternalTaskWorker(config.CAMUNDA_URL, config.WORKER_ID)
+        logger.info("Fetching tasks from Camunda...")
+        tasks = worker.fetch_and_lock("send-order-received-email", config.EXTERNAL_TASK_LOCK_DURATION)
+        
+        if not tasks:
+            logger.info("No order received email tasks available - waiting for next cycle")
+            return
+        
+        logger.info(f"✓ Found {len(tasks)} order received email task(s) to process")
+        
+        for task in tasks:
+            _process_order_received_email_task(task, worker)
+        
+        logger.info("OrderReceivedEmailWorker: Cycle completed successfully")
+        
+    except Exception as e:
+        logger.error(f"❌ Error in OrderReceivedEmailWorker: {e}", exc_info=True)
+
+
+def _process_order_received_email_task(task: Dict[str, Any], worker: CamundaExternalTaskWorker) -> None:
+    """Process a single order received email task"""
+    task_id = task.get("id")
+    logger.info(f"📧 Processing order received email task: {task_id}")
+    
+    try:
+        variables = task.get("variables", {})
+        logger.info(f"Task variables: {list(variables.keys())}")
+        
+        subscription_name = variables.get("subscriptionName", {}).get("value", "Unknown")
+        responsible = variables.get("responsible", {}).get("value", "")
+        responsible_email = variables.get("responsibleEmail", {}).get("value", "")
+        
+        logger.info(f"   Subscription: {subscription_name}")
+        logger.info(f"   Responsible: {responsible} <{responsible_email}>")
+        
+        # Send the order received email
+        _send_order_received_email_from_variables(variables)
+        
+        # Complete the task
+        logger.info(f"Completing task {task_id}")
+        worker.complete_task(task_id, {})
+        logger.info(f"✅ Order received email task {task_id} completed successfully")
+        
+    except Exception as e:
+        error_msg = f"Failed to process order received email task: {str(e)}"
+        logger.error(f"❌ {error_msg}", exc_info=True)
+        worker.fail_task(task_id, error_msg, retries=3)
+
+
+# ============================================================================
+# FUNCTION 5: Health - Health Check Endpoint
 # ============================================================================
 
 @app.function_name(name="Health")
@@ -499,7 +632,7 @@ def health_check(req: func.HttpRequest) -> func.HttpResponse:
 
 
 # ============================================================================
-# FUNCTION 4: ProcessStatus - Get Process Instance Status
+# FUNCTION 6: ProcessStatus - Get Process Instance Status
 # ============================================================================
 
 @app.function_name(name="ProcessStatus")
@@ -560,7 +693,7 @@ def get_process_status(req: func.HttpRequest) -> func.HttpResponse:
 
 
 # ============================================================================
-# FUNCTION 5: SendConfirmationEmail - Email Notification
+# FUNCTION 7: SendConfirmationEmail - Email Notification
 # ============================================================================
 
 @app.function_name(name="SendConfirmationEmail")
@@ -765,7 +898,7 @@ def test_smtp_handler(req: func.HttpRequest) -> func.HttpResponse:
 
 
 # ============================================================================
-# FUNCTION 5: Test Order Received Email
+# FUNCTION 8: Test Order Received Email
 # ============================================================================
 
 @app.route(route="test_order_received_email", methods=["POST"], auth_level=func.AuthLevel.ANONYMOUS)
