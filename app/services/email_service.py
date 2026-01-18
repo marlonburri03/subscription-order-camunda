@@ -82,7 +82,7 @@ def generate_order_received_email_html(data: dict) -> str:
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }}
         .header {{ 
-            background: linear-gradient(135deg, #0066cc 0%, #0078d4 100%);
+            background: linear-gradient(135deg, #003366 0%, #004d99 100%);
             color: white;
             padding: 40px 20px;
             text-align: center;
@@ -98,10 +98,11 @@ def generate_order_received_email_html(data: dict) -> str:
         }}
         .content {{ 
             padding: 30px 20px;
+            background: linear-gradient(to bottom, #f8fafc 0%, #f0f9ff 100%);
         }}
         .success-banner {{
             background-color: #d4edda;
-            border-left: 4px solid #28a745;
+            border-left: 4px solid #0078d4;
             padding: 16px;
             margin-bottom: 24px;
             border-radius: 4px;
@@ -117,7 +118,7 @@ def generate_order_received_email_html(data: dict) -> str:
         .section-title {{
             font-size: 16px;
             font-weight: 600;
-            color: #0066cc;
+            color: #003366;
             padding-bottom: 12px;
             margin-bottom: 16px;
             border-bottom: 2px solid #e2e8f0;
@@ -126,12 +127,13 @@ def generate_order_received_email_html(data: dict) -> str:
             display: flex;
             margin-bottom: 12px;
             padding: 10px;
-            background-color: #f7fafc;
+            background-color: #f0f9ff;
+            border-left: 3px solid #0078d4;
             border-radius: 4px;
         }}
         .label {{
             font-weight: 600;
-            color: #2d3748;
+            color: #003366;
             min-width: 160px;
             flex-shrink: 0;
         }}
@@ -140,19 +142,19 @@ def generate_order_received_email_html(data: dict) -> str:
             word-break: break-word;
         }}
         .info-box {{
-            background-color: #fffaf0;
-            border-left: 4px solid #ed8936;
+            background-color: #e0f2fe;
+            border-left: 4px solid #0078d4;
             padding: 16px;
             margin: 24px 0;
             border-radius: 4px;
         }}
         .info-box p {{
             margin: 8px 0;
-            color: #7c2d12;
+            color: #003366;
             font-size: 14px;
         }}
         .info-box strong {{
-            color: #92400e;
+            color: #003366;
         }}
         .divider {{
             height: 1px;
@@ -160,12 +162,12 @@ def generate_order_received_email_html(data: dict) -> str:
             margin: 20px 0;
         }}
         .footer {{
-            background-color: #f7fafc;
+            background: linear-gradient(to bottom, #f0f9ff, #e0f2fe);
             padding: 20px;
             text-align: center;
             font-size: 12px;
-            color: #718096;
-            border-top: 1px solid #e2e8f0;
+            color: #003366;
+            border-top: 2px solid #0078d4;
         }}
         .footer p {{
             margin: 4px 0;
@@ -260,7 +262,7 @@ def generate_confirmation_email_html(data: dict) -> str:
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }}
         .header {{ 
-            background: linear-gradient(135deg, #107c10 0%, #12a547 100%);
+            background: linear-gradient(135deg, #003366 0%, #0078d4 100%);
             color: white;
             padding: 40px 20px;
             text-align: center;
@@ -276,10 +278,11 @@ def generate_confirmation_email_html(data: dict) -> str:
         }}
         .content {{ 
             padding: 30px 20px;
+            background: linear-gradient(to bottom, #f8fafc 0%, #f0f9ff 100%);
         }}
         .success-banner {{
             background-color: #d4edda;
-            border-left: 4px solid #28a745;
+            border-left: 4px solid #0078d4;
             padding: 16px;
             margin-bottom: 24px;
             border-radius: 4px;
@@ -295,42 +298,43 @@ def generate_confirmation_email_html(data: dict) -> str:
         .section-title {{
             font-size: 16px;
             font-weight: 600;
-            color: #107c10;
+            color: #003366;
             padding-bottom: 12px;
             margin-bottom: 16px;
-            border-bottom: 2px solid #e2e8f0;
+            border-bottom: 2px solid #0078d4;
         }}
         .field {{
             display: flex;
             margin-bottom: 12px;
             padding: 10px;
-            background-color: #f7fafc;
+            background-color: #f0f9ff;
+            border-left: 3px solid #0078d4;
             border-radius: 4px;
         }}
         .label {{
             font-weight: 600;
-            color: #2d3748;
+            color: #003366;
             min-width: 160px;
             flex-shrink: 0;
         }}
         .value {{
-            color: #4a5568;
+            color: #2d3748;
             word-break: break-word;
         }}
         .info-box {{
-            background-color: #d4edda;
-            border-left: 4px solid #28a745;
+            background-color: #e0f2fe;
+            border-left: 4px solid #0078d4;
             padding: 16px;
             margin: 24px 0;
             border-radius: 4px;
         }}
         .info-box p {{
             margin: 8px 0;
-            color: #155724;
+            color: #003366;
             font-size: 14px;
         }}
         .info-box strong {{
-            color: #0b5394;
+            color: #003366;
         }}
         .divider {{
             height: 1px;
@@ -338,12 +342,12 @@ def generate_confirmation_email_html(data: dict) -> str:
             margin: 20px 0;
         }}
         .footer {{
-            background-color: #f7fafc;
+            background: linear-gradient(to bottom, #f0f9ff, #e0f2fe);
             padding: 20px;
             text-align: center;
             font-size: 12px;
-            color: #718096;
-            border-top: 1px solid #e2e8f0;
+            color: #003366;
+            border-top: 2px solid #0078d4;
         }}
         .footer p {{
             margin: 4px 0;
@@ -403,8 +407,12 @@ def generate_confirmation_email_html(data: dict) -> str:
                     <span class="value">{data.get('responsibleEmail', 'N/A')}</span>
                 </div>
                 <div class="field">
-                    <span class="label">Zweite Verantwortliche Person:</span>
+                    <span class="label">Co-Verantwortliche:</span>
                     <span class="value">{data.get('secondResponsible', 'N/A')}</span>
+                </div>
+                <div class="field">
+                    <span class="label">Email:</span>
+                    <span class="value">{data.get('secondResponsibleEmail', 'N/A')}</span>
                 </div>
             </div>
 
@@ -514,7 +522,8 @@ VERANTWORTLICHE PERSONEN
 
 Antragsteller*in:     {responsible}
 Email:                {responsible_email}
-Zweite Person:        {second_responsible}
+Co-Verantwortliche:   {second_responsible}
+Email:                {data.get('secondResponsibleEmail', 'N/A')}
 
 
 STATUS / STATUS

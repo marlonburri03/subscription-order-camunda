@@ -415,7 +415,7 @@ deploy-function-app:
 
   - echo ""
   - echo "Step 3:Build Azure Function Docker image"
-  - docker build -t ${ACR_LOGIN_SERVER}/function-worker:${CI_COMMIT_SHORT_SHA} -t ${ACR_LOGIN_SERVER}/function-worker:latest app/
+  - docker build --no-cache -t ${ACR_LOGIN_SERVER}/function-worker:${CI_COMMIT_SHORT_SHA} -t ${ACR_LOGIN_SERVER}/function-worker:latest app/
   - echo "Docker image built successfully"
 
   - echo ""
