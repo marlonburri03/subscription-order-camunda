@@ -126,7 +126,7 @@ def start_process_handler(req: func.HttpRequest) -> func.HttpResponse:
             process_instance_id = result.get("id", "N/A")
             logging.info(f"Process started successfully: {process_instance_id}")
             
-            # Send immediate confirmation email to customer
+            # Send order-received email immediately to customer
             _send_order_received_email(data)
             
             success_response = func.HttpResponse(
@@ -545,28 +545,15 @@ def order_received_email_worker_handler(mytimer: func.TimerRequest) -> None:
 
 
 def _process_order_received_email_task(task: Dict[str, Any], worker: CamundaExternalTaskWorker) -> None:
-    """Process a single order received email task"""
+    """Process a single order received email task - DISABLED (handled by start handler instead)"""
     task_id = task.get("id")
     logger.info(f"Processing order received email task: {task_id}")
     
     try:
-        variables = task.get("variables", {})
-        logger.info(f"Task variables: {list(variables.keys())}")
-        
-        subscription_name = variables.get("subscriptionName", {}).get("value", "Unknown")
-        responsible = variables.get("responsible", {}).get("value", "")
-        responsible_email = variables.get("responsibleEmail", {}).get("value", "")
-        
-        logger.info(f"   Subscription: {subscription_name}")
-        logger.info(f"   Responsible: {responsible} <{responsible_email}>")
-        
-        # Send the order received email
-        _send_order_received_email_from_variables(variables)
-        
-        # Complete the task
-        logger.info(f"Completing task {task_id}")
+        # Skip processing - order-received email is sent immediately in start_process_handler
+        logger.info(f"Skipping order received email task {task_id} - already sent at form submission")
         worker.complete_task(task_id, {})
-        logger.info(f"Order received email task {task_id} completed successfully")
+        logger.info(f"Order received email task {task_id} completed (skipped)")
         
     except Exception as e:
         error_msg = f"Failed to process order received email task: {str(e)}"
