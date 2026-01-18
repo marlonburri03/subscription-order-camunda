@@ -16,6 +16,8 @@ from services.azure_subscription import AzureSubscriptionService
 from services.camunda_worker import CamundaExternalTaskWorker
 from services.email_service import (
     send_email_notification,
+    generate_order_received_email_html,
+    generate_order_received_email_text,
     generate_confirmation_email_html,
     generate_confirmation_email_text
 )
@@ -369,287 +371,38 @@ def _send_order_received_email(data: Dict[str, Any]) -> None:
         
         subject = f"[EMPFANGEN] Azure Subscription Bestellung eingegangen: {subscription_name}"
         
-        html_body = f"""
-<!DOCTYPE html>
-<html lang="de">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bestellung eingegangen</title>
-    <style>
-        * {{ margin: 0; padding: 0; }}
-        body {{ 
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            line-height: 1.6;
-            color: #2d3748;
-            background-color: #f7fafc;
-        }}
-        .container {{ 
-            max-width: 600px;
-            margin: 0 auto;
-            background-color: #ffffff;
-            border-radius: 8px;
-            overflow: hidden;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }}
-        .header {{ 
-            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-            color: white;
-            padding: 40px 20px;
-            text-align: center;
-        }}
-        .header h1 {{ 
-            font-size: 28px;
-            margin-bottom: 8px;
-            font-weight: 600;
-        }}
-        .header p {{ 
-            font-size: 14px;
-            opacity: 0.95;
-        }}
-        .content {{ 
-            padding: 30px 20px;
-        }}
-        .success-banner {{
-            background-color: #d4edda;
-            border-left: 4px solid #28a745;
-            padding: 16px;
-            margin-bottom: 24px;
-            border-radius: 4px;
-        }}
-        .success-banner p {{
-            margin: 8px 0;
-            color: #155724;
-            font-weight: 500;
-        }}
-        .section {{
-            margin-bottom: 28px;
-        }}
-        .section-title {{
-            font-size: 16px;
-            font-weight: 600;
-            color: #28a745;
-            padding-bottom: 12px;
-            margin-bottom: 16px;
-            border-bottom: 2px solid #e2e8f0;
-        }}
-        .field {{
-            display: flex;
-            margin-bottom: 12px;
-            padding: 10px;
-            background-color: #f7fafc;
-            border-radius: 4px;
-        }}
-        .label {{
-            font-weight: 600;
-            color: #2d3748;
-            min-width: 160px;
-            flex-shrink: 0;
-        }}
-        .value {{
-            color: #4a5568;
-            word-break: break-word;
-        }}
-        .timeline {{
-            background-color: #f0f9ff;
-            border-left: 4px solid #0078d4;
-            padding: 16px;
-            margin: 24px 0;
-            border-radius: 4px;
-        }}
-        .timeline-item {{
-            display: flex;
-            margin-bottom: 16px;
-        }}
-        .timeline-item:last-child {{
-            margin-bottom: 0;
-        }}
-        .timeline-marker {{
-            width: 24px;
-            height: 24px;
-            background-color: #0078d4;
-            border-radius: 50%;
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: bold;
-            font-size: 12px;
-            margin-right: 12px;
-            flex-shrink: 0;
-            margin-top: 2px;
-        }}
-        .timeline-content {{
-            flex: 1;
-        }}
-        .timeline-title {{
-            font-weight: 600;
-            color: #2d3748;
-            margin-bottom: 4px;
-        }}
-        .timeline-description {{
-            color: #4a5568;
-            font-size: 14px;
-        }}
-        .info-box {{
-            background-color: #e3f2fd;
-            border-left: 4px solid #2196f3;
-            padding: 16px;
-            margin: 24px 0;
-            border-radius: 4px;
-        }}
-        .info-box p {{
-            margin: 8px 0;
-            color: #1565c0;
-            font-size: 14px;
-        }}
-        .footer {{
-            background-color: #f7fafc;
-            padding: 20px;
-            text-align: center;
-            font-size: 12px;
-            color: #718096;
-            border-top: 1px solid #e2e8f0;
-        }}
-        .footer p {{
-            margin: 4px 0;
-        }}
-        @media (max-width: 600px) {{
-            .content {{ padding: 20px 15px; }}
-            .field {{ flex-direction: column; }}
-            .label {{ min-width: auto; margin-bottom: 4px; }}
-        }}
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h1>✓ Bestellung eingegangen</h1>
-            <p>Your order has been received</p>
-        </div>
+        # Prepare email data
+        email_data = {
+            "subscriptionName": subscription_name,
+            "responsible": first_responsible,
+            "responsibleEmail": first_email,
+            "orgunit": orgunit
+        }
         
-        <div class="content">
-            <div class="success-banner">
-                <p>✓ Ihre Bestellung wurde erfolgreich empfangen</p>
-                <p>✓ Your order has been successfully received</p>
-            </div>
-
-            <div class="section">
-                <div class="section-title">Bestelldetails</div>
-                <div class="field">
-                    <span class="label">Subscription Name:</span>
-                    <span class="value"><strong>{subscription_name}</strong></span>
-                </div>
-                <div class="field">
-                    <span class="label">Antragsteller*in:</span>
-                    <span class="value">{first_responsible}</span>
-                </div>
-                <div class="field">
-                    <span class="label">Organisationseinheit:</span>
-                    <span class="value">{orgunit}</span>
-                </div>
-            </div>
-
-            <div class="timeline">
-                <div class="timeline-item">
-                    <div class="timeline-marker">1</div>
-                    <div class="timeline-content">
-                        <div class="timeline-title">Bestellung eingegangen ✓</div>
-                        <div class="timeline-description">Ihre Anfrage wurde soeben empfangen und verarbeitet</div>
-                    </div>
-                </div>
-                <div class="timeline-item">
-                    <div class="timeline-marker">2</div>
-                    <div class="timeline-content">
-                        <div class="timeline-title">Prüfung durch Cloud-Team</div>
-                        <div class="timeline-description">Unser Team überprüft Ihre Bestellung (üblicherweise 1-2 Geschäftstage)</div>
-                    </div>
-                </div>
-                <div class="timeline-item">
-                    <div class="timeline-marker">3</div>
-                    <div class="timeline-content">
-                        <div class="timeline-title">Genehmigung & Erstellung</div>
-                        <div class="timeline-description">Nach Genehmigung wird Ihre Azure Subscription erstellt</div>
-                    </div>
-                </div>
-                <div class="timeline-item">
-                    <div class="timeline-marker">4</div>
-                    <div class="timeline-content">
-                        <div class="timeline-title">Bestätigungsemail</div>
-                        <div class="timeline-description">Sie erhalten eine Benachrichtigung mit den Zugangsdaten</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="info-box">
-                <p><strong>ℹ️ Was passiert jetzt?</strong></p>
-                <p>Ihre Bestellung wurde erfolgreich eingegeben und wird jetzt von unserem Cloud-Team überprüft. Sie erhalten regelmässig Aktualisierungen zum Status Ihrer Anfrage per E-Mail.</p>
-                <p style="margin-top: 12px;"><strong>What happens next?</strong> Your order has been successfully submitted and will now be reviewed by our Cloud Team. You will receive regular updates about the status of your request by email.</p>
-            </div>
-        </div>
-
-        <div class="footer">
-            <p><strong>Azure Subscription Ordering System</strong></p>
-            <p>Contoso University | IT-Services</p>
-            <p style="margin-top: 8px; color: #a0aec0;">Bitte nicht antworten auf diese E-Mail / Please do not reply to this email</p>
-        </div>
-    </div>
-</body>
-</html>
-        """
+        # Generate email content using template functions
+        html_body = generate_order_received_email_html(email_data)
+        text_body = generate_order_received_email_text(email_data)
         
-        text_body = f"""
-BESTELLUNG EINGEGANGEN / ORDER RECEIVED
-{'=' * 70}
-
-✓ Ihre Bestellung wurde erfolgreich eingegeben
-✓ Your order has been successfully received
-
-
-BESTELLDETAILS / ORDER DETAILS
-{'-' * 70}
-
-Subscription Name:    {subscription_name}
-Antragsteller*in:     {first_responsible}
-Organisationseinheit: {orgunit}
-
-
-PROCESSING-TIMELINE
-{'-' * 70}
-
-1. ✓ Bestellung eingegangen - Ihre Anfrage wurde soeben empfangen
-   ✓ Order received - Your request has just been received
-
-2. ⏳ Prüfung durch Cloud-Team (üblicherweise 1-2 Geschäftstage)
-   ⏳ Review by Cloud Team (typically 1-2 business days)
-
-3. ⏳ Genehmigung & Erstellung der Azure Subscription
-   ⏳ Approval & creation of Azure subscription
-
-4. ⏳ Bestätigungsemail mit Zugangsdaten
-   ⏳ Confirmation email with access details
-
-
-WAS PASSIERT JETZT? / WHAT HAPPENS NEXT?
-{'-' * 70}
-
-Ihre Bestellung wurde erfolgreich eingegeben und wird jetzt von unserem
-Cloud-Team überprüft. Sie erhalten regelmässig Aktualisierungen zum 
-Status Ihrer Anfrage per E-Mail.
-
-Your order has been successfully submitted and will now be reviewed by 
-our Cloud Team. You will receive regular updates about the status of 
-your request by email.
-
-{'-' * 70}
-
-Azure Subscription Ordering System
-Contoso University | IT-Services
-
-Bitte nicht antworten auf diese E-Mail
-Please do not reply to this email
-        """
+        # Send email
+        success = send_email_notification(
+            smtp_host=config.SMTP_HOST,
+            smtp_port=config.SMTP_PORT,
+            smtp_user=config.SMTP_USER,
+            smtp_pass=config.SMTP_PASS,
+            mail_from=config.MAIL_FROM,
+            to_emails=recipients,
+            subject=subject,
+            body=text_body,
+            html_body=html_body
+        )
         
+        if success:
+            logger.info(f"✅ Order received email sent successfully to {recipients}")
+        else:
+            logger.warning(f"❌ Failed to send order received email to {recipients}")
+            
+    except Exception as e:
+        logger.error(f"Error sending order received email: {e}", exc_info=True)
         logger.info(f"Sending order received acknowledgment email to {recipients}")
         
         success = send_email_notification(

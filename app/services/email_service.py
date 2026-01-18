@@ -56,15 +56,15 @@ def send_email_notification(
         return False
 
 
-def generate_confirmation_email_html(data: dict) -> str:
-    """Generate HTML email for order confirmation"""
+def generate_order_received_email_html(data: dict) -> str:
+    """Generate HTML email for immediate 'order received' acknowledgment after form submission"""
     return f"""
 <!DOCTYPE html>
 <html lang="de">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bestellbestätigung</title>
+    <title>Bestellung eingegangen</title>
     <style>
         * {{ margin: 0; padding: 0; }}
         body {{ 
@@ -139,21 +139,6 @@ def generate_confirmation_email_html(data: dict) -> str:
             color: #4a5568;
             word-break: break-word;
         }}
-        .badges {{
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 8px;
-        }}
-        .badge {{
-            display: inline-block;
-            padding: 6px 12px;
-            background-color: #bee3f8;
-            color: #2c5282;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 500;
-        }}
         .info-box {{
             background-color: #fffaf0;
             border-left: 4px solid #ed8936;
@@ -195,8 +180,8 @@ def generate_confirmation_email_html(data: dict) -> str:
 <body>
     <div class="container">
         <div class="header">
-            <h1>✓ Bestellbestätigung</h1>
-            <p>Azure Subscription Order Confirmation</p>
+            <h1>✓ Bestellung eingegangen</h1>
+            <p>Azure Subscription Order Received</p>
         </div>
         
         <div class="content">
@@ -231,8 +216,8 @@ def generate_confirmation_email_html(data: dict) -> str:
 
             <div class="info-box">
                 <p><strong>⏳ Nächste Schritte:</strong></p>
-                <p>Ihre Bestellung wird von unserem Cloud-Team überprüft und verarbeitet. Sie erhalten eine Benachrichtigung per E-Mail, sobald Ihre Azure Subscription erfolgreich erstellt wurde.</p>
-                <p style="margin-top: 12px; font-size: 13px;"><strong>Next Steps:</strong> Your order will be reviewed and processed by our Cloud Team. You will receive an email notification once your Azure subscription has been successfully created.</p>
+                <p>Ihre Bestellung wird von unserem Cloud-Team überprüft und genehmigt. Nach Genehmigung werden Sie von uns kontaktiert.</p>
+                <p style="margin-top: 12px; font-size: 13px;"><strong>Next Steps:</strong> Your order will be reviewed and approved by our Cloud Team. You will be contacted after approval.</p>
             </div>
 
             <div class="divider"></div>
@@ -249,15 +234,197 @@ def generate_confirmation_email_html(data: dict) -> str:
     """
 
 
-def generate_confirmation_email_text(data: dict) -> str:
-    """Generate text version of confirmation email"""
+def generate_confirmation_email_html(data: dict) -> str:
+    """Generate HTML email for detailed confirmation after subscription creation (post-approval)"""
+    return f"""
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bestellbestätigung</title>
+    <style>
+        * {{ margin: 0; padding: 0; }}
+        body {{ 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #2d3748;
+            background-color: #f7fafc;
+        }}
+        .container {{ 
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }}
+        .header {{ 
+            background: linear-gradient(135deg, #107c10 0%, #12a547 100%);
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+        }}
+        .header h1 {{ 
+            font-size: 28px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }}
+        .header p {{ 
+            font-size: 14px;
+            opacity: 0.95;
+        }}
+        .content {{ 
+            padding: 30px 20px;
+        }}
+        .success-banner {{
+            background-color: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 16px;
+            margin-bottom: 24px;
+            border-radius: 4px;
+        }}
+        .success-banner p {{
+            margin: 8px 0;
+            color: #155724;
+            font-weight: 500;
+        }}
+        .section {{
+            margin-bottom: 28px;
+        }}
+        .section-title {{
+            font-size: 16px;
+            font-weight: 600;
+            color: #107c10;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #e2e8f0;
+        }}
+        .field {{
+            display: flex;
+            margin-bottom: 12px;
+            padding: 10px;
+            background-color: #f7fafc;
+            border-radius: 4px;
+        }}
+        .label {{
+            font-weight: 600;
+            color: #2d3748;
+            min-width: 160px;
+            flex-shrink: 0;
+        }}
+        .value {{
+            color: #4a5568;
+            word-break: break-word;
+        }}
+        .info-box {{
+            background-color: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 16px;
+            margin: 24px 0;
+            border-radius: 4px;
+        }}
+        .info-box p {{
+            margin: 8px 0;
+            color: #155724;
+            font-size: 14px;
+        }}
+        .info-box strong {{
+            color: #0b5394;
+        }}
+        .divider {{
+            height: 1px;
+            background-color: #e2e8f0;
+            margin: 20px 0;
+        }}
+        .footer {{
+            background-color: #f7fafc;
+            padding: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: #718096;
+            border-top: 1px solid #e2e8f0;
+        }}
+        .footer p {{
+            margin: 4px 0;
+        }}
+        @media (max-width: 600px) {{
+            .content {{ padding: 20px 15px; }}
+            .field {{ flex-direction: column; }}
+            .label {{ min-width: auto; margin-bottom: 4px; }}
+        }}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>✓ Azure Subscription aktiviert</h1>
+            <p>Azure Subscription Successfully Created</p>
+        </div>
+        
+        <div class="content">
+            <div class="success-banner">
+                <p>✓ Ihre Azure Subscription wurde erfolgreich erstellt und genehmigt</p>
+                <p>Your Azure subscription has been successfully created and approved</p>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Subscription-Details</div>
+                <div class="field">
+                    <span class="label">Subscription Name:</span>
+                    <span class="value"><strong>{data.get('subscriptionName', 'N/A')}</strong></span>
+                </div>
+                <div class="field">
+                    <span class="label">Organisationseinheit:</span>
+                    <span class="value">{data.get('orgunit', 'N/A')}</span>
+                </div>
+                <div class="field">
+                    <span class="label">Environments:</span>
+                    <span class="value">{data.get('environments', 'N/A')}</span>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Verantwortliche Person</div>
+                <div class="field">
+                    <span class="label">Name:</span>
+                    <span class="value">{data.get('responsible', 'N/A')}</span>
+                </div>
+                <div class="field">
+                    <span class="label">Email:</span>
+                    <span class="value">{data.get('responsibleEmail', 'N/A')}</span>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <p><strong>✓ Genehmigt und aktiviert</strong></p>
+                <p>Ihre Subscription ist nun aktiv und bereit zur Nutzung. Sie können sich mit Ihren Azure-Credentials anmelden und die Ressourcen verwenden.</p>
+                <p style="margin-top: 12px; font-size: 13px;"><strong>Approved and Activated:</strong> Your subscription is now active and ready to use. You can log in with your Azure credentials and start using the resources.</p>
+            </div>
+
+            <div class="divider"></div>
+        </div>
+
+        <div class="footer">
+            <p><strong>Azure Subscription Ordering System</strong></p>
+            <p>Contoso University | IT-Services</p>
+            <p style="margin-top: 8px; color: #a0aec0;">Bitte nicht antworten auf diese E-Mail / Please do not reply to this email</p>
+        </div>
+    </div>
+</body>
+</html>
+    """
+
+
+def generate_order_received_email_text(data: dict) -> str:
+    """Generate text version of 'order received' email"""
     subscription_name = data.get('subscriptionName', 'N/A')
     responsible = data.get('responsible', 'N/A')
     responsible_email = data.get('responsibleEmail', 'N/A')
     orgunit = data.get('orgunit', 'N/A')
     
     return f"""
-BESTELLBESTÄTIGUNG / ORDER CONFIRMATION
+BESTELLUNG EINGEGANGEN / ORDER RECEIVED
 {'=' * 60}
 
 ✓ Ihre Bestellung wurde erfolgreich eingegeben
@@ -282,14 +449,66 @@ NÄCHSTE SCHRITTE / NEXT STEPS
 {'-' * 60}
 
 Deutsch:
-Ihre Bestellung wird von unserem Cloud-Team überprüft und verarbeitet.
-Sie erhalten eine Benachrichtigung per E-Mail, sobald Ihre Azure 
-Subscription erfolgreich erstellt wurde.
+Ihre Bestellung wird von unserem Cloud-Team überprüft und genehmigt.
+Nach Genehmigung werden Sie von uns kontaktiert.
 
 English:
-Your order will be reviewed and processed by our Cloud Team.
-You will receive an email notification once your Azure subscription 
-has been successfully created.
+Your order will be reviewed and approved by our Cloud Team.
+You will be contacted after approval.
+
+
+{'-' * 60}
+
+Azure Subscription Ordering System
+Contoso University | IT-Services
+
+Bitte nicht antworten auf diese E-Mail
+Please do not reply to this email
+
+"""
+
+
+def generate_confirmation_email_text(data: dict) -> str:
+    """Generate text version of confirmation email (post-approval)"""
+    subscription_name = data.get('subscriptionName', 'N/A')
+    responsible = data.get('responsible', 'N/A')
+    responsible_email = data.get('responsibleEmail', 'N/A')
+    orgunit = data.get('orgunit', 'N/A')
+    environments = data.get('environments', 'N/A')
+    
+    return f"""
+AZURE SUBSCRIPTION AKTIVIERT / SUBSCRIPTION ACTIVATED
+{'=' * 60}
+
+✓ Ihre Azure Subscription wurde erfolgreich erstellt und genehmigt
+✓ Your Azure subscription has been successfully created and approved
+
+
+SUBSCRIPTION-DETAILS
+{'-' * 60}
+
+Subscription Name:    {subscription_name}
+Organisationseinheit: {orgunit}
+Environments:         {environments}
+
+
+VERANTWORTLICHE PERSON
+{'-' * 60}
+
+Name:  {responsible}
+Email: {responsible_email}
+
+
+STATUS / STATUS
+{'-' * 60}
+
+Deutsch:
+Ihre Subscription ist nun aktiv und bereit zur Nutzung. Sie können sich 
+mit Ihren Azure-Credentials anmelden und die Ressourcen verwenden.
+
+English:
+Your subscription is now active and ready to use. You can log in with 
+your Azure credentials and start using the resources.
 
 
 {'-' * 60}

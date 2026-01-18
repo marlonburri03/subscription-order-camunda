@@ -9,9 +9,8 @@ window.CONFIG = {
     // Process definition key
     PROCESS_KEY: 'SubscriptionOrderProcess',
 
-    // Base URL for backend API (function-worker). Leave empty to use relative '/api'.
-    // Example (ACI FQDN): 'http://function-worker-rg-camunda-dev-ne-01.northeurope.azurecontainer.io:7071/api'
-    API_BASE_URL: '',
+    // Base URL for backend API (function-worker)
+    API_BASE_URL: 'http://function-worker-rg-camunda-dev-ne-01.northeurope.azurecontainer.io/api',
     
     // Environment indicator
     ENVIRONMENT: 'development',
