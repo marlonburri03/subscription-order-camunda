@@ -18,5 +18,5 @@ COPY utils.py /home/site/wwwroot/
 COPY services/ /home/site/wwwroot/services/
 COPY host.json /home/site/wwwroot/
 
-# Expose port for Azure Functions
-EXPOSE 7071
+# Expose port for Azure Functions (host listens on 80)
+EXPOSE 80

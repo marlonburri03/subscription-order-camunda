@@ -284,7 +284,7 @@ build-and-push-container:
       echo "Found function-worker FQDN: $FUNCTION_FQDN"
       echo "Before injection:"
       grep "API_BASE_URL:" frontend/config.js || echo "API_BASE_URL not found"
-      sed -i.bak "s#API_BASE_URL: ''#API_BASE_URL: 'http://$FUNCTION_FQDN:7071/api'#" frontend/config.js || true
+      sed -i.bak "s#API_BASE_URL: ''#API_BASE_URL: 'http://$FUNCTION_FQDN/api'#" frontend/config.js || true
       echo "After injection:"
       grep "API_BASE_URL:" frontend/config.js || echo "API_BASE_URL not found"
       echo "Injected API_BASE_URL into frontend/config.js"
@@ -470,7 +470,7 @@ deploy-function-app:
       --image ${ACR_LOGIN_SERVER}/function-worker:latest \
       --cpu 1 \
       --memory 1 \
-      --ports 7071 \
+      --ports 80 \
       --environment-variables ${ENV_VARS} \
       --secure-environment-variables ${SECURE_ENV_VARS} \
       --registry-login-server ${ACR_LOGIN_SERVER} \
@@ -497,7 +497,7 @@ deploy-function-app:
       echo "Container FQDN: $CONTAINER_IP"
       for i in {1..10}; do
         echo "Health check attempt $i/10..."
-        HEALTH=$(curl -s -o /dev/null -w "%{http_code}" "http://${CONTAINER_IP}:7071/api/health" || echo "000")
+        HEALTH=$(curl -s -o /dev/null -w "%{http_code}" "http://${CONTAINER_IP}/api/health" || echo "000")
         if [ "$HEALTH" = "200" ] || [ "$HEALTH" = "503" ]; then
           echo "Health endpoint responding with HTTP $HEALTH"
           break
