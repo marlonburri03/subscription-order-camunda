@@ -416,7 +416,7 @@ Rückblickend zeigte sich zudem, dass geplante Komponenten wie Azure Functions b
 
 __Lessons Learned:__
 
-- **Keep it simple:** Nicht jede technologische Möglichkeit ist notwendig. Camundas Native Features reichen aus und reduzieren Komplexität, Maintenance-Overhead und Kosten.
+- **Keep it simple:** Nicht jede technische Möglichkeit ist notwendig. Camundas Native Features reichen aus und reduzieren Komplexität, Maintenance-Overhead und Kosten.
 - **CI/CD-Ressourcen monitoren:** GitLab-Runner-Runtime sollte regelmässig überwacht werden. Ein Wechsel zu einem neuen Namespace hätte mit besserer Planung vermieden werden können.
 - **CORS und Frontend-Integration benötigen sorgfältige Planung:** Frontend und Camunda-Container müssen in ihrer Kommunikation präzise abgestimmt werden, um CORS/CSRF-Probleme zu vermeiden.
 - **End-to-End-Tests validieren die Architektur:** Erst durch E2E-Tests (Validierung → Prozess → Approval → Subscription-Erstellung → Email) werden Schnittstellen-Probleme erkannt und können gelöst werden.
@@ -439,17 +439,71 @@ Sprint 3 erstreckt sich vom __19. Dezember 2025__ bis zum __8. Januar 2026__ und
 
 __Sprint Review:__
 
-Wird nach Sprintabschluss ergänzt.
+Der dritte Sprint befasste sich mit der Stabilisierung des Bestellprozesses. Ziel war es, die User Experience sowie die Handhabung des Bestellprozesses zu verbessern, um das Produkt möglichst betriebsnah und realistisch umzusetzen. Mit dem Ende des dritten Sprints wurde zudem das MMP (Minimum Marketable Product) released. Dieses stellt den letzten funktionalen Release dieser Arbeit dar. Nach diesem Release sollten keine grundlegenden oder schwerwiegenden Änderungen am Produkt mehr vorgenommen werden.
+
+Die für den Sprint geplanten User Stories konnten bis auf eine abgeschlossen werden. Der Grund dafür lag jedoch nicht in technischen Schwierigkeiten oder unerwarteten Hindernissen, sondern darin, dass ich während des Sprints in den Ferien war und mir rückblickend entweder zu wenig Zeit genommen oder insgesamt zu viel eingeplant habe, je nach Betrachtungsweise. Dies ist jedoch nicht weiter tragisch, da es durchaus vorkommen kann, dass am Ende eines Sprints nicht alle User Stories abgeschlossen sind. Mir war es wichtig, dies transparent festzuhalten. Die nicht abgeschlossene User Story wurde daher automatisch in den nächsten und gleichzeitig letzten Sprint übernommen.
+
+Abgeschlossene User Storys:
+
+* [S2M-104, Refactor Python External Task Worker Structure](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-104)✅-DONE
+* [S2M-105, Improve Infrastructure Modules and Variable Structure](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-105)✅-DONE
+* [S2M-106, Use Azure Key Vault for all Secrets](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-106)✅-DONE
+
+
+Nicht abgeschlossene User Storys:
+
+* [S2M-103, Refine Subscription Order Form UI and Validation](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-103)❌-INCOMPLETE
+
+![Sprint3Review](img/Sprint3Review.png)  
+*Screenshot von meiner Timeline nach dem Sprint 3.*
 
 __Sprint Retrospective:__ 
 
-Wird nach Sprintabschluss ergänzt.
+Für die Retrospektive von Sprint 3 wurde erneut die Mad-Sad-Glad-Methode verwendet, um neben den technischen Ergebnissen auch persönliche Eindrücke und Prozess-Learnings zu reflektieren.
+
+Positiv hervorzuheben ist, dass der End-to-End-Bestellprozess in diesem Sprint stabilisiert werden konnte und das External-Task-Pattern mit Camunda zuverlässig funktioniert. Die Integration von Azure Key Vault stellte einen wichtigen Schritt in Richtung Produktionsreife dar und führte zu einer deutlich verbesserten und sichereren Verwaltung von Secrets. Zudem konnten Infrastruktur- und Code-Strukturen durch gezieltes Refactoring klarer und wartbarer gestaltet werden.
+
+Als weniger optimal wurde empfunden, dass die geplanten UI-Verbesserungen nicht vollständig abgeschlossen werden konnten. Dies lag nicht an technischen Problemen, sondern hauptsächlich an der verfügbaren Zeit während der Ferien. Rückblickend muss ich ehrlich sagen, dass ich mich teilweise stark motivieren musste, überhaupt an der Arbeit weiterzuarbeiten. Das würde ich bei einem nächsten Projekt definitiv anders angehen und Ferienzeiten entweder klar als abwesend blockieren oder gar nicht erst in einen Sprint einplanen. Dadurch blieb weniger Raum für Detailverbesserungen und Feinschliff an der Benutzeroberfläche.
+
+Weitere Frustrationspunkte ergaben sich insbesondere durch die Runtime der GitLab-Pipeline. Grundsätzlich ist die Pipeline sehr sinnvoll, da sie sicherstellt, dass die gesamte Infrastruktur stets über Code definiert ist und manuelle Änderungen im Azure-Portal automatisch wieder vom Terraform-Code überschrieben werden. Für kleinere Tests oder schnelle Anpassungen erwies sich dieser Ansatz jedoch als zeitintensiv, da stets auf den vollständigen Pipeline-Durchlauf gewartet werden musste. Gegen Ende des Sprints begann ich deshalb, den Camunda-Container sowie den Python-Worker lokal zu bauen, um bestimmte Änderungen schneller testen zu können.
+
+Dies wurde jedoch durch das zentrale Secret-Handling über GitLab Secrets und Azure Key Vault zusätzlich erschwert. Da der Zugriff auf diese Secrets über Managed Identities und die Pipeline geregelt ist, war ich faktisch stark auf die Pipeline angewiesen. Aus sicherheitstechnischer Sicht ist dieser Ansatz korrekt und sinnvoll, kostete in der Praxis jedoch viel Zeit und verlangsamte die Entwicklungszyklen spürbar.
+
+Insgesamt sieht man jedoch, dass der gewählte technische Ansatz tragfähig ist und sich das Projekt auf einem stabilen Fundament befindet. Für zukünftige Sprints und Projekte ergibt sich jedoch die klare Erkenntnis, Zeitpuffer realistischer einzuplanen und Ferienzeiten stärker in die Sprint-Planung einzubeziehen oder diese bewusst vollständig auszuklammern.
+
+![Sprint3Retro](img/Sprint3Retro.png)
+*Screenshot vom Miro Board für die Retrospektive des Sprint 3.*
+
+__Lessons Learned:__
+
+- **Ferienzeiten realistisch einplanen:** Abwesenheiten haben einen direkten Einfluss auf Fokus und Produktivität. Ferien sollten entweder vollständig aus der Sprint-Planung ausgeschlossen oder der Sprintumfang bewusst reduziert werden.
+
+- **Zeit für UI-Feinschliff reservieren:** Technische Funktionalität ist schnell erreicht, ein gutes Nutzungserlebnis benötigt jedoch gezielt eingeplante Zeit für Testing und Detailverbesserungen.
+
+- **CI/CD-Pipeline ist stabil, aber nicht immer entwicklerfreundlich:** Eine konsequent pipeline-gesteuerte Infrastruktur erhöht die Stabilität aber verlangsamt jedoch das Testen kleiner Änderungen. Ergänzende lokale Testpfade sollten früh eingeplant werden.
+
+- **Zentrales Secret-Handling erhöht Sicherheit und Komplexität:** GitLab Secrets und Azure Key Vault mit Managed Identity sind sicher und sauber, erschweren jedoch lokales Development. Dieser Trade-off sollte bewusst akzeptiert und dokumentiert werden.
+
+- **Architekturentscheidungen früh festlegen zahlt sich aus:** Das External Task Pattern und die klare Trennung von Orchestrierung und Ausführung haben sich als robust, wartbar und skalierbar erwiesen.
+
+- **Transparenz ist Teil eines gesunden agilen Prozesses:** Nicht abgeschlossene User Stories sind kein Scheitern. Entscheidend ist die transparente Kommunikation der Gründe und die saubere Übernahme in den nächsten Sprint.
 
 ### 3.4.5 Sprint 4
 
+Der vierte Sprint bildet den Abschluss dieser Semesterarbeit. Der Fokus liegt auf der Finalisierung des Projekts, dem abschliessenden End-to-End-Testing sowie der Vervollständigung und Überprüfung der gesamten Dokumentation. Ergänzend dazu werden sowohl eine technische als auch eine persönliche Reflexion erarbeitet. Ein weiterer zentraler Bestandteil dieses Sprints ist die Vorbereitung der Präsentation, welche einen wesentlichen Teil der Projektbewertung darstellt.
+
 __Sprint Planning:__
 
-Wird nach Sprintabschluss ergänzt.
+Wie in den vorangegangenen Sprints wurden alle User Stories vor Sprintbeginn gemäss den Definition of Ready kriterien aufbereitet. Dadurch sind sämtliche Anforderungen, Abhängigkeiten und Akzeptanzkriterien klar definiert und ein strukturierter Start in den Sprint möglich. Die Schätzung der Story Points erfolgte erneut anhand der Fibonacci-Skala.
+
+Inhaltlich konzentriert sich der Sprint auf den Projektabschluss sowie auf ein finales End-to-End-Testing des gesamten Bestellprozesses. Zusätzlich wurde die im vorherigen Sprint nicht abgeschlossene User Story in diesen Sprint übernommen. Diese befasst sich mit dem Versand eines Bestätigungs-E-Mails nach dem erfolgreichen Absenden des Bestellformulars.
+
+Die Ergebnisse der Tests werden unabhängig vom Ausgang vollständig dokumentiert, um daraus gezielt Erkenntnisse für mögliche Weiterentwicklungen oder zukünftige Projekte abzuleiten.
+
+Der Sprint läuft vom __9. Januar 2026__ bis zum __28. Januar 2026__, welches gleichzeitig das Abgabedatum der Arbeit sowie den Termin der Präsentation darstellt. Ziel des Sprints ist ein sauberer Projektabschluss mit einer stabilen Lösung und einer gut vorbereiteten Präsentation.
+
+![Sprint4Planning](./img/Sprint4Planning.png)
+*Screenshot von meinem Sprint 4 Backlog in Jira.*
 
 __Sprint Review:__
 
@@ -685,6 +739,8 @@ Die GitLab CI/CD Pipeline in [.gitlab-ci.yml](.gitlab-ci.yml) automatisiert:
 # 6 Testverfahren
 
 In diesem Kapitel wird beschrieben, wie die Lösung verifiziert wird. Ziel ist es, sowohl funktionale Korrektheit als auch Betriebssicherheit nachzuweisen.
+
+Der Ausgang der Testfälle entscheidet nicht über Erfolg oder Misserfolg. Die Arbeit dient der durchführung eines Proof of concept um herauszufinden ob dieser Lösungsweg eine möglichkeit wäre für einen Betrieblichen Prozess.
 
 **Teststrategie**
 - Unit‑Tests: Validierungslogik (Pflichtfelder, E‑Mail‑Format, erlaubte Werte) und Helferfunktionen (Retry/Idempotenz) werden isoliert geprüft.
