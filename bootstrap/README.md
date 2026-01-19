@@ -1,113 +1,105 @@
-# Bootstrap - Service Principal Setup
+# Bootstrap – Service Principal Setup
 
-Dieser Ordner enthält den Code für den ersten Schritt der gesamten Deployment-Lösung. Beim Ausführen wird einen Service Principals erstellt, der später von der GitLab CI/CD Pipeline für das automatisierte Deployment genutzt wird.
+Einmaliger Terraform-Run, der den Service Principal für die gesamte Pipeline anlegt. Ziel: minimale, klar abgegrenzte Rechte und ein separater State, der nur von Admins verwaltet wird.
 
-## Warum wird das gebraucht?
+---
 
-Damit über die GitLab CI/CD Pipeline Ressourcen in Azure erstellt und verwaltet werden können, wird ein **Service Principal** (technischer Benutzer) verwendet. Dieser Service Principal erhält **genau die Berechtigungen**, die für das Deployment notwendig sind, nicht mehr und nicht weniger.
+## Architektur auf einen Blick
 
-Dieses Vorgehen stellt sicher, dass die Pipeline nicht mit überhöhten Rechten ausgeführt wird und dass Änderungen an der Pipeline nicht zu einer ungewollten Rechteausweitung führen können. Zusätzlich wird verhindert, dass sich der Service Principal selbst weitere Berechtigungen erteilen kann.
-
-Der dafür notwendige **Bootstrap-Schritt** wird **einmalig lokal** mit einem Admin-Account ausgeführt, der mindestens die Rolle **User Access Administrator** auf der entsprechenden Subscription besitzt. Dabei wird der Service Principal erstellt und korrekt berechtigt.
-
-Nach diesem initialen Setup kann die CI/CD Pipeline **eigenständig** mit dem Service Principal arbeiten, ohne dass Admins bei jedem Deployment eingreifen müssen.
-
-⚠️ **Wichtig:** Dieser Terraform State wird **NUR lokal von Admins** verwaltet. Die GitLab CI/CD Pipeline hat darauf keinen Zugriff!
-
-## Was wird erstellt?
-
-Der Bootstrap-Code erstellt:
-
-1. **Azure AD Application** ("camunda-subscription-creator")
-2. **Service Principal** mit zugehörigem Client Secret (läuft bis 31.12.2026)
-3. **Role Assignments** für die notwendigen Berechtigungen
-
-### Berechtigungen im Detail
-
-Der Service Principal bekommt folgende Rollen:
-
-**Auf Management Subscription** (`00000000-0000-0000-0000-000000000013`):
-- **Contributor**: Um bei Bedarf Ressourcen zu verwalten
-- **Storage Blob Data Contributor**: Um den Terraform State in Azure Blob Storage zu lesen/schreiben
-
-**Auf Target Subscription - Camunda-Dev** (`00000000-0000-0000-0000-000000000012`):
-- **Contributor**: Um die gesamte Infrastruktur (VNet, Container, etc.) zu erstellen
-- **User Access Administrator**: Um Managed Identities Berechtigungen zu geben (z.B. ACR Pull)
-
-Das ist das absolute Minimum an Rechten, um die Infrastruktur automatisiert deployen zu können.
-
-## Sicherheitskonzept
-
-Die Idee dahinter ist simpel:
-
-- **Admin erstellt Service Principal einmalig** → Hat volle Kontrolle über Berechtigungen
-- **Service Principal hat nur die nötigsten Rechte** → Kann sich nicht selbst mehr Rechte geben
-- **GitLab nutzt Service Principal** → Automatisierung ohne Admin-Eingriff
-- **Zwei getrennte Terraform States** → Bootstrap-State bleibt unter Admin-Kontrolle
-
-Das verhindert, dass GitLab-Nutzer durch Änderungen an der Pipeline plötzlich Owner-Rechte bekommen könnten.
-
-## Wie führt man das aus?
-
-Folgende Schritte macht man **einmalig** am Anfang. Dafür wird ein Admin-Account mit mindestens **User Access Administrator** Berechtigung auf beiden Subscriptions benötigt.
-
-### Schritt 1: Mit Admin-Account anmelden
-
-```bash
-# Login als Admin (NICHT als Service Principal!)
-az login
-
-# Auf die richtige Subscription wechseln (Management Subscription)
-az account set --subscription 00000000-0000-0000-0000-000000000013
+```mermaid
+flowchart LR
+	Admin["Admin<br/>az login"] --> Init["tofu init/plan/apply"]
+	Init --> App["Azure AD Application"]
+	App --> SP["Service Principal"]
+	SP --> Secret["Client Secret (expires 2026-12-31)"]
+	SP --> MGRole["Role: Contributor<br/>Mgmt Subscription"]
+	SP --> StateRole["Role: Storage Blob Data Contributor<br/>State Storage"]
+	SP --> TargetRole["Role: Contributor<br/>Target Subscription"]
+	SP --> UAA["Role: User Access Administrator<br/>Target Subscription"]
+	Outputs["Outputs (ID, Secret, Tenant)"] --> GitLab["GitLab CI/CD Secrets"]
+	SP --> Outputs
+	style Outputs fill:#e8f5e9
+	style SP fill:#e3f2fd
 ```
 
-### Schritt 2: Bootstrap ausführen
+**Prinzipien:**
+- Admin führt einmalig aus → volle Kontrolle über Berechtigungen.
+- Service Principal hat nur die minimal nötigen Rollen (kein Owner).
+- Bootstrap-State bleibt getrennt; CI/CD sieht ihn nicht.
 
+---
+
+## Struktur
+
+| Datei/Ordner | Zweck |
+|--------------|-------|
+| `backend.tf` | Backend auf Azure Blob Storage (fester Key `camunda-bootstrap.tfstate`). |
+| `main.tf` | Provider-Setup + Modulaufruf für Service Principal. |
+| `variables.tf` | Benötigte Eingangsvariablen. |
+| `terraform.tfvars` | Zentrale Variablen. |
+| `modules/service_principal` | Erstellt App, SP, Secret, Rollen (Mgmt + Target + State). |
+| `outputs.tf` | Liefert Client ID, Secret, Tenant/Object IDs für GitLab Secrets. |
+
+---
+
+## Rollen & Rechte
+
+| Scope | Rolle | Grund |
+|-------|-------|-------|
+| Management Subscription | `Contributor` | Falls Ressourcen dort nötig werden. |
+| Management Subscription (State) | `Storage Blob Data Contributor` | Zugriff auf Terraform-State-Container. |
+| Target Subscription (Camunda-Dev) | `Contributor` | Infrastruktur bereitstellen. |
+| Target Subscription (Camunda-Dev) | `User Access Administrator` | RBAC-Zuweisungen für Managed Identities (z. B. ACR Pull). |
+
+---
+
+## Ausführung (einmalig, lokal, Admin)
+
+1) **Login als Admin**
+```bash
+az login
+az account set --subscription 00000000-0000-0000-0000-000000000013  # Mgmt-Sub
+```
+
+2) **Bootstrap laufen lassen**
 ```bash
 cd bootstrap
-
-# Backend initialisieren (zeigt auf Azure Blob Storage)
 tofu init
-
-# Prüfen was erstellt wird
 tofu plan
-
-# Service Principal erstellen
 tofu apply
 ```
 
-Terraform erstellt jetzt:
-- Die Azure AD Application
-- Den Service Principal
-- Das Client Secret
-- Alle Role Assignments
-
-Das dauert ca. 1-2 Minuten.
-
-### Schritt 3: Credentials für GitLab holen
-
-Nach dem Apply kannst du die wichtigen Werte auslesen:
-
+3) **Outputs für GitLab Secrets**
 ```bash
-# Client ID (brauchst du für GitLab)
 tofu output service_principal_client_id
-
-# Client Secret (ACHTUNG: Sensitiv!)
 tofu output -raw service_principal_client_secret
-
-# Tenant ID
 tofu output service_principal_tenant_id
 ```
 
-## Wo liegt der Terraform State?
+> Hinweis: Secret läuft am 31.12.2026 ab, rechtzeitig erneuern.
 
-Der Bootstrap-State liegt in Azure:
+---
+
+## Outputs
+
+| Output | Verwendung |
+|--------|------------|
+| `service_principal_client_id` | In GitLab als `ARM_CLIENT_ID`. |
+| `service_principal_client_secret` | In GitLab als `ARM_CLIENT_SECRET` (sensitiv). |
+| `service_principal_tenant_id` | In GitLab als `ARM_TENANT_ID`. |
+| `service_principal_object_id` | Referenz für weitere RBAC-Zuweisungen. |
+| `service_principal_application_id` | Alias für Client ID. |
+| `service_principal_display_name` | Lesbarer Name. |
+
+---
+
+## Terraform State
 
 - **Storage Account:** `sttfstatene01`
 - **Resource Group:** `rg-tfstate-prod-ne-01`
 - **Container:** `cnt-camunda-dev-ne-01`
-- **State File:** `camunda-bootstrap.tfstate`
+- **Key:** `camunda-bootstrap.tfstate`
 
-Dieser State ist **komplett getrennt** vom Hauptinfrastruktur-State (`camunda-marlob.tfstate`). Das ist Absicht, so kann die CI/CD Pipeline den Bootstrap-State nicht anfassen.
+State ist bewusst getrennt vom Main-State und bleibt in Verantwortung der Admin-Accounts.
 
 > [⇧ **Back to main page**](../README.md)
