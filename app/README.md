@@ -1,102 +1,297 @@
-# External Task Worker
+# External Task Worker – Azure Subscription Automation
 
-Der External Task Worker läuft als eigenständige Container Instance in Azure und bildet das Herzstück des Bestellsystems. Es empfängt Bestellanfragen vom Frontend, validiert die Eingaben, leitet den Prozess an Camunda weiter und führt schliesslich die technische Erstellung von Azure Subscriptions durch. 
+Der External Task Worker ist das Herzstück der Subscription-Bereitstellung. Er läuft als eigenständige Azure Container Instance und übernimmt zwei zentrale Aufgaben:
 
-Die App wird bewusst getrennt vom Camunda Container betrieben und funktioniert nach dem External Task Worker Pattern um eine klare Entkopplung zu erreichen. 
+1. **Entgegennahme und Validierung** von Bestellanfragen aus dem Frontend
+2. **Asynchrone Verarbeitung** von External Tasks aus Camunda (Subscription-Erstellung, E-Mail-Versand)
 
-Camunda übernimmt ausschliesslich die Modellierung und Orchestrierung des Prozesses, während der Worker die eigentliche Business- und Integrationslogik ausführt. Dadurch kann der Worker unabhängig versioniert, getestet und deployt werden, ohne dass am BPMN-Modell laufend Anpassungen nötig sind.
+Diese Architektur folgt dem **External Task Pattern** von Camunda und trennt Prozesslogik (BPMN) sauber von der technischen Ausführung (Python Worker).
 
-## Zentrale Aufgaben
+---
 
-Der Worker erfüllt **zwei zentrale Aufgaben**:
+## Architektur-Überblick
 
-### 1. REST-Endpunkt für Bestellformular
+```mermaid
+flowchart TB
+    Frontend["Frontend<br/>(Bestellformular)"]
+    Health["Health Check<br/>(GET /health)"]
+    
+    subgraph Worker["Azure Container Instance (Worker)"]
+        direction TB
+        SubWorker["Subscription Worker<br/>(Timer: 5s)"]
+        EmailWorker["Email Worker<br/>(Timer: 5s)"]
+        HealthFunc["Health Function<br/>(HTTP GET)"]
+    end
+    
+    Camunda["Camunda Engine<br/>(BPMN Orchestrierung)"]
+    Azure["Azure Management API<br/>(Subscription Erstellung)"]
+    SMTP["SMTP Server<br/>(Email-Versand)"]
+    
+    Frontend -.->|"Form Submit"| Camunda
+    Health -->|"Probe"| HealthFunc
+    
+    SubWorker -->|"fetchAndLock<br/>Topic: create-azure-subscription"| Camunda
+    EmailWorker -->|"fetchAndLock<br/>Topic: send-order-received-email"| Camunda
+    
+    SubWorker -->|"Create Subscription<br/>(Real/Simulation)"| Azure
+    SubWorker -->|"Confirmation Email"| SMTP
+    EmailWorker -->|"Order Received Email"| SMTP
+    
+    SubWorker -.->|"complete/fail"| Camunda
+    EmailWorker -.->|"complete/fail"| Camunda
+    
+    style Worker fill:#e3f2fd
+    style Camunda fill:#fff3cd
+    style Azure fill:#e1f5fe
+    style SMTP fill:#f3e5f5
+```
 
-Stellt einen REST-Endpunkt (`POST /api/start_process`) bereit, über den die Daten aus dem Bestellformular entgegengenommen werden. Diese Eingaben werden serverseitig validiert und anschliessend genutzt, um den BPMN-Prozess in Camunda zu starten.
+**Vorteile dieser Architektur:**
+- **Entkopplung:** Camunda orchestriert, Worker führt aus
+- **Skalierbar:** Worker kann unabhängig skaliert werden
+- **Fehlertoleranz:** Automatische Retries bei Fehlern
+- **Transparenz:** Alle Prozessschritte sind in Camunda sichtbar
 
-**Validation vor Prozessstart:**
-- Klasse: `SubscriptionInputValidator`
-- Prüft: Pflichtfelder vorhanden?
-- Prüft: Email-Format gültig?
-- Prüft: subscriptionType in [devtest, production, training, poc]?
-- Prüft: environments in [dev, test, staging, production]?
-- Prüft: termsAgreed=true?
-- **Workload wird intern abgeleitet:** "Production" wenn environments "Production" enthält, sonst "DevTest"
+---
 
-**Idempotenz & Caching:**
-- Duplikate werden erkannt via `_generate_idempotency_key()` (SHA256 Hash: responsible + email + date)
-- Erfolgreiche Responses werden 1 Stunde gecacht
-- Verhindert doppelte Prozessinstanzen bei Retry-Szenarien
+## Hauptkomponenten
 
-### 2. External Task Polling Loop
+### Dateistruktur
 
-Ein permanenter Polling-Loop (Timer Trigger), der etwa alle 5 Sekunden über `fetchAndLock` nach offenen External Tasks mit dem Topic `create-azure-subscription` sucht, diese für 60 Sekunden sperrt und verarbeitet.
+```
+app/
+├── function_app.py          # Hauptanwendung (3 Azure Functions)
+├── config.py                # Zentrale Konfiguration (Env Vars)
+├── utils.py                 # HTTP Retry + Idempotency Cache
+├── services/
+│   ├── validators.py        # Input-Validierung (Pflichtfelder, Format)
+│   ├── camunda_worker.py    # Camunda External Task Client
+│   ├── azure_subscription.py # Azure Subscription Service
+│   └── email_service.py     # SMTP Email Templates + Versand
+├── Dockerfile               # Container Build Definition
+├── requirements.txt         # Python Dependencies
+└── host.json               # Azure Functions Runtime Config
+```
+
+### Service-Module
+
+| Modul | Zweck | Key Features |
+|-------|-------|--------------|
+| **validators.py** | Eingabevalidierung | Pflichtfelder, Email-Format, erlaubte Werte |
+| **camunda_worker.py** | Camunda-Integration | `fetchAndLock`, `complete`, `fail` mit Retry |
+| **azure_subscription.py** | Subscription-Erstellung | Real/Simulation Mode, Tagging, Polling |
+| **email_service.py** | Benachrichtigungen | HTML/Text Templates, SMTP-Versand |
+| **utils.py** | Hilfsfunktionen | HTTP Retry (exponentiell), Idempotenz-Cache |
+
+---
+
+## Worker-Funktionen
+
+Der Worker besteht aus **drei Azure Functions**:
+
+### 1. Subscription Worker
+**Trigger:** Timer (alle 5 Sekunden)  
+**Topic:** `create-azure-subscription`
+
+**Aufgaben:**
+- Pollt Camunda nach offenen Subscription-Tasks
+- Erstellt Azure Subscriptions (Real oder Simulation)
+- Wendet Governance-Tags an
+- Versendet Bestätigungs-Email
+- Markiert Task als `complete` oder `fail`
 
 **Ablauf:**
-1. Poll Camunda External Task Engine (fetchAndLock)
-2. Feche alle Tasks mit Topic `create-azure-subscription`
-3. Lock jeden Task für 60 Sekunden
-4. Validiere Input-Variablen (subscriptionName, responsible, email, etc.)
-5. Erstelle Azure Subscription (Simulation oder Real Mode)
-6. Setze Ergebnisvariablen (subscriptionId, createdAt, responsibleEmail)
-7. Complete oder Fail den Task mit Retries
+```mermaid
+sequenceDiagram
+    participant W as Subscription Worker
+    participant C as Camunda Engine
+    participant A as Azure API
+    participant S as SMTP
+    
+    loop Every 5 seconds
+        W->>C: fetchAndLock("create-azure-subscription")
+        C-->>W: Task List (0-10 Tasks)
+        
+        alt Tasks available
+            W->>W: Extract Variables
+            W->>A: Create Subscription
+            A-->>W: Subscription ID
+            W->>S: Send Confirmation Email
+            W->>C: complete(taskId, result)
+        else No tasks
+            W->>W: Wait for next cycle
+        end
+    end
+```
 
-**Implementierung:**
-- Klasse: `CamundaExternalTaskWorker`
-- Methode: `fetch_and_lock()` – asynchrones Polling
-- Max Tasks pro Polling: 10
-- Automatische Retry-Logik bei Fehlern
+### 2. Order Received Email Worker
+**Trigger:** Timer (alle 5 Sekunden)  
+**Topic:** `send-order-received-email`
 
-## Implementierungsdetails
+**Aufgaben:**
+- Pollt Camunda nach offenen Email-Tasks
+- Versendet "Bestellung eingegangen" Benachrichtigung
+- Bestätigt Empfang an Besteller
 
-### Fehlerbehandlung & Retry-Logik
+### 3. Health Check Function
+**Trigger:** HTTP GET `/health`  
+**Auth:** Anonymous (für Probes)
 
-Bei Fehlern gibt der External Task den Status `fail` mit Retries und Backoff zurück, damit Camunda den Task später erneut versuchen kann. Dadurch wird Ausfallsicherheit und automatische Wiederholung ermöglicht.
+**Aufgaben:**
+- Prüft Camunda-Erreichbarkeit
+- Gibt Worker-Status zurück
+- Wird von Azure für Liveness/Readiness verwendet
 
-**Retry-Mechanismus:**
-- Klasse: `Retry` (urllib3)
-- Automatic retry auf Status: 429, 500, 502, 503, 504
-- Backoff-Faktor: 1s, 2s, 4s (exponentiell)
-- Max Retries: 3 (konfigurierbar)
+---
 
-### Azure Subscription Service
+## Ablauf: Subscription-Bestellung
 
-Die `AzureSubscriptionService` Klasse verwaltet die Erstellung von Azure Subscriptions:
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as User
+    participant F as Frontend
+    participant C as Camunda
+    participant W as Worker
+    participant A as Azure
+    participant M as Mailbox
+    
+    U->>F: Submit Order Form
+    F->>F: Client-Side Validation
+    F->>C: POST /process-definition/key/.../start
+    C->>C: Start BPMN Process
+    C-->>F: Process Instance ID
+    F-->>U: "Order Submitted"
+    
+    Note over C: BPMN Step: Send Order Received Email
+    C->>C: Create External Task<br/>(send-order-received-email)
+    
+    W->>C: fetchAndLock (Email Worker)
+    C-->>W: Task: send-order-received-email
+    W->>M: SMTP: Order Received Email
+    W->>C: complete(taskId)
+    
+    Note over C: BPMN Step: Manual Approval
+    C->>C: Wait for User Task
+    
+    Note over C: Approval granted
+    C->>C: Create External Task<br/>(create-azure-subscription)
+    
+    W->>C: fetchAndLock (Subscription Worker)
+    C-->>W: Task: create-azure-subscription
+    W->>A: Create Subscription + Tags
+    A-->>W: Subscription ID
+    W->>M: SMTP: Confirmation Email
+    W->>C: complete(taskId, result)
+    
+    C->>C: End Process
+```
 
-**Simulation Mode:**
-- Generiert eine Fake-Subscription-ID: `sub-sim-{timestamp}`
-- Simuliert kurze Verarbeitungszeit (2s)
-- Setzt alle Ergebnisvariablen korrekt
-- Task wird als erfolgreich markiert
-- **Verwendung:** Testing, Prototyping, kostenlos
+**Zeitlicher Ablauf:**
+1. **Sofort:** Order Received Email (innerhalb von ~5-10s)
+2. **Manuell:** Genehmigung durch Cloud-Team
+3. **Nach Genehmigung:** Subscription-Erstellung + Confirmation Email (~10-20s)
 
-**Real Mode:**
-- Authentifiziert sich via `ClientSecretCredential` oder `DefaultAzureCredential`
-- Ruft Azure Management API auf (`/providers/Microsoft.Subscription/aliases/{alias_name}`)
-- Erstellt echte Subscription mit Billing-Scope
-- Weist zur Management Group zu
-- **Governance-Tags anwenden:**
-  - `Responsible`: Verantwortliche Person
-  - `ResponsibleEmail`: E-Mail für Benachrichtigungen
-  - `OrgUnit`: Organisationseinheit
-  - `CostCenter`: Kostenstelle für Billing
-  - `Environments`: Ausgewählte Umgebungen
-  - `CreatedBy`: "Camunda-Automation"
-  - `CreatedDate`: Timestamp der Erstellung
-- **Provisionierungs-Polling:**
-  - Wartet auf Subscription-State = "Enabled"
-  - Exponential Backoff: 10s, 20s, 40s, 80s, 160s
-  - Max 5 Retries vor Timeout
+---
 
-### Idempotenz & Caching
+## Konfiguration
 
-Verhindert doppelte Prozessinstanzen bei Netzwerkfehlern oder Retries:
-- **Cache-Key:** SHA256 Hash von `responsible:email:date`
-- **TTL:** 1 Stunde (3600 Sekunden)
-- **Speicherung:** In-Memory-Dictionary `_idempotency_cache`
-- **Production-Hinweis:** Für produktive Umgebungen sollte Azure Table Storage oder Redis verwendet werden
+Alle Konfigurationen erfolgen über **Umgebungsvariablen** (siehe `config.py`). Die Umgebungsvariablen sind alles werte die als Gitlab Secret oder Variable definiert sind:
 
-### Email-Benachrichtigungen
+### Camunda
+```bash
+CAMUNDA_URL=http://camunda-instance:8080/engine-rest
+```
+
+### Azure Credentials
+```bash
+AZURE_SUBSCRIPTION_ID=00000000-0000-0000-0000-000000000012
+AZURE_TENANT_ID=00000000-0000-0000-0000-000000000011
+AZURE_CLIENT_ID=00000000-0000-0000-0000-000000000014
+AZURE_CLIENT_SECRET=<secret>
+AZURE_MANAGEMENT_GROUP_ID=/providers/Microsoft.Management/managementGroups/mg-root
+```
+
+### SMTP (Email-Versand)
+```bash
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=you@example.com
+SMTP_PASS=<password>
+MAIL_FROM=you@example.com
+```
+
+---
+
+## Deployment
+
+### Voraussetzungen
+- Azure Container Registry (ACR)
+- Azure Container Instance (ACI)
+- Camunda Platform 7.23
+- SMTP-Server (z.B. Office365)
+
+### Deployment via Terraform
+Siehe `infra/modules/container/` für die vollständige IaC-Definition.
+
+**Key Features:**
+- Managed Identity für ACR-Pull
+- Azure Key Vault für Secrets
+- Private VNet Integration
+- Health Probes auf `/health`
+
+---
+
+## Fehlerbehandlung & Retries
+
+### Automatische Retries
+
+**HTTP Requests (utils.py):**
+- Status Codes: 429, 500, 502, 503, 504
+- Exponentieller Backoff: 1s → 2s → 4s
+- Max 3 Retries
+
+**External Tasks:**
+- Bei Fehler: `fail(taskId, errorMsg, retries=3)`
+- Camunda versucht Task automatisch erneut
+- Retry Timeout: exponentiell steigend
+
+### Idempotenz
+
+**Problem:** Doppelte Requests bei Netzwerkfehlern  
+**Lösung:** In-Memory Cache (SHA256 Hash)
+
+```python
+# Cache Key: responsible:email:date
+key = sha256("John Doe:john@example.com:2026-01-19")
+ttl = 3600  # 1 Stunde
+```
+
+**Produktionshinweis:** Für Multi-Instance Deployments Azure Table Storage oder Redis verwenden.
+
+---
+
+## Monitoring & Logs
+
+### Logging
+```python
+import logging
+logger = logging.getLogger(__name__)
+logger.info("Task completed successfully")
+```
+
+**Log Levels:**
+- `INFO`: Normaler Ablauf (Task Start, Complete)
+- `WARNING`: Nicht-kritische Probleme (SMTP nicht konfiguriert)
+- `ERROR`: Fehler mit Stack Trace
+
+### Health Monitoring
+Azure Functions Runtime überwacht:
+- Health Check Interval: 10s
+- Health Check Window: 2 Minuten
+- Threshold: 6 fehlgeschlagene Checks
+
+---
 
 Nach erfolgreicher Subscription-Erstellung wird eine Bestätigung versendet:
 
@@ -107,17 +302,6 @@ Nach erfolgreicher Subscription-Erstellung wird eine Bestätigung versendet:
 - subscription_name: Name der Subscription
 - responsible: Verantwortliche Person
 
-**Konfiguration (Environment Variables):**
-```bash
-SMTP_HOST=smtp.gmail.com          # SMTP-Server
-SMTP_PORT=587                     # Port (TLS)
-SMTP_USER=your-email@gmail.com    # Absender
-SMTP_PASS=your-app-password       # App-spezifisches Passwort
-MAIL_FROM=noreply@company.com     # Absender-Adresse
-```
-
-**Fallback:** Wenn Email-Versand fehlschlägt, wird die Subscription trotzdem als erfolgreich marked (kein Task Failure)
-
 ### Authentifizierung gegenüber Camunda
 
 Der Worker authentifiziert sich gegenüber Camunda via HTTP Basic Auth:
@@ -125,27 +309,13 @@ Der Worker authentifiziert sich gegenüber Camunda via HTTP Basic Auth:
 - Password: `CAMUNDA_PASSWORD` (Environment Variable)
 - Base URL: `CAMUNDA_URL` (z.B. `http://camunda-dev.northeurope.azurecontainer.io:8080/engine-rest`)
 
-**Fallback:**
-- Wenn keine Credentials vorhanden, wird versucht, anonym zu verbinden (funktioniert nur, wenn Camunda keine Auth erzwingt)
-
-## Dateistruktur
-
-```
-app/
-├── function_app.py               # Hauptapplication (Azure Functions / FastAPI)
-├── requirements.txt              # Python Dependencies
-├── Dockerfile                    # Docker Image für Worker
-├── __pycache__/                  # Python Cache
-└── README.md                     # Diese Datei
-```
-
 ## Abhängigkeiten
 
 Siehe `requirements.txt` für alle installierten Python-Packages. Wichtigste sind:
 - `fastapi` oder `flask`: Web-Framework für REST-API
 - `requests`: HTTP-Client für Camunda REST API
 - `python-dotenv`: Environment Variable Management
-- `azure-*`: Azure SDK Libraries (falls verwendet)
+- `azure-*`: Azure SDK Libraries
 
 ## Deployment
 
@@ -158,7 +328,5 @@ Siehe [`infra/modules/container`](../infra/modules/container) für die Terraform
 Der Worker kommuniziert mit Camunda über:
 - **REST API**: Prozess-Start, Task-Completion
 - **External Task Engine**: Long-Polling via `fetchAndLock`
-
-Siehe auch: [Prozessmodellierung (5.3)](../processes/README.md)
 
 > [⇧ **Back to main page**](../README.md)

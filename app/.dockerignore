@@ -18,4 +18,3 @@ htmlcov/
 *.swo
 *~
 .DS_Store
-function_app_old.py
