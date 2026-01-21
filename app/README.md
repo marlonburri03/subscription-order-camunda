@@ -1,11 +1,13 @@
 # External Task Worker – Azure Subscription Automation
 
-Der External Task Worker ist das Herzstück der Subscription-Bereitstellung. Er läuft als eigenständige Azure Container Instance und übernimmt zwei zentrale Aufgaben:
+Der External Task Worker steuert die Verarbeitung der Subscription Bestellungen. Er läuft als **containerisierte Azure Function** in einer Azure Container Instance und übernimmt zwei zentrale Aufgaben:
 
 1. **Entgegennahme und Validierung** von Bestellanfragen aus dem Frontend
 2. **Asynchrone Verarbeitung** von External Tasks aus Camunda (Subscription-Erstellung, E-Mail-Versand)
 
 Diese Architektur folgt dem **External Task Pattern** von Camunda und trennt Prozesslogik (BPMN) sauber von der technischen Ausführung (Python Worker).
+
+> **Technischer Hinweis:** Der Worker verwendet das Azure Functions Programmiermodell (Timer-Trigger, HTTP-Routes) und läuft mit der Functions-Runtime im Container. **Nicht** als klassischer Function App Service. Dadurch bleiben alle Vorteile des Functions-Frameworks erhalten (Trigger-Abstraktionen, Host-Konfiguration), während volle Container-Kontrolle gewährleistet ist.
 
 ---
 
@@ -68,9 +70,9 @@ app/
 │   ├── camunda_worker.py    # Camunda External Task Client
 │   ├── azure_subscription.py # Azure Subscription Service
 │   └── email_service.py     # SMTP Email Templates + Versand
-├── Dockerfile               # Container Build Definition
+├── Dockerfile               # Container Build (inkl. Functions-Runtime)
 ├── requirements.txt         # Python Dependencies
-└── host.json               # Azure Functions Runtime Config
+└── host.json               # Functions-Runtime-Konfiguration (Timeout, Logging)
 ```
 
 ### Service-Module
@@ -89,8 +91,8 @@ app/
 
 Der Worker besteht aus **drei Azure Functions**:
 
-### 1. Subscription Worker
-**Trigger:** Timer (alle 5 Sekunden)  
+### 1 Subscription Worker
+**Trigger:** Azure Functions Timer (`@app.timer_trigger`, 5s Intervall)  
 **Topic:** `create-azure-subscription`
 
 **Aufgaben:**
@@ -124,8 +126,8 @@ sequenceDiagram
     end
 ```
 
-### 2. Order Received Email Worker
-**Trigger:** Timer (alle 5 Sekunden)  
+### 2 Order Received Email Worker
+**Trigger:** Azure Functions Timer (`@app.timer_trigger`, 5s Intervall)  
 **Topic:** `send-order-received-email`
 
 **Aufgaben:**
@@ -133,9 +135,9 @@ sequenceDiagram
 - Versendet "Bestellung eingegangen" Benachrichtigung
 - Bestätigt Empfang an Besteller
 
-### 3. Health Check Function
-**Trigger:** HTTP GET `/health`  
-**Auth:** Anonymous (für Probes)
+### 3 Health Check Function
+**Trigger:** Azure Functions HTTP (`@app.route`, GET `/health`)  
+**Auth:** Anonymous (für Liveness/Readiness Probes)
 
 **Aufgaben:**
 - Prüft Camunda-Erreichbarkeit
@@ -229,12 +231,25 @@ MAIL_FROM=you@example.com
 - Azure Container Registry (ACR)
 - Azure Container Instance (ACI)
 - Camunda Platform 7.23
-- SMTP-Server (z.B. Office365)
+- SMTP-Server (z.B. Gmail/Office365)
+
+### Container-Build
+Das Dockerfile installiert die **Azure Functions Core Tools** und die Python Functions Runtime:
+```dockerfile
+# Base Image mit Functions Runtime
+FROM mcr.microsoft.com/azure-functions/python:4-python3.11
+
+# Worker-Code + Dependencies
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+COPY . /home/site/wwwroot
+```
 
 ### Deployment via Terraform
 Siehe `infra/modules/container/` für die vollständige IaC-Definition.
 
 **Key Features:**
+- Container läuft mit Functions-Runtime (nicht Function App Service)
 - Managed Identity für ACR-Pull
 - Azure Key Vault für Secrets
 - Private VNet Integration
@@ -286,7 +301,7 @@ logger.info("Task completed successfully")
 - `ERROR`: Fehler mit Stack Trace
 
 ### Health Monitoring
-Azure Functions Runtime überwacht:
+Die **containerisierte Functions-Runtime** überwacht (konfiguriert via `host.json`):
 - Health Check Interval: 10s
 - Health Check Window: 2 Minuten
 - Threshold: 6 fehlgeschlagene Checks

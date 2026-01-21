@@ -1,12 +1,12 @@
 # Camunda Docker Container
 
-Der Camunda Docker Container bildet das Herzstück des Subscription-Bestellsystems. Hier liegt alles, was zum Camunda Docker Container gehört, Dockerfile, Startup-Script, und CORS-Konfiguration.  Der Container ist für die vollständige Orchestrierung der BPMN-Prozesse verantwortlich, stellt die REST-API für externe Komponenten bereit und hostet gleichzeitig das Frontend, über das Bestellungen erfasst werden.
+Der Camunda Docker Container ist die zentrale Process Engine des Subscription-Bestellsystems. Hier liegt alles, was zum Camunda Docker Container gehört: Dockerfile, Startup-Script und CORS-Konfiguration. Der Container führt die BPMN-Prozesse aus, stellt die REST-API für externe Komponenten bereit und hostet gleichzeitig das Frontend, über das Bestellungen erfasst werden.
 
 Seine Hauptaufgabe ist es, Prozesse auszuführen und deren Zustand zu verwalten. Darüber hinaus stellt Camunda die notwendigen HTTP-Endpunkte bereit, um Prozesse zu starten, Tasks zu bearbeiten und External Tasks durch Worker abholen zu lassen. Zusätzlich wird das HTML/JavaScript-Frontend direkt im Container ausgeliefert, sodass das Bestellformular ohne zusätzliche Web-Infrastruktur erreichbar ist. Sowohl manuelle User Tasks (z. B. Genehmigungen) als auch technische External Tasks werden zentral durch die Engine verwaltet.
 
 ## Container-Setup
 
-Das Dockerfile baut ein **Custom Image** auf Basis von `camunda/camunda-bpm-platform:tomcat-7.23.0`. Beim Build wird die BPMN-Datei in ein temporäres Verzeichnis gelegt, das Frontend unter `/camunda/webapps/frontend` abgelegt und eine CORS-Web-Fragment-Datei für die REST-API ergänzt, damit Browser-Aufrufe funktionieren. Zusätzlich kommt das Startup-Script ins Image und wird ausführbar gesetzt. Beim Start läuft Camunda als Hauptprozess, während das Script parallel im Hintergrund die BPMN-Definition per REST-API deployt.
+Das Dockerfile baut ein **Custom Image** auf Basis von `camunda/camunda-bpm-platform:tomcat-7.23.0`. Beim Build wird die BPMN-Datei in ein temporäres Verzeichnis gelegt und das Frontend unter `/camunda/webapps/frontend` abgelegt und eine CORS-Web-Fragment-Datei für die REST-API ergänzt, damit Browser-Aufrufe funktionieren. Zusätzlich kommt das Startup-Script ins Image und wird ausführbar gesetzt. Beim Start läuft Camunda als Hauptprozess, während das Script parallel im Hintergrund die BPMN-Definition per REST-API deployt.
 
 ### Startup-Script (camunda-startup.sh)
 
@@ -16,73 +16,71 @@ Das Bash-Script läuft nach dem Container-Start im Hintergrund und übernimmt zw
 
 ### CORS-Konfiguration (camunda-cors-fragment.xml)
 
-Die XML-Datei ist ein Web Fragment für Tomcat und ergänzt die Standardkonfiguration, ohne die originale `web.xml` zu ersetzen. Sie sorgt dafür, dass Browser-Aufrufe vom ausgelieferten Frontend (`/frontend`) zur Camunda-REST-API (`/engine-rest`) nicht als Cross-Origin blockiert werden. Aktuell sind alle Origins und die typischen HTTP-Methoden (GET, POST, HEAD, OPTIONS, PUT, DELETE) zugelassen. Das ist für Entwicklung und Test bequem, sollte in Produktion aber auf erlaubte Domains eingeschränkt werden.
+Die XML-Datei ist ein Web Fragment für Tomcat und ergänzt die Standardkonfiguration, ohne die originale `web.xml` zu ersetzen. Sie ermöglicht Browser-Aufrufe vom ausgelieferten Frontend (`/camunda/webapps/frontend`) zur Camunda-REST-API (`/camunda/webapps/engine-rest`). Obwohl beide Webapps im selben Container laufen (Same-Origin: gleicher Host, Port und Protokoll), behandelt Tomcat verschiedene Webapp-Contexts als separate Security-Bereiche, was CORS-Header für Cross-Context-Requests erforderlich macht. Aktuell ist `cors.allowed.origins = *` gesetzt, was alle Origins zulässt. Das ist für Entwicklung und Test bequem, sollte in Produktion aber auf Same-Origin beschränkt werden, da Frontend und API ohnehin auf demselben Host laufen.
 
 **ℹ️ Hinweis:** Die CORS-Konfiguration wurde mit Unterstützung von ChatGPT erstellt.
 
-## Wie kommt der Container nach Azure?
+## Build und Deployment nach Azure
 
 Der Container wird in der GitLab CI/CD Pipeline in zwei Schritten gebaut und deployed. In der Build Stage wird das Docker Image aus den Dateien in `docker/`, `frontend/` und `processes/` gebaut und in die Azure Container Registry (ACR) gepusht. Danach deployt das Terraform-Modul `infra/modules/container` den Container in Azure. Es erstellt eine Azure Container Instance mit einer Managed Identity für sichere ACR-Authentifizierung, ordnet ihm eine Private IP im VNet zu und injiziert Environment Variables für die Datenbank-Connection. Der Container pullt sein Image anschliessend automatisch aus der ACR über die Managed Identity. Dadurch ist es nicht nötig ein Passwort im Code zu definieren.
 
-## Der Lebenszyklus beim Start
+## Container-Startverhalten
 
-Beim Container-Start läuft Camunda Tomcat als Hauptprozess parallel mit dem Startup-Script. Tomcat initialisiert sich, lädt die Camunda Engine und macht die REST API unter Port 8080 verfügbar, während das Script im Hintergrund auf die API wartet und dann alle BPMN-Dateien aus `/tmp` deployed. Das Script beendet sich danach, und der Container verarbeitet Prozesse. Camunda ist der kritische Prozess, wenn Camunda abstürzt, stirbt der Container. Das Startup-Script ist unkritisch. Fällt es aus, läuft der Container trotzdem weiter.
-
-### Container-Lifecycle Diagramm
+Beim Container-Start werden zwei Prozesse gestartet: Camunda Tomcat als Hauptprozess und das Startup-Script im Hintergrund. Tomcat initialisiert sich, lädt die Camunda Engine und macht die REST API unter Port 8080 verfügbar. Parallel dazu wartet das Startup-Script auf die API-Verfügbarkeit (maximal ca. 4-5 Minuten) und deployt dann alle BPMN-Dateien aus `/tmp` via REST-API. Nach dem Deployment beendet sich das Script automatisch. Der Container läuft unabhängig vom Script-Erfolg weiter.
 
 ```mermaid
 graph TD
-    A["🚀 Container startet"] --> B["Prozess spaltet sich"]
+    A["Container startet"] --> B["Prozess spaltet sich"]
     B --> C["Hauptprozess: Tomcat"]
     B --> D["Hintergrund: Startup-Script"]
     
-    C --> C1["1️⃣ Tomcat initialisieren"]
-    C1 --> C2["2️⃣ Camunda Engine laden"]
-    C2 --> C3["3️⃣ REST API starten :8080"]
-    C3 --> C4["4️⃣ Frontend ausgeliefern"]
-    C4 --> C5["⏳ Wartet auf BPMN Deploy"]
+    C --> C1["1. Tomcat initialisieren"]
+    C1 --> C2["2. Camunda Engine laden"]
+    C2 --> C3["3. REST API starten :8080"]
+    C3 --> C4["4. Frontend ausgeliefern"]
+    C4 --> C5["Wartet auf BPMN Deploy"]
     
-    D --> D1["1️⃣ REST API Check Loop"]
-    D1 -->|max 4,5 Min| D2["2️⃣ API antwortet? ✓"]
-    D2 --> D3["3️⃣ BPMN-Dateien deployen"]
-    D3 --> D4["4️⃣ Script beendet sich"]
+    D --> D1["1. REST API Check Loop"]
+    D1 -->|max 4-5 Min| D2["2. API antwortet? ✓"]
+    D2 --> D3["3. BPMN-Dateien deployen"]
+    D3 --> D4["4. Script beendet sich"]
+    
+    C3 -.->|Script wartet auf API| D2
+    D3 -.->|Deployment abgeschlossen| C5
     
     C5 -.->|BPMN erfolgreich| E
     D4 -.->|Script Done| E
     
-    E["✅ Container produktiv"] --> F["• Prozesse verarbeiten"]
-    E --> G["• REST API verfügbar"]
-    E --> H["• Frontend erreichbar"]
+    E["Container produktiv"] --> F["Prozesse verarbeiten"]
+    E --> G["REST API verfügbar"]
+    E --> H["Frontend erreichbar"]
     
     style A fill:#e1f5ff
     style E fill:#c8e6c9
-    style C fill:#fff9c4
-    style D fill:#fff9c4
+    style C fill:#ffe0b2
+    style C1 fill:#ffe0b2
+    style C2 fill:#ffe0b2
+    style C3 fill:#ffe0b2
+    style C4 fill:#ffe0b2
+    style C5 fill:#ffe0b2
+    style D fill:#c8e6c9
+    style D1 fill:#c8e6c9
+    style D2 fill:#c8e6c9
+    style D3 fill:#c8e6c9
+    style D4 fill:#c8e6c9
 ```
 
-## Environment Variables
+## Konfiguration
 
-Der Container benötigt folgende Environment Variables für den Betrieb. Sie werden vom Terraform-Modul `infra/modules/container` automatisch injiziert:
+Das Startup-Script kann über folgende Environment Variables angepasst werden:
 
-| Variable | Beschreibung | Quelle |
-|----------|-------------|--------|
-| `DB_DRIVER` | JDBC Driver für PostgreSQL | Hardcodiert: `org.postgresql.Driver` |
-| `DB_URL` | Verbindungs-URL zur PostgreSQL-Datenbank | Terraform Output |
-| `DB_USER` | Datenbank-Benutzer | Terraform Output |
-| `DB_PASSWORD` | Datenbank-Passwort (sensitiv) | GitLab Variable: `POSTGRES_ADMIN_PASSWORD` |
-| `JAVA_OPTS` | JVM-Parameter für Tomcat | Hardcodiert: `-Xmx512m -Xms256m` |
-
-**Startup-Script spezifisch:**
 | Variable | Beschreibung | Default |
 |----------|-------------|---------|
 | `CAMUNDA_BASE_URL` | URL der Camunda REST API | `http://localhost:8080` |
 | `CAMUNDA_READY_ATTEMPTS` | Max. Readiness-Check-Versuche | `90` |
 | `CAMUNDA_READY_SLEEP` | Wartezeit zwischen Versuchen (Sekunden) | `3` |
 
-**GitLab CI/CD Variables:**
-Die folgenden Variablen müssen in GitLab als **masked + protected** konfiguriert sein:
-- `POSTGRES_ADMIN_PASSWORD` — Passwort für PostgreSQL Admin-User
-- `ARM_CLIENT_ID`, `ARM_CLIENT_SECRET`, `ARM_TENANT_ID` — Service Principal (siehe [bootstrap/README.md](../bootstrap/README.md))
+**Timeout-Berechnung:** Max. Wartezeit = `CAMUNDA_READY_ATTEMPTS × CAMUNDA_READY_SLEEP` = 270 Sekunden (4,5 Minuten)
 
 ## Wichtige Hinweise
 

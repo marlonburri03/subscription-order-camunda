@@ -1,4 +1,4 @@
-# 5.3 Prozessmodellierung mit BPMN und Camunda
+# Prozessmodellierung mit BPMN und Camunda
 
 Der Bestellprozess wurde nach dem BPMN 2.0 Standard modelliert und nutzt das External Task Pattern, um den Prozess von der technischen Ausführung zu trennen. Ziel ist es, ein stabiles und verständliches Prozessmodell zu haben, das sich nur selten ändert, während die technische Logik im Worker-Container weiterentwickelt und unabhängig deployt werden kann. 
 
@@ -20,7 +20,7 @@ Im Real‑Modus, wenn der Service Principal die notwendigen Berechtigungen hat, 
 
 ## Eckpunkte der Prozessdefinition
 
-- **Prozess-Key**: `SubscriptionOrderProcess_Final`
+- **Prozess-Key**: `SubscriptionOrderProcess`
 - **BPMN-Datei**: [`processes/Subscription_Order_Process_Final.bpmn`](Subscription_Order_Process_Final.bpmn)
 - **Externer Task**: 
   - Topic: `create-azure-subscription`
@@ -35,7 +35,7 @@ Im Real‑Modus, wenn der Service Principal die notwendigen Berechtigungen hat, 
 Das im Camunda-Container (Tomcat) gehostete Frontend sammelt die Formulardaten und ruft den HTTP‑Endpunkt `POST /api/start_process` des Workers auf. Der Worker validiert die Eingaben serverseitig und startet den Camunda‑Prozess über die REST‑API:
 
 ```
-POST /engine-rest/process-definition/key/SubscriptionOrderProcess_Final/start
+POST /engine-rest/process-definition/key/SubscriptionOrderProcess/start
 ```
 
 ### User Task (Approval)
@@ -51,14 +51,25 @@ Nach erfolgreicher Erstellung werden folgende Ergebnisvariablen gesetzt:
 - `createdAt` (Timestamp): Der Zeitpunkt der Erstellung
 - `responsibleEmail` (String): E-Mail der verantwortlichen Person für die Bestätigung
 
-## Dateistruktur
+## Ordnerinhalt und Nutzung
 
-```
-processes/
-├── Subscription_Order_Process_Final.bpmn   # Finale BPMN-Definition
-├── Subscription_Order_Form.form            # Camunda Bestellformular
-└── README.md                               # Diese Datei
-```
+Der Ordner `processes/` enthält alle Prozessartefakte für Camunda: die BPMN-Definitionen, die zugehörigen Formulare (.form) und diese README als technische Dokumentation. Er wird vom Worker genutzt, um Prozessinstanzen zu starten (`/api/start_process`), und vom Camunda-Modeler/Engine, um die BPMN-Definitionen zu deployen und auszuführen.
+
+## Subscription_Order_Process_Final.bpmn
+
+Finales Prozessmodell für die Subscription-Bestellung. Es bildet den genehmigungspflichtigen Ablauf ab und trennt manuelle Schritte (Approval) von automatisierten Aktivitäten (E-Mail-Benachrichtigung, Subscription-Erstellung) per External Task Pattern.
+
+- **Prozess-ID / Key**: `SubscriptionOrderProcess` (Kollaborationstitel: “Azure Subscription Order Process”)
+- **Lanes**: Customer (Start/Formular), Cloud Team (Genehmigung), Function/Automation (E-Mail + Provisionierung + Enden)
+- **Ablauf**:
+  1) Start: „Fill out order form“ (vom Frontend ausgelöst)
+  2) External Task `send-order-received-email` sendet Eingangsbestätigung
+  3) User Task „Approve Subscription Request“ (Cloud Team) mit read-only Bestelldaten und Entscheidung (`approved`, optional `rejectionReason`)
+  4) Gateway „Approved?“ verzweigt: Ja → External Task `create-azure-subscription`; Nein → End „Request Rejected“
+  5) Erfolgspfad endet in „Subscription Created“; setzt Ergebnisvariablen (ID, Timestamp, responsibleEmail)
+- **External Tasks**: `send-order-received-email`, `create-azure-subscription` (vom Python-Worker gepollt)
+- **Einsatz**: Wird deployt und von `POST /engine-rest/process-definition/key/SubscriptionOrderProcess/start` gestartet (via Worker-API `/api/start_process`).
+
 
 ## Integration mit Worker
 

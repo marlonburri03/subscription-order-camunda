@@ -11,10 +11,10 @@ flowchart LR
 	Admin["Admin<br/>az login"] --> Init["tofu init/plan/apply"]
 	Init --> App["Azure AD Application"]
 	App --> SP["Service Principal"]
-	SP --> Secret["Client Secret (expires 2026-12-31)"]
+	SP --> Secret["Client Secret"]
 	SP --> MGRole["Role: Contributor<br/>Mgmt Subscription"]
 	SP --> StateRole["Role: Storage Blob Data Contributor<br/>State Storage"]
-	SP --> TargetRole["Role: Contributor<br/>Target Subscription"]
+	SP --> TargetRole["Role: Contributor<br/>Camunda-Dev Subscription"]
 	SP --> UAA["Role: User Access Administrator<br/>Target Subscription"]
 	Outputs["Outputs (ID, Secret, Tenant)"] --> GitLab["GitLab CI/CD Secrets"]
 	SP --> Outputs
@@ -25,7 +25,7 @@ flowchart LR
 **Prinzipien:**
 - Admin führt einmalig aus → volle Kontrolle über Berechtigungen.
 - Service Principal hat nur die minimal nötigen Rollen (kein Owner).
-- Bootstrap-State bleibt getrennt; CI/CD sieht ihn nicht.
+- Bootstrap-State bleibt getrennt. CI/CD Pipeline (infrastructure) verwendet eigenes State.
 
 ---
 
@@ -33,11 +33,11 @@ flowchart LR
 
 | Datei/Ordner | Zweck |
 |--------------|-------|
-| `backend.tf` | Backend auf Azure Blob Storage (fester Key `camunda-bootstrap.tfstate`). |
+| `backend.tf` | Backend auf Azure Blob Storage (`camunda-bootstrap.tfstate`). |
 | `main.tf` | Provider-Setup + Modulaufruf für Service Principal. |
 | `variables.tf` | Benötigte Eingangsvariablen. |
 | `terraform.tfvars` | Zentrale Variablen. |
-| `modules/service_principal` | Erstellt App, SP, Secret, Rollen (Mgmt + Target + State). |
+| `modules/service_principal` | Erstellt App, SP, Secret und Rollen. |
 | `outputs.tf` | Liefert Client ID, Secret, Tenant/Object IDs für GitLab Secrets. |
 
 ---
@@ -46,7 +46,7 @@ flowchart LR
 
 | Scope | Rolle | Grund |
 |-------|-------|-------|
-| Management Subscription | `Contributor` | Falls Ressourcen dort nötig werden. |
+| Management Subscription | `Contributor` | Falls das erstellen von Ressourcen dort nötig wäre. |
 | Management Subscription (State) | `Storage Blob Data Contributor` | Zugriff auf Terraform-State-Container. |
 | Target Subscription (Camunda-Dev) | `Contributor` | Infrastruktur bereitstellen. |
 | Target Subscription (Camunda-Dev) | `User Access Administrator` | RBAC-Zuweisungen für Managed Identities (z. B. ACR Pull). |
@@ -76,7 +76,7 @@ tofu output -raw service_principal_client_secret
 tofu output service_principal_tenant_id
 ```
 
-> Hinweis: Secret läuft am 31.12.2026 ab, rechtzeitig erneuern.
+> Hinweis: Secret läuft am 31.12.2026 ab.
 
 ---
 
@@ -95,10 +95,20 @@ tofu output service_principal_tenant_id
 
 ## Terraform State
 
-- **Storage Account:** `sttfstatene01`
+Das Terraform Statefile wird in der Management Subscription gespeichert. Dort befindet sich eine eigene Resource Group, in der ein Storage Account mit dem entsprechenden Container und dem Statefile liegt.
+
+```
+Management Subscription
+└── Resource Group
+    └── Storage Account
+        └── Container
+            └── Statefile
+```
+
 - **Resource Group:** `rg-tfstate-prod-ne-01`
+- **Storage Account:** `sttfstatene01`
 - **Container:** `cnt-camunda-dev-ne-01`
-- **Key:** `camunda-bootstrap.tfstate`
+- **Statefile:** `camunda-bootstrap.tfstate`
 
 State ist bewusst getrennt vom Main-State und bleibt in Verantwortung der Admin-Accounts.
 
