@@ -6,6 +6,10 @@ Diese Terraform-Konfiguration automatisiert die Bereitstellung der kompletten Az
 
 ### Architektur
 
+![Big_Picture_new](./img/Big_Picture_new.png)
+
+*Architekturübersicht der Camunda-Infrastruktur in Azure*
+
 ---
 
 ## Dateistruktur und Design
