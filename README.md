@@ -519,67 +519,79 @@ Wird nach Sprintabschluss ergänzt.
 
 ## 4.1 Prozessteckbrief
 
-In meinem Betrieb verwenden wir ein Prozess-Template-Formular, das vor jeder Modellierung eines Prozesses ausgefüllt werden muss. Dieses Formular dient dazu, ein gemeinsames Grundverständnis über den Prozess zu schaffen und eine erste strukturierte Auseinandersetzung mit der Thematik zu ermöglichen. Dabei geht es nicht darum, bereits eine perfekte oder abschliessende Lösung zu definieren, sondern vielmehr darum, zentrale Aspekte wie Ziele, Kunden, Lieferanten, Inputs und Outputs frühzeitig zu klären. Durch die strukturierte Erfassung dieser Informationen werden mögliche Abhängigkeiten, Grenzen oder Herausforderungen bereits vor Beginn der BPMN-Modellierung sichtbar. Das hilft, spätere Anpassungen zu reduzieren und stellt sicher, dass der Prozess sowohl fachlich als auch organisatorisch sauber eingeordnet wird. Da sich das Originalformular in unserem internen Confluence Space befindet, musste es für meine Dokumentation grafisch leicht angepasst werden, damit es sich im Markdown-Format korrekt darstellen lässt. Inhaltlich entspricht es jedoch vollständig dem offiziellen Template aus meinem Betrieb und erfüllt denselben Zweck der Prozessvorbereitung und Klarheitsschaffung.
+Bevor ein Prozess in BPMN modelliert wird, ist es wichtig, ein strukturiertes Grundverständnis zu entwickeln. Ein Prozessteckbrief ist hierfür ein bewährtes Instrument, das eine systematische Auseinandersetzung mit den wesentlichen Prozessaspekten ermöglicht. Dabei geht es nicht darum, bereits eine perfekte oder abschliessende Lösung zu definieren, sondern vielmehr darum, zentrale Aspekte wie Prozessziele, Kunden, Lieferanten, Inputs und Outputs frühzeitig zu klären und zu dokumentieren.
+
+Diese strukturierte Erfassung schafft Klarheit über den Prozessumfang und macht mögliche Abhängigkeiten, Grenzen oder Herausforderungen bereits vor Beginn der technischen Modellierung sichtbar. Dadurch werden spätere Anpassungen minimiert und es wird sichergestellt, dass der Prozess sowohl fachlich als auch organisatorisch sauber eingeordnet ist. Dieses Vorgehen entspricht auch der Praxis in meinem Betrieb, wo vor jeder Prozessmodellierung ein solches Template-Formular ausgefüllt wird, um ein gemeinsames Grundverständnis im Team zu schaffen.
+
+Für diese Arbeit wurde der Prozessteckbrief grafisch angepasst, damit er sich im Markdown-Format korrekt darstellen lässt. Inhaltlich folgt er jedoch den bewährten Prinzipien eines strukturierten Prozess-Steckbriefs und dient der Prozessvorbereitung und Klarheitsschaffung.
 
 | Abschnitt | Inhalt |
 |----------|--------|
 | **Beschreibung / Zweck** | Der Prozess beschreibt die End-to-End-Bestellung einer Azure-Subscription durch einen Kunden. Er stellt sicher, dass alle notwendigen Metadaten erfasst, validiert und geprüft werden, bevor automatisiert eine neue Azure-Subscription erstellt wird. Der Prozess garantiert die Datenqualität (u. a. Kostenstelle, Institut) sowie die Governance-Vorgaben durch einen obligatorischen Approval-Schritt des Cloud-Teams. |
-| **Prozess-Ziele** | **1. Validierte und governance-konforme Bestellung:** Eine Azure-Subscription wird nur erstellt, wenn alle Pflichtdaten korrekt sind und die Anfrage vom Cloud-Team genehmigt wurde.<br><br> **2. Vollständige Automatisierung:** Die Subscription-Erstellung erfolgt vollständig automatisiert über eine REST‑API innerhalb von ein paar Minuten nach Approval.<br><br> **3. Minimierung von Fehlbestellungen:** Ungültige Kostenstellen werden vor Prozessfortschritt erkannt und führen zu einer Fehlermeldung innerhalb des Prozesses und zu einem Rollback.<br><br> **4. Einheitliches Tagging:** Jede Subscription enthält automatisch generierte Tags (responsible, orgunit, initial_costcenter, environment, category). |
+| **Prozess-Ziele** | **1. Validierte und governance-konforme Bestellung:** Eine Azure-Subscription wird nur erstellt, wenn alle Pflichtdaten korrekt sind und die Anfrage vom Cloud-Team genehmigt wurde.<br><br> **2. Vollständige Automatisierung:** Die Subscription-Erstellung erfolgt vollständig automatisiert über eine REST‑API innerhalb von ein paar Minuten nach Approval.<br><br> **3. Minimierung von Fehlbestellungen:** Ungültige Eingaben werden vor Prozessfortschritt erkannt und führen zu einer Fehlermeldung innerhalb des Prozesses und zu einem Rollback.<br><br> **4. Einheitliches Tagging:** Jede Subscription enthält automatisch generierte Tags (responsible, orgunit, initial_costcenter, environment, category). |
 | **Start / Trigger** | Der Prozess startet, sobald ein Kunde das Online-Bestellformular absendet. |
-| **Ende / Event** | **Erfolgreich:** Subscription erstellt → Bestätigung versendet. <br> **Fehlerfall:** Validierungsfehler oder Ablehnung → Fehlermeldung per Nachricht. |
+| **Ende / Event** | **Erfolgreich:** Subscription erstellt → Bestätigung versendet. <br> **Fehlerfall:** Validierungsfehler oder Ablehnung → Fehlermeldung per Mail. |
 | **Vorgelagerte Prozesse** | - Benutzeranfrage / Bedarfsermittlung im Institut <br> - Klärung der Kostenstelle und Verantwortlichkeiten intern beim Kunden |
 | **Nachgelagerte Prozesse** | - Subscription-Governance anwenden (Policies, Budgets, RBAC) <br> - Lifecycle Management (Monthly Cost Review, Offboarding) <br> - Deployment von initialen Ressourcen (optional) |
-| **Lieferanten (Inputgeber)** | **Kunde:** Formulardaten (Responsible, Institut, Kostenstelle, Purpose) <br> **Stammdaten-Datenbank:** Liste gültiger Institute & Kostenstellen <br> **Cloud Team:** Bewilligung / Ablehnung <br> **Azure API:** Erstellung der Subscription |
-| **Input** | - Verantwortliche Person (Responsible) <br> - Institut (Dropdown aus Datenbank) <br> - Kostenstelle (Validierung via Datenbank) <br> - Zweck / Environment / Tags <br> - Genehmigung des Cloud Teams |
+| **Lieferanten (Inputgeber)** | **Kunde:** Formulardaten (Responsible, Institut, Kostenstelle, Purpose) <br> **Stammdaten-Datenbank:** Liste gültiger Institute <br> **Cloud Team:** Bewilligung / Ablehnung <br> **Azure API:** Erstellung der Subscription |
+| **Input** | - Verantwortliche Person (Responsible) <br> - Institut (Dropdown) <br> - Kostenstelle <br> - Zweck / Environment / Tags <br> - Genehmigung des Cloud Teams |
 | **Resultat / Output** | - Erfolgreich erstellte Azure-Subscription inkl. Tags <br> - Automatische Bestellbestätigung an Kunde <br> - Auditierbare Prozess- und Genehmigungshistorie |
 
 &nbsp;
 
 __Bestellformular__
 
-Für den ersten Entwurf wurde ausserdem ein Bestellformular erstellt, das beim Deployment des Prozesses mitgeliefert wird. Dieses Formular erfasst die wichtigsten Informationen des Kunden. Es handelt sich dabei noch nicht um die finale Version. Das Formular wird im Laufe der Arbeit schrittweise erweitert.
+Ein zentrales Element jedes Bestellprozesses ist das Bestellformular, über das die Prozess-Inputs strukturiert und vollständig aufgenommen werden. Das Bestellformular bildet die Schnittstelle zwischen dem Kunden und dem automatisierten Prozess und stellt sicher, dass alle im Prozessteckbrief definierten Eingabedaten korrekt erfasst werden.
 
-![Beispielprozess](./img/Sample_Order_Form.png)
+Das entwickelte Formular basiert auf den im Prozessteckbrief identifizierten Input-Anforderungen und erfasst folgende Kerninformationen:
+- **Responsible Person:** Die für die Subscription verantwortliche Person
+- **Mail Adresse:** Die Mail Adresse der Verantwortlichen Person
+- **Cost Center (Kostenstelle):** Eingabe der initialen Kostenstelle für Budgetzuordnung
+- **Subscription Name:** Der Gewünschte Name der Subscription
+
+Die Formularfelder sind auf die spätere Validierungslogik abgestimmt und stellen sicher, dass der Prozess nur mit vollständigen und plausiblen Daten gestartet wird. Im Sinne einer iterativen Entwicklung wurde zunächst ein funktionsfähiger Prototyp erstellt, der im Verlauf der Sprints schrittweise mit erweiterte Validierungen, Dropdown-Optionen und User-Experience-Verbesserungen ergänzt wird.
+
+Das Formular wird als Camunda Embedded Form zusammen mit dem BPMN-Prozess deployed und ist direkt über die Camunda Tasklist bzw. über das Frontend zugänglich. Diese technische Umsetzung ermöglicht eine nahtlose Integration in den Gesamtprozess und stellt die Grundlage für den automatisierten End-to-End-Durchlauf dar.
+
+![Beispielformular](./img/Sample_Order_Form.png)
 *Ein Beispiel Bestellformular für den ersten Draft des Bestellprozesses.*
 
 ## 4.2 Architektur
 
 Die Infrastruktur für die Camunda-Anwendung wird vollständig mit OpenTofu (Terraform) automatisiert aufgebaut und in Microsoft Azure bereitgestellt. Der gesamte Code ist modular aufgebaut und in diesem GitLab-Repository versioniert. Das Terraform State File wird zentral in einem Azure Blob Storage Container gespeichert, um eine konsistente und nachvollziehbare Verwaltung der Infrastruktur zu gewährleisten.
 
-Die Camunda Container Instance läuft in einem isolierten Virtual Network (VNet) mit dem Adressbereich `10.20.7.0/24`. Innerhalb dieses VNets gibt es zwei Subnets: Ein Subnet (`10.20.7.0/26`) ist speziell für die Container Instance reserviert und mit einer Delegation für Azure Container Instances konfiguriert. Das zweite Subnet (`10.20.7.64/26`) steht für zukünftige Erweiterungen zur Verfügung. Der Container erhält keine öffentliche IP-Adresse und ist somit von extern nicht direkt erreichbar. Stattdessen wird eine Private DNS Zone (`camunda.internal`) verwendet, die einen A-Record für `app.camunda.internal` enthält und auf die private IP-Adresse des Containers zeigt. Dadurch bleibt der Name auch bei einem Neustart des Containers stabil, selbst wenn sich die IP ändert.
+Die Camunda Container Instance ist über eine öffentliche IP-Adresse direkt aus dem Internet erreichbar. Diese bewusste Architekturentscheidung für die Entwicklungs- und Testumgebung vereinfacht das Setup erheblich, da weder ein Application Gateway noch VNet-Peering oder Private DNS Zones erforderlich sind. Der Container ist über den FQDN `camunda-dev-marlob.northeurope.azurecontainer.io` auf Port 8080 zugänglich.
 
-Für den Zugriff auf die Camunda-Anwendung wird ein Application Gateway eingesetzt, das in einem separaten VNet (Connectivity-VNet) betrieben wird. Dieses VNet wird über VNet-Peering mit dem Camunda-VNet verbunden, sodass das Application Gateway über die Private DNS Zone den internen FQDN `app.camunda.internal` auflösen und auf den Container zugreifen kann. Die Authentifizierung der Container Instance gegenüber der Azure Container Registry erfolgt über eine Managed Identity mit der Rolle `AcrPull`, wodurch keine Passwörter oder Secrets im Code hinterlegt werden müssen. Diese Architektur stellt sicher, dass die Camunda-Anwendung sicher und hochverfügbar betrieben werden kann, ohne direkt aus dem Internet erreichbar zu sein.
+Die Authentifizierung der Container Instance gegenüber der Azure Container Registry erfolgt über eine Managed Identity mit der Rolle `AcrPull`, wodurch keine Passwörter oder Secrets im Code hinterlegt werden müssen.
 
-Eine detaillierte Dokumentation der Infrastruktur, einschliesslich Code-Struktur, Deployment-Ablauf und Konfigurationsoptionen, befindet sich in `infra/README.md`.
+Für Entwicklungs- und Testzwecke wurde bewusst auf eine komplexere Private-IP-Architektur mit Application Gateway verzichtet. Diese Entscheidung reduziert Kosten, vereinfacht das Deployment und beschleunigt Iterationszyklen während der Entwicklung. In einem produktiven Szenario könnte die Architektur um ein Application Gateway mit WAF, Private Endpoints und zusätzliche Security-Layer erweitert werden.
 
 &nbsp;
 
 ![Big_Picture](./img/Big_Picture.png)
-*Architekturübersicht der Camunda-Infrastruktur in Azure.*
-
-Die Abbildung zeigt den Aufbau der Infrastruktur: Links ist das Connectivity-VNet mit dem Application Gateway zu sehen, der als Einstiegspunkt für externe Anfragen dient. Über VNet-Peering ist es mit dem rechts dargestellten Camunda-VNet verbunden, in dem die Container Instance mit der Camunda-Anwendung läuft. Die Private DNS Zone sorgt für die interne Namensauflösung, sodass das Application Gateway den Container über den stabilen FQDN `app.camunda.internal` erreichen kann. Die Container Registry (ACR) speichert das Docker-Image, auf das die Container Instance über die Managed Identity zugreift. Diese Architektur kombiniert Sicherheit, Modularität und Skalierbarkeit und bildet die Grundlage für den automatisierten Subscription-Bestellprozess.
+*Konzeptionelle Architekturübersicht der Camunda-Infrastruktur in Azure. Die Abbildung zeigt eine mögliche Private-IP-Architektur mit Application Gateway und VNet-Peering. Die tatsächlich implementierte Lösung nutzt eine vereinfachte Public-IP-Konfiguration ohne Gateway und Peering. Details zur tatsächlichen Architektur sind in [infra/README.md](infra/README.md) dokumentiert.*
 
 ## 4.3 Technischer Prozessablauf
 
-Der automatisierte Bestellprozess für Azure Subscriptions durchläuft mehrere technische Komponenten. Die folgende Darstellung zeigt den vereinfachten Ablauf aus Systemperspektive.
+Der automatisierte Bestellprozess für Azure Subscriptions ist als End-to-End-Workflow konzipiert, der verschiedene technische Komponenten nahtlos miteinander verbindet. Die folgende Darstellung dient als einfache visualisierung des Ablaufs aus Systemperspektive.
 
 ```mermaid
 flowchart TD
-    Start([Benutzer möchte eine Subscription]) --> Form["📝 Bestellformular ausfüllen"]
+    Start([Benutzer möchte eine Subscription]) --> Form["Bestellformular ausfüllen"]
     Form --> Validate["Serverseitige Validierung"]
     
     Validate --> ValidCheck{Daten gültig?}
-    ValidCheck -->|Nein| Error1["❌ Validierungsfehler"]
-    ValidCheck -->|Ja| Process["🔄 Camunda Prozess starten"]
+    ValidCheck -->|Nein| Error1["Validierungsfehler"]
+    ValidCheck -->|Ja| Process["Camunda Prozess starten"]
     
-    Process --> Approval["👤 Genehmigung Cloud-Team"]
+    Process --> Approval["Genehmigung Cloud-Team"]
     Approval --> ApprovalCheck{Genehmigt?}
     
-    ApprovalCheck -->|Nein| Error2["❌ Bestellung abgelehnt"]
+    ApprovalCheck -->|Nein| Error2["Bestellung abgelehnt"]
     ApprovalCheck -->|Ja| CreateSub["Azure Subscription erstellen"]
     
-    CreateSub --> Success["✅ Subscription erfolgreich erstellt"]
-    Success --> Notify["📧 Bestätigung senden"]
+    CreateSub --> Success["Subscription erfolgreich erstellt"]
+    Success --> Notify["Bestätigung senden"]
     
     Error1 --> End([Prozess beendet])
     Error2 --> End
@@ -598,6 +610,8 @@ flowchart TD
 
 *Vereinfachter Ablauf des Azure Subscription Bestellprozesses.*
 
+&nbsp;
+
 **Hauptphasen des Prozesses:**
 
 1. **Erfassung & Validierung:** Der Benutzer füllt das Bestellformular aus. Die eingegebenen Daten werden serverseitig validiert, bevor der eigentliche Prozess gestartet wird. Bei Fehlern wird keine Prozessinstanz angelegt.
@@ -608,133 +622,143 @@ flowchart TD
 
 Diese Architektur trennt Frontend, Validierung, Prozessorchestrierung und Azure-Integration sauber voneinander und ermöglicht flexible Anpassungen einzelner Komponenten.
 
-&nbsp;
-
 # 5 Umsetzung
 
-Die Lösung besteht aus mehreren **modular aufgebauten Komponenten**, die zusammenarbeiten, um den automatisierten Subscription-Bestellprozess zu realisieren. Dieses Kapitel gibt einen Überblick über die Architektur und verweist auf detaillierte Dokumentation in den jeweiligen Komponenten-Verzeichnissen.
+Dieser Abschnitt bietet eine strukturierte Übersicht über die technische Umsetzung der Lösung. Es beschreibt das Zusammenspiel der einzelnen Komponenten, erklärt den Deployment-Ablauf und zeigt, wie die verschiedenen Teile des Systems ineinandergreifen. Detaillierte technische Informationen zu jeder Komponente sind in den verlinkten README-Dateien der jeweiligen Verzeichnisse dokumentiert.
 
-## 5.1 Komponenten-Überblick
+## 5.1 Systemarchitektur im Überblick
 
-**Wofür ist jede Komponente verantwortlich?**
-
-| Komponente | Ordner | Aufgabe | Haupttechnologie |
-|-----------|--------|--------|------------------|
-| **Bootstrap** | `bootstrap/` | Service Principal & initiale Azure-Berechtigungen einrichten (einmalig, manuell) | OpenTofu + Azure AD |
-| **Infrastructure as Code** | `infra/` | Azure-Ressourcen (VNet, Container, Registry, DNS, Key Vault) automatisiert bereitstellen | OpenTofu/Terraform |
-| **Camunda Container** | `docker/` | BPMN-Prozess-Engine hosten, REST-API bereitstellen, Frontend ausliefern | Docker + Camunda 7.23 |
-| **BPMN Prozesse** | `processes/` | Geschäftsprozess-Logik modellieren (Bestellung → Genehmigung → Erstellung) | BPMN 2.0 |
-| **Worker API** | `app/` | External Tasks verarbeiten, Subscriptions validieren & erstellen | Python + FastAPI |
-| **Frontend** | `frontend/` | Bestellformular für Endbenutzer, REST-Integration mit Camunda | HTML/CSS/JavaScript |
-
-## 5.2 Komponenten-Architektur
-
-**Wie hängen die Komponenten zusammen?**
+Die Lösung basiert auf einer **modularen Architektur** mit klar definierten Verantwortlichkeiten. Jede Komponente erfüllt eine spezifische Aufgabe und kommuniziert über definierte Schnittstellen mit den anderen Teilen des Systems. Diese Trennung ermöglicht unabhängige Entwicklung, Testing und Wartung der einzelnen Module.
 
 ```mermaid
-graph LR
-    E["🔐 Bootstrap<br/>(bootstrap/)"]
-    A["📦 IaC<br/>(infra/)"]
-    B["🐳 Camunda<br/>(docker/)"]
-    C["⚙️ Prozesse<br/>(processes/)"]
-    D["🔗 Worker<br/>(app/)"]
-    Z["☁️ Azure"]
-    F["🖥️ Frontend<br/>(frontend/)"]
+graph TB
+    subgraph "Benutzer-Ebene"
+        U[👤 Endbenutzer]
+        A[👨‍💼 Genehmiger]
+    end
     
-    E -->|Service Principal| A
-    A -->|Deploy| Z
-    A -->|Deploy| B
-    A -->|Deploy| D
-    B -->|Host| C
-    D -->|Poll Tasks| B
-    D -->|Create| Z
-    F -->|REST Call| B
+    subgraph "Darstellungsschicht"
+        F[🖥️ Frontend<br/>Bestellformular]
+    end
     
-    style E fill:#fce4ec,stroke:#c2185b,stroke-width:2px
-    style A fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
-    style B fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
-    style C fill:#fff3cd,stroke:#f57f17,stroke-width:2px
-    style D fill:#f3e5f5,stroke:#6a1b9a,stroke-width:2px
-    style Z fill:#e1f5fe,stroke:#0277bd,stroke-width:2px
-    style F fill:#fffde7,stroke:#f9a825,stroke-width:2px
+    subgraph "Prozess-Orchestrierung"
+        C[🐳 Camunda Engine<br/>BPMN Prozesse]
+    end
+    
+    subgraph "Ausführungsschicht"
+        W[⚙️ Python Worker<br/>External Tasks]
+        V[✅ Validierung]
+    end
+    
+    subgraph "Cloud-Plattform"
+        AZ[☁️ Azure<br/>Subscription Management]
+        KV[🔐 Key Vault<br/>Secrets]
+    end
+    
+    subgraph "Infrastruktur"
+        IaC[📦 OpenTofu/Terraform<br/>Infrastructure as Code]
+    end
+    
+    U -->|Füllt aus| F
+    F -->|REST API| C
+    C -->|Prozessinstanz| V
+    V -->|Valid?| C
+    C -->|Approval Task| A
+    A -->|Genehmigt/Abgelehnt| C
+    C -->|External Task| W
+    W -->|Poll Tasks| C
+    W -->|Create Subscription| AZ
+    W -->|Fetch Secrets| KV
+    IaC -.->|Provisioniert| C
+    IaC -.->|Provisioniert| W
+    IaC -.->|Provisioniert| AZ
+    IaC -.->|Provisioniert| KV
+    
+    style U fill:#e3f2fd
+    style A fill:#fff3cd
+    style F fill:#fffde7
+    style C fill:#e3f2fd
+    style W fill:#f3e5f5
+    style V fill:#c8e6c9
+    style AZ fill:#e1f5fe
+    style KV fill:#fce4ec
+    style IaC fill:#e8f5e9
 ```
 
-Detaillierte Dokumentation zu jeder Komponente:
-- [bootstrap/README.md](bootstrap/README.md) — Sicherheitsprinzipien, 2-Stufen-Deployment
-- [infra/README.md](infra/README.md) — VNet, DNS, Terraform-Module
-- [docker/README.md](docker/README.md) — Custom Image, CORS-Konfiguration
-- [processes/README.md](processes/README.md) — External Task Pattern, Prozessvariablen
-- [app/README.md](app/README.md) — REST-API, Polling-Loop, Azure-Integration
-- [frontend/README.md](frontend/README.md) — Formular-Integration, CSRF/CORS-Handling
+*Vereinfachte Systemarchitektur: Zeigt die Hauptkomponenten und deren Interaktionen. Die gestrichelten Linien repräsentieren die initiale Provisionierung durch Infrastructure as Code.*
 
-## 5.3 Deployment-Ablauf
+&nbsp;
 
-**In welcher Reihenfolge wird das System deployed?**
+## 5.2 Komponenten und Verantwortlichkeiten
 
-```mermaid
-sequenceDiagram
-    participant Dev as Developer
-    participant CI as GitLab CI
-    participant ACR as Azure<br/>Registry
-    participant TF as Terraform
-    participant AZ as Azure<br/>Resource Manager
-    
-    Dev->>CI: Push to main
-    
-    rect rgb(200, 230, 255)
-    Note over CI: Stage: validate-plan
-    CI->>TF: tofu fmt, validate, plan
-    end
-    
-    rect rgb(200, 255, 200)
-    Note over CI: Stage: apply
-    CI->>TF: tofu apply
-    TF->>AZ: Provision Infra (VNet, ACR, etc.)
-    end
-    
-    rect rgb(230, 200, 255)
-    Note over CI: Stage: build-container
-    CI->>ACR: Build & push Camunda + Worker images
-    AZ->>ACR: Pull latest images
-    end
-    
-    rect rgb(255, 230, 200)
-    Note over CI: Stage: deploy-bpmn
-    CI->>AZ: Deploy BPMN to running Camunda
-    end
-    
-    rect rgb(255, 230, 200)
-    Note over CI: Stage: deploy-function
-    AZ->>AZ: Start/restart Worker Container
-    end
-    
-    rect rgb(200, 255, 230)
-    Note over CI: Stage: health-check
-    CI->>AZ: Verify Camunda & Worker ready
-    end
-    
-    CI-->>Dev: Pipeline complete
-```
+Die folgende Übersicht zeigt die Kernkomponenten des Systems, deren technologische Basis und primäre Aufgaben. Für implementierungsspezifische Details wird auf die jeweiligen README-Dateien verwiesen.
 
-**Detaillierte Deployment-Beschreibung:**
-Siehe [.gitlab-ci.yml](.gitlab-ci.yml) für Stages, Variablen und Fehlerbehandlung.
+| Komponente | Technologie | Kernaufgabe | Dokumentation |
+|-----------|-------------|-------------|---------------|
+| **Bootstrap** | OpenTofu + Azure AD | Einmalige Einrichtung: Service Principal, Berechtigungen, State Backend | [bootstrap/README.md](bootstrap/README.md) |
+| **Infrastructure** | OpenTofu/Terraform | Automatisierte Bereitstellung aller Azure-Ressourcen (Container, Network, Storage, Security) | [infra/README.md](infra/README.md) |
+| **Camunda Engine** | Docker + Camunda 7.23 | Prozess-Orchestrierung, REST-API, Tasklist usw. | [docker/README.md](docker/README.md) |
+| **BPMN Prozesse** | BPMN 2.0 | Geschäftslogik: Validierung → Genehmigung → Bereitstellung → Benachrichtigung | [processes/README.md](processes/README.md) |
+| **Python Worker** | FastAPI + Azure SDK | Asynchrone Task-Verarbeitung, Azure-Integration, Retry-Logik, E-Mail-Versand | [app/README.md](app/README.md) |
+| **Frontend** | HTML/CSS/JavaScript | Benutzeroberfläche für Bestellformular, REST-Integration mit Camunda | [frontend/README.md](frontend/README.md) |
 
-## 5.4 CI/CD-Pipeline
+**Architekturprinzipien:**
+- **Separation of Concerns:** Klare Trennung von Orchestrierung (Camunda), Ausführung (Worker) und Darstellung (Frontend)
+- **External Task Pattern:** Abtrennung zwischen Prozess-Engine und Ausführungslogik ermöglicht unabhängige Skalierung und Fehlerbehandlung
+- **Infrastructure as Code:** Vollständig automatisiertes, versioniertes und reproduzierbares Infrastruktur-Management
+- **Security by Design:** Secrets in Azure Key Vault, Managed Identity für Authentifizierung, keine Credentials im Code
 
-Die GitLab CI/CD Pipeline in [.gitlab-ci.yml](.gitlab-ci.yml) automatisiert:
+&nbsp;
 
-| Stage | Aufgabe | Output |
-|-------|---------|--------|
-| `validate-plan` | Terraform-Syntax validieren, Plan erstellen | `plan.txt` |
-| `apply` | Infrastruktur deployen | `.env` mit Credentials |
-| `build-container` | Container-Images bauen & pushen | Images in ACR |
-| `deploy-bpmn` | BPMN-Prozesse deployen | Prozess in Camunda |
-| `deploy-function` | Worker-Container deployen | Worker lauft |
-| `health-check` | System-Health prüfen | Status-Report |
+## 5.3 Deployment-Workflow
 
-**Trigger:**
-- Automatisch: Push auf `main` mit `TRIGGER_PIPELINE=true`
-- Manuell: Web UI oder API
+Das System wird über eine vollautomatisierte GitLab CI/CD-Pipeline bereitgestellt. Der Deployment-Prozess folgt einer definierten Abfolge von Stages, die sicherstellt, dass Infrastruktur, Anwendungskomponenten und Prozessdefinitionen in der korrekten Reihenfolge deployed werden.
+
+**Deployment-Reihenfolge:**
+
+1. **Infrastruktur-Provisionierung:** OpenTofu erstellt alle benötigten Azure-Ressourcen (Container Registry, Container Instances, PostgreSQL, Key Vault, Networking)
+
+2. **Container-Build:** Docker-Images für Camunda und Worker werden gebaut und in die Azure Container Registry gepusht
+
+3. **BPMN-Deployment:** Prozessdefinitionen werden in die laufende Camunda-Instanz deployed
+
+4. **Worker-Start:** Python-Worker-Container wird gestartet und beginnt mit dem Polling von External Tasks
+
+5. **Health-Check:** Automatische Überprüfung der Systemverfügbarkeit und Konnektivität
+
+Die Pipeline wurde bewusst für manuelles Triggering konfiguriert und wird nicht automatisch bei Push auf den `main`-Branch ausgelöst. Durch die GitLab-Variable `TRIGGER_PIPELINE` kann die Pipeline gezielt über die GitLab-UI gestartet werden, wodurch eine kontrollierte Deployment-Steuerung ermöglicht und unnötige vollständige Pipeline-Durchläufe vermieden werden.
+
+**Wichtige Pipeline-Stages:**
+
+| Stage | Zweck | Ergebnis |
+|-------|-------|----------|
+| `validate-plan` | Terraform-Code validieren, Änderungen simulieren | Plan-Output für Review |
+| `apply` | Infrastruktur provisionieren/aktualisieren | Live-Infrastruktur in Azure |
+| `build-container` | Container-Images bauen und registrieren | Images in ACR verfügbar |
+| `deploy-bpmn` | Prozesse in Camunda deployen | Prozess startbereit |
+| `deploy-function` | Worker-Container starten | Worker pollt Tasks |
+| `health-check` | System-Readiness überprüfen | Statusbericht |
+
+Für detaillierte Konfiguration, Umgebungsvariablen und Fehlerbehandlung siehe [.gitlab-ci.yml](.gitlab-ci.yml).
+
+&nbsp;
+
+## 5.4 Datenfluss im Bestellprozess
+
+Der folgende Ablauf zeigt, wie eine Bestellung vom Benutzer durch das System fliesst:
+
+1. **Benutzer** füllt das Frontend-Formular aus und sendet die Bestellung ab
+2. **Frontend** ruft die Camunda REST-API auf und startet eine Prozessinstanz
+3. **Camunda** führt die serverseitige **Validierung** der Eingabedaten durch
+4. Bei gültigen Daten wird ein **Approval-Task** erstellt und dem Genehmiger zugewiesen
+5. **Genehmiger** prüft die Anfrage und genehmigt oder lehnt sie über die Tasklist ab
+6. Bei Genehmigung erstellt Camunda einen **External Task** mit dem Topic `create-azure-subscription`
+7. **Python Worker** pollt kontinuierlich (alle 5 Sekunden) nach neuen External Tasks
+8. Worker verarbeitet den Task: Ruft Azure Management API auf, erstellt Subscription, setzt Tags
+9. Worker meldet Erfolg/Fehler an Camunda zurück und **versendet Bestätigungs-E-Mail**
+10. Prozessinstanz wird abgeschlossen und archiviert
+
+Dieser Ablauf nutzt das **External Task Pattern**, das eine robuste, fehlertolerante Verarbeitung mit automatischen Retries und Exponential Backoff ermöglicht. Technische Details zur Implementierung sind in [app/README.md](app/README.md) und [processes/README.md](processes/README.md) dokumentiert.
 
 # 6 Testverfahren
 
