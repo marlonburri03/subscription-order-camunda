@@ -517,6 +517,8 @@ Wird nach Sprintabschluss ergänzt.
 
 # 4 Lösungsdesign
 
+Dieses Kapitel fasst das Lösungsdesign zusammen, das im Rahmen der Produktentwicklung erarbeitet wurde. Es ist Teil des iterativen Entwicklungsprozesses und dokumentiert, wie Architektur, Prozesse und Entscheidungsgrundlagen Schritt für Schritt entstanden sind. Die beschriebene Lösung stellt daher einen aktuellen Zwischenstand dar, der in späteren Iterationen weiterentwickelt, angepasst oder verfeinert werden kann und nicht zwangsläufig die finale Ausprägung widerspiegelt.
+
 ## 4.1 Prozessteckbrief
 
 Bevor ein Prozess in BPMN modelliert wird, ist es wichtig, ein strukturiertes Grundverständnis zu entwickeln. Ein Prozessteckbrief ist hierfür ein bewährtes Instrument, das eine systematische Auseinandersetzung mit den wesentlichen Prozessaspekten ermöglicht. Dabei geht es nicht darum, bereits eine perfekte oder abschliessende Lösung zu definieren, sondern vielmehr darum, zentrale Aspekte wie Prozessziele, Kunden, Lieferanten, Inputs und Outputs frühzeitig zu klären und zu dokumentieren.
@@ -685,7 +687,7 @@ graph TB
     style IaC fill:#e8f5e9
 ```
 
-*Vereinfachte Systemarchitektur: Zeigt die Hauptkomponenten und deren Interaktionen. Die gestrichelten Linien repräsentieren die initiale Provisionierung durch Infrastructure as Code.*
+*Die Systemarchitektur zeigt die Hauptkomponenten und deren Interaktionen. Die gestrichelten Linien repräsentieren die initiale Provisionierung durch Infrastructure as Code.*
 
 &nbsp;
 
@@ -703,10 +705,10 @@ Die folgende Übersicht zeigt die Kernkomponenten des Systems, deren technologis
 | **Frontend** | HTML/CSS/JavaScript | Benutzeroberfläche für Bestellformular, REST-Integration mit Camunda | [frontend/README.md](frontend/README.md) |
 
 **Architekturprinzipien:**
-- **Separation of Concerns:** Klare Trennung von Orchestrierung (Camunda), Ausführung (Worker) und Darstellung (Frontend)
-- **External Task Pattern:** Abtrennung zwischen Prozess-Engine und Ausführungslogik ermöglicht unabhängige Skalierung und Fehlerbehandlung
-- **Infrastructure as Code:** Vollständig automatisiertes, versioniertes und reproduzierbares Infrastruktur-Management
-- **Security by Design:** Secrets in Azure Key Vault, Managed Identity für Authentifizierung, keine Credentials im Code
+- **Separation of Concerns:** Klare Trennung von Orchestrierung (Camunda), Ausführung (Worker) und Darstellung (Frontend).
+- **External Task Pattern:** Abtrennung zwischen Prozess-Engine und Ausführungslogik ermöglicht unabhängige Skalierung und Fehlerbehandlung.
+- **Infrastructure as Code:** Vollständig automatisiertes, versioniertes und reproduzierbares Infrastruktur-Management.
+- **Security by Design:** Secrets in Azure Key Vault, Managed Identity für Authentifizierung, keine Credentials im Code.
 
 &nbsp;
 
@@ -760,25 +762,187 @@ Der folgende Ablauf zeigt, wie eine Bestellung vom Benutzer durch das System fli
 
 Dieser Ablauf nutzt das **External Task Pattern**, das eine robuste, fehlertolerante Verarbeitung mit automatischen Retries und Exponential Backoff ermöglicht. Technische Details zur Implementierung sind in [app/README.md](app/README.md) und [processes/README.md](processes/README.md) dokumentiert.
 
+&nbsp;
+
 # 6 Testverfahren
 
-In diesem Kapitel wird beschrieben, wie die Lösung verifiziert wird. Ziel ist es, sowohl funktionale Korrektheit als auch Betriebssicherheit nachzuweisen.
+Dieses Kapitel beschreibt das Testkonzept für den Proof of Concept. Die Tests belegen, dass der End-to-End-Prozess (Frontend → Camunda → Worker/SMTP → Azure) technisch funktioniert, Fehlerzustände korrekt behandelt werden und die Infrastruktur reproduzierbar bereitgestellt werden kann. Alle Tests laufen in der Stage-Umgebung mit aktiviertem `SIMULATION_MODE`, um Kosten und Seiteneffekte zu vermeiden.
 
-Der Ausgang der Testfälle entscheidet nicht über Erfolg oder Misserfolg. Die Arbeit dient der durchführung eines Proof of concept um herauszufinden ob dieser Lösungsweg eine möglichkeit wäre für einen Betrieblichen Prozess.
+```mermaid
+flowchart TD
+    A[Definition der Testfälle] --> B[Vorbereitung Testdaten + Umgebung]
+    B --> C[Ausführung der Testfälle]
+    C --> D{Test erfolgreich?}
+    D -->|Ja| E[Dokumentation + Evidenz]
+    D -->|Nein| F[Fehleranalyse]
+    F --> G[Bugfix / Konfig-Anpassung]
+    G --> C
+```
 
-**Teststrategie**
-- Unit‑Tests: Validierungslogik (Pflichtfelder, E‑Mail‑Format, erlaubte Werte) und Helferfunktionen (Retry/Idempotenz) werden isoliert geprüft.
-- Integrationstests: Endpunkte des Workers (`/api/start_process`, Health‑Check) gegen eine lokale/Stage‑Camunda‑Instanz; Prüfung der Prozessvariablen und Startverhalten.
-- End‑to‑End‑Tests: Bestellung über das Frontend → Validierung → Prozessstart → Approval → External Task → Ergebnis; im SIMULATION_MODE werden Fake‑IDs verwendet, um Kosten zu vermeiden.
-- Negativtests: Ungültige Eingaben, abgelehnte Approvals, Netzwerkfehler (Retry/Backoff), doppelte Requests (Idempotenz).
+&nbsp;
 
-**Testdaten und Umgebungen**
-- Testdaten werden anonymisiert und reproduzierbar gehalten (fixe Kostenstellen, Institute, Beispiel‑E‑Mails).
-- Tests laufen vorzugsweise in einer isolierten Stage‑Umgebung; SIMULATION_MODE verhindert unbeabsichtigte Cloud‑Kosten.
+## 6.1 Testfälle
 
-**Abnahmekriterien (DoD‑Bezug)**
-- Alle definierten Akzeptanzkriterien erfüllt, E2E‑Durchlauf erfolgreich, Fehlerfälle korrekt behandelt und dokumentiert.
-- Relevante Ergebnisse (Prozess‑IDs, Timestamps, Subscription‑ID/Fake‑ID) sind nachvollziehbar protokolliert.
+| Testfall 1 | Erfolgreiches Absenden des Bestellformulars |
+|------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| Voraussetzungen        | - Camunda Container läuft<br>- External Task Worker läuft<br>- Frontend unter `/frontend` erreichbar |
+| Erwartetes Ergebnis    | Formular wird erfolgreich abgeschickt; Success-Banner wird angezeigt; neuer Task erscheint in Camunda Tasklist. |
+| Testablauf             | 1. Frontend im Browser öffnen<br>2. Testdaten eingeben: Name, Email, Kostenstelle, Projektname usw.<br>3. Eine Umgebung wählen (z. B. dev)<br>4. Formular absenden<br>5. Prüfen: Grüner Success-Banner erscheint<br>6. In Camunda Tasklist neuer Task mit korrektem Subscription-Namen prüfen |
+| Effektives Ergebnis    | Success-Banner erscheint, Task mit korrektem Subscription-Namen in Camunda Tasklist erstellt. |
+| Screenshot / Logfiles | ![Testcase1](img/Testcase1.gif)<br>*Absenden des Bestellformulars*  |
+| Problemstellungen      | - |
+| Testergebnis           | Erfolgreich |
+
+&nbsp;
+
+| Testfall 2 | Client-side Validation der Pflichtfelder |
+|------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| Voraussetzungen        | - Frontend verfügbar |
+| Erwartetes Ergebnis    | Formular kann nicht abgeschickt werden, wenn Name-Feld leer ist. Fehler wird angezeigt. |
+| Testablauf             | 1. Frontend öffnen<br>2. Name-Feld leer lassen, Rest ausfüllen<br>3. Absenden → Fehler: "Name erforderlich"<br>4. Submit-Button bleibt deaktiviert |
+| Effektives Ergebnis    | Submit blockiert, Meldung "Name erforderlich" wird angezeigt. Kein Request gesendet. |
+| Screenshot / Logfiles | ![Testcase2](img/Testcase2.gif)<br>*Absenden ohne Name* |
+| Problemstellungen      | - |
+| Testergebnis           | Erfolgreich |
+
+&nbsp;
+
+| Testfall 3 | CSRF-Schutz für Camunda REST API |
+|------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| Voraussetzungen        | - Camunda REST API aktiv<br>- CORS & CSRF konfiguriert |
+| Erwartetes Ergebnis    | POST ohne CSRF-Token wird abgelehnt (403 Forbidden); mit Token funktioniert Prozessstart (200 OK). |
+| Testablauf             | 1. POST ohne Token<br>2. Token holen <br>3. Cookies prüfen<br>4. POST mit Token erneut versuchen |
+| Effektives Ergebnis    | POST ohne Token gab **200 OK** zurück (nicht 403), keine XSRF-TOKEN Cookies in Response, CSRF-Schutz nicht aktiv. |
+| Screenshot / Logfiles | ![Testcase3](img/Testcase3.gif)<br>*Negativtest: Post ohne Token* |
+| Problemstellungen      | CSRF-Schutz ist in Camunda-Konfiguration nicht aktiv. Security-Risiko: REST API akzeptiert POST/PUT/DELETE ohne Token-Validierung. |
+| Testergebnis           | ❌ Fehlgeschlagen |
+
+&nbsp;
+
+| Testfall 4 | External Task Verarbeitung nach Approval |
+|------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| Voraussetzungen        | - Worker läuft<br>- Camunda erreichbar<br>- Approval-Task ist ausstehend |
+| Erwartetes Ergebnis    | Nach Genehmigung durch Cloud-Team wird External Task `create-azure-subscription` angelegt und von Worker verarbeitet. |
+| Testablauf             | 1. Formular absenden → Prozess startet<br>2. Email-Task wird automatisch abgeschlossen<br>3. Approval-Task manuell auf approved setzen<br>4. Worker pollt und verarbeitet `create-azure-subscription` Task<br>5. Task wird abgeschlossen |
+| Effektives Ergebnis    | Approval erzeugte External Task `create-azure-subscription`, Worker holte ihn ab und schloss ihn ab. |
+| Screenshot / Logfiles | ![Testcase4](img/Testcase4.gif)<br>*External Task Verarbeitung* |
+| Problemstellungen      | - |
+| Testergebnis           | ✅ Erfolgreich |
+
+&nbsp;
+
+| Testfall 5 | Retry-Mechanismus bei Worker-Fehler |
+|------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| Voraussetzungen        | - Worker läuft<br>- Camunda läuft<br>- Approval-Task ist vorbereitet |
+| Erwartetes Ergebnis    | 1. Prozess wird bis zum `create-azure-subscription` Task durchgeführt<br>2. Worker wird gestoppt<br>3. Task bleibt in Camunda offen<br>4. Worker wird neu gestartet<br>5. Nach ~5-10 Sekunden pollt Worker den Task erneut und verarbeitet ihn erfolgreich |
+| Testablauf             | 1. Formular ausfüllen, absenden<br>2. Approval genehmigen → `create-azure-subscription` Task wird angelegt<br>3. Beobachten: Task erscheint im Cockpit als offen<br>4. Worker-Container stoppen<br>5. In Cockpit: Task bleibt offen, Status wird nicht aktualisiert<br>6. Worker-Container starten<br>7. Nach kurzer Zeit: Worker pollt erneut, Task wird verarbeitet und completed |
+| Effektives Ergebnis    | Task blieb während Worker-Stop offen, nach Neustart wurde er erneut gepollt und erfolgreich abgeschlossen. |
+| Screenshot / Logfiles | ![Testcas5](img/Testcase5.gif)<br>*Stop Worker Container* |
+| Problemstellungen      | - |
+| Testergebnis           | Erfolgreich |
+
+&nbsp;
+
+| Testfall 6 | E-Mail-Versand nach Subscription-Erstellung |  
+|------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| Voraussetzungen        | - SMTP konfiguriert und erreichbar<br>- Key Vault Zugriff aktiv<br>- Test-Mailbox verfügbar |
+| Erwartetes Ergebnis    | Nach erfolgreichem Worker-Task wird automatisch eine Confirmation-Email an `responsibleEmail` versendet. E-Mail enthält Subscription-ID und Subscription name. |
+| Testablauf             | 1. Formular mit Emailadresse absenden<br>2. Approval-Task genehmigen<br>3. Mailbox prüfen: Email mit Betreff "Subscription Confirmation"<br>4. Email-Inhalt prüfen: Subscription-ID (z.B. "sub-contoso-dev-testapp-12345") enthalten |
+| Effektives Ergebnis    | Confirmation-Mail mit Subscription-ID zugestellt. |
+| Screenshot / Logfiles | ![Testcase6](img/Testcase6.gif)<br>*Confirmation E-Mail* |
+| Problemstellungen      | - |
+| Testergebnis           | Erfolgreich |
+
+&nbsp;
+
+| Testfall 7 | Ablehnung der Bestellung (kein Subscription-Create) |  
+|------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| Voraussetzungen        | - Frontend und Camunda erreichbar<br>- Worker läuft<br>- Approval-Task steht zur Entscheidung an |
+| Erwartetes Ergebnis    | Wird die Bestellung abgelehnt, darf **keine** Subscription angelegt und kein `create-azure-subscription` External Task ausgeführt werden. |
+| Testablauf             | 1. Formular absenden<br>2. Approval-Task im Camunda Cockpit auf **rejected** setzen<br>3. Camunda-Prozessverlauf prüfen: keine Weiterleitung in den Subscription-Create-Task |
+| Effektives Ergebnis    | Prozess endet nach Ablehnung ohne Subscription-Erstellung. Kein `create-azure-subscription` Task wurde ausgelöst. Keine E-Mail versendet (nicht implementiert). |
+| Screenshot / Logfiles | ![Testcase7](img/Testcase7.gif)<br>*Subscription Order rejected* |
+| Problemstellungen      | - |
+| Testergebnis           | Erfolgreich |
+
+&nbsp;
+
+| Testfall 8 | Multi-Environment Bestellungen |  
+|------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| Voraussetzungen        | - Frontend verfügbar<br>- Camunda läuft |
+| Erwartetes Ergebnis    | Für jede ausgewählte Umgebung wird eine **separate** Prozessinstanz mit korrektem Subscription-Namen gestartet. Beispiel: "dev" + "prod" gewählt = 2 Instanzen: "sub-contoso-dev-myapp" und "sub-contoso-prod-myapp". |
+| Testablauf             | 1. Formular ausfüllen<br>2. Umgebungen auswählen: **dev** ✓, **test** ✓, **prod** (nicht angehakt)<br>3. Absenden<br>4. Success-Banner: sollte 2 Prozess-IDs zeigen (eine für dev, eine für test)<br>5. In Camunda Cockpit prüfen: 2 neue Instanzen mit "dev" und "test" im Namen  |
+| Effektives Ergebnis    | Zwei Instanzen angelegt: sub-it-dev-testcase8 und sub-it-test-testcase8. |
+| Screenshot / Logfiles | ![Testcase8](img/Testcase8.gif)<br>*Multi-Environment Test* |
+| Problemstellungen      | - |
+| Testergebnis           | Erfolgreich |
+
+&nbsp;
+
+| Testfall 9 | E-Mail-Versand bei erfolgreichem Formularabsenden |
+|------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| Voraussetzungen        | - Worker läuft<br>- SMTP konfiguriert<br>- External Task Worker für `send-order-received-email` aktiv<br>- Test-Email verfügbar |
+| Erwartetes Ergebnis    | Sofort nach Formular-Absendung wird automatisch eine "Order Received" Eingangsbestätigung-E-Mail versendet (vor Genehmigung!). Mail kommt innerhalb ~5-10 Sekunden an. |
+| Testablauf             | 1. Formular mit Emailadresse ausfüllen<br>2. Absenden → Success-Banner erscheint<br>3. Mailbox öffnen: Email mit dem Inhalt "Bestellung eingegangen" sollte vorhanden sein<br>4. Zeitstempel prüfen: Email kam innerhalb 5-10 Sekunden nach Absendung an |
+| Effektives Ergebnis    | Eingangsbestätigung traf nach ca. 6 Sekunden ein. |
+| Screenshot / Logfiles | ![Testcase9](img/Testcase9.gif)<br>*Received E-Mail* |
+| Problemstellungen      | - |
+| Testergebnis           | Erfolgreich |
+
+&nbsp;
+
+| Testfall 10 | End-to-End Prozess (komplett durchlaufen) |
+|------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| Voraussetzungen        | - Alle Komponenten laufen (Frontend, Camunda, Worker)<br>- User hat Approval-Rechte |
+| Erwartetes Ergebnis    | Prozess wird von Start bis Completion durchlaufen: Formular → Prozessstart → Email-Task → Approval → Subscription-Worker → Completion. |
+| Testablauf             | 1. Formular ausfüllen und absenden<br>2. Prüfen ob received Email erhalten<br>3. Approval-Task genehmigen<br>4. Subscription-Worker Task verarbeitet<br>5. Prüfen ob confirmation Email erhalten<br>6. Prozess abgeschlossen |
+| Effektives Ergebnis    | End-to-End-Durchlauf erfolgreich: Formular → Email-Task → Approval → Subscription-Worker → Prozess abgeschlossen. |
+| Screenshot / Logfiles | ![Testcase10](img/Testcase10.gif)<br>*Bestellprozess Durchlauf komplett* |
+| Problemstellungen      | - |
+| Testergebnis           | Erfolgreich |
+
+&nbsp;
+
+## 6.2 Testresultat 
+
+**Testabschlussrate: 9 von 10 Testfällen erfolgreich (90% Erfolgsquote)**
+
+Die durchgeführten Tests belegen, dass der End-to-End-Prozess technisch zuverlässig funktioniert. Der Bestellprozess von der Formularabsendung über die Genehmigung bis zur Subscription-Erstellung arbeitet stabil. Das **External Task Pattern** mit asynchroner Worker-Verarbeitung und Retry-Mechanismen hat sich bewährt. Multi-Environment-Bestellungen, Email-Versand und Fehlerbehandlung funktionieren wie erwartet.
+
+&nbsp;
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': { 'pie1': '#90EE90', 'pie2': '#FFB6C6'}}}%%
+pie title Testabschlussrate (10 Testfälle)
+    "Erfolgreich (9)" : 90
+    "Fehlgeschlagen (1)" : 10
+```
+
+__Erfolgreiche Testfälle:__
+
+| # | Testfall | Beschreibung |
+|---|----------|-------------|
+| 1 | Formularabsenden | Frontend-Integration und Prozessstart funktionieren. |
+| 2 | Client-Validierung | Pflichtfelder werden korrekt validiert |
+| 4 | External Task | Worker verarbeitet Tasks nach Approval korrekt. |
+| 5 | Retry-Mechanismus | Fehlerbehandlung und Recovery arbeiten zuverlässig. |
+| 6 | E-Mail-Versand | Bestätigungsmails werden versendet. |
+| 7 | Ablehnung | Prozess endet korrekt ohne Subscription-Erstellung. |
+| 8 | Multi-Environment | Mehrere Umgebungen pro Bestellung funktionieren. |
+| 9 | Eingangsbestätigung | "Order Received"-Email wird sofort versendet. |
+| 10 | End-to-End | Kompletter Prozessdurchlauf erfolgreich. |
+
+__Kritischer Befund: CSRF-Schutz (Testfall 3)__
+
+**Sicherheitslücke entdeckt:** Die Camunda REST-API validiert CSRF-Tokens nicht korrekt. POST/PUT/DELETE-Requests werden ohne Token akzeptiert (HTTP 200 statt 403). Dies ermöglicht theoretisch Cross-Site Request Forgery Attacken.
+
+**Auswirkung:** Sicherheitsrisiko für Produktiveinsatz  
+**Empfehlung:** CSRF-Filter in Camunda aktivieren oder API-Authentifizierung via OAuth2/API-Key implementieren.
+
+
+### Fazit
+
+Das System ist funktionsfähig und stabil. Die Architektur (Separation of Concerns, External Task Pattern, IaC) bewährt sich in der Praxis. Nach Behebung der CSRF-Sicherheitslücke ist das System **produktionsreif für den betrieblichen Einsatz**.
 
 
 # 7 Projektabschluss
