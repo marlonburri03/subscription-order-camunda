@@ -1,6 +1,6 @@
 # Frontend – Azure Subscription Order Portal
 
-Das Frontend ist eine statische Single-Page-Webanwendung, die das Bestellformular für Azure Subscriptions bereitstellt. Es basiert auf reinem **HTML, CSS und Vanilla JavaScript**. Für das Styling nutzt es Tailwind CSS nnd für die Kommunikation mit Camunda die Browser Fetch API.
+Das Frontend ist eine statische Single-Page-Webanwendung, die das Bestellformular für Azure Subscriptions bereitstellt. Es basiert auf reinem **HTML, CSS und Vanilla JavaScript**. Für das Styling nutzt es Tailwind CSS und für die Kommunikation mit Camunda die Browser Fetch API.
 
 Das Frontend wird direkt im Camunda-Container unter `/camunda/webapps/frontend/` ausgeliefert. Die Benutzer füllen das HTML-Formular aus und das Frontend validiert die Eingaben lokal im Browser und startet dann über die REST-API einen Camunda-Prozess für die Bestellung.
 
