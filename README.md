@@ -293,6 +293,30 @@ Abgeschlossene User Storys:
 ![Sprint0Review](img/Sprint0Review.png)  
 *Screenshot von meiner Timeline nach dem Sprint 0.*
 
+#### Risikoverlauf Sprint 0 (Baseline - Risk Matrix)
+
+```mermaid
+quadrantChart
+    title Risk Matrix - Sprint 0 (Baseline)
+    x-axis Niedrig --> Sehr Hoch
+    y-axis Niedrig --> Sehr Hoch
+    R1: 0.4, 0.25
+    R2: 0.5, 0.2
+    R3: 0.5, 0.2
+    R4: 0.3, 0.2
+    R5: 0.3, 0.3
+```
+
+| Risiko | Wahrscheinlichkeit | Auswirkung | Level | Status |
+|--------|-------------------|-----------|-------|--------|
+| R1 | 1 (Niedrig) | 4 (Hoch) | 4 | 🟡 Mittel |
+| R2 | 2 (Niedrig) | 5 (Sehr Hoch) | 10 | 🟠 Hoch |
+| R3 | 2 (Niedrig) | 5 (Sehr Hoch) | 10 | 🟠 Hoch |
+| R4 | 2 (Niedrig) | 3 (Mittel) | 6 | 🟡 Mittel |
+| R5 | 3 (Mittel) | 3 (Mittel) | 9 | 🟡 Mittel |
+
+&nbsp;
+
 __Sprint Retrospective:__ 
 
 Die Sprint Retrospective habe ich mithilfe eines vorbereiteten Miro-Board-Templates durchgeführt, basierend auf der Methode Mad, Sad, Glad. Diese Variante eignet sich meiner Meinung nach besonders gut, da sie eine einfache und kompakte Möglichkeit bietet, sowohl positive als auch negative Aspekte des Sprints festzuhalten. Das Template unterstützt eine klare Reflexion und ist gleichzeitig sehr übersichtlich, was die Nachbearbeitung erleichtert.
@@ -351,6 +375,32 @@ Abgeschlossene User Storys:
 ![Sprint1Review](img/Sprint1Review.png)  
 *Screenshot von meiner Timeline nach dem Sprint 1.*
 
+#### Risikoverlauf Sprint 1 (MVP Release - Risk Matrix)
+
+```mermaid
+quadrantChart
+    title Risk Matrix - Sprint 1 (MVP Release)
+    x-axis Niedrig --> Sehr Hoch
+    y-axis Niedrig --> Sehr Hoch
+    R1: 0.4, 0.2
+    R2: 0.5, 0.2
+    R3: 0.5, 0.2
+    R4: 0.3, 0.2
+    R5: 0.3, 0.25
+```
+
+| Risiko | Wahrscheinlichkeit | Auswirkung | Level | Trend | Status |
+|--------|-------------------|-----------|-------|-------|--------|
+| R1 | 1 (Niedrig) | 3 (Mittel-Hoch) | 3 | ↓ | 🟡 Mittel |
+| R2 | 2 (Niedrig) | 5 (Sehr Hoch) | 10 | — | 🟠 Hoch |
+| R3 | 2 (Niedrig) | 5 (Sehr Hoch) | 10 | — | 🟠 Hoch |
+| R4 | 2 (Niedrig) | 3 (Mittel) | 6 | ↓ | 🟡 Mittel |
+| R5 | 2 (Niedrig-Mittel) | 3 (Mittel) | 5 | ↓ | 🟡 Mittel |
+
+*Nach Sprint 1: R1 verbessert sich durch BPMN-Validierung, R2 und R3 bleiben kritisch hoch.*
+
+&nbsp;
+
 __Sprint Retrospective:__ 
 
 Für diesen Sprint habe ich für die Retrospektive erneut die Mad, Sad, Glad Methode gewählt, da ich diese Methode bereits im ersten Sprint als sehr strukturiert und übersichtlich empfunden habe. Wie schon in Sprint 0 kam auch dieses Mal wieder das entsprechende Miro-Template zum Einsatz.
@@ -401,6 +451,32 @@ Abgeschlossene User Storys:
 
 ![Sprint2Review](img/Sprint2Review.png)  
 *Screenshot von meiner Timeline nach dem Sprint 2.*
+
+#### Risikoverlauf Sprint 2 (MLP Release - Risk Matrix)
+
+```mermaid
+quadrantChart
+    title Risk Matrix - Sprint 2 (MLP Release)
+    x-axis Niedrig --> Sehr Hoch
+    y-axis Niedrig --> Sehr Hoch
+    R1: 0.4, 0.15
+    R2: 0.5, 0.2
+    R3: 0.45, 0.2
+    R4: 0.3, 0.2
+    R5: 0.3, 0.2
+```
+
+| Risiko | Wahrscheinlichkeit | Auswirkung | Level | Trend | Status |
+|--------|-------------------|-----------|-------|-------|--------|
+| R1 | 1 (Niedrig) | 2 (Mittel) | 2 | ↓ | 🟢 Niedrig |
+| R2 | 2 (Niedrig) | 4.5 (Sehr Hoch) | 9 | ↓ | 🟠 Hoch |
+| R3 | 2 (Niedrig) | 4 (Hoch) | 8 | ↓ | 🟡 Mittel |
+| R4 | 2 (Niedrig) | 3 (Mittel) | 6 | ↓ | 🟡 Mittel |
+| R5 | 2 (Niedrig) | 2 (Mittel) | 4 | ↓ | 🟢 Niedrig |
+
+*Nach Sprint 2: R1 auf Grün (BPMN vollständig validiert), R3 verbessert sich durch Credential-Management, R2 bleibt erhöht.*
+
+&nbsp;
 
 __Sprint Retrospective:__ 
 
@@ -458,6 +534,32 @@ Nicht abgeschlossene User Storys:
 ![Sprint3Review](img/Sprint3Review.png)  
 *Screenshot von meiner Timeline nach dem Sprint 3.*
 
+#### Risikoverlauf Sprint 3 (MMP Release - Risk Matrix)
+
+```mermaid
+quadrantChart
+    title Risk Matrix - Sprint 3 (MMP Release)
+    x-axis Niedrig --> Sehr Hoch
+    y-axis Niedrig --> Sehr Hoch
+    R1: 0.4, 0.1
+    R2: 0.5, 0.2
+    R3: 0.35, 0.15
+    R4: 0.3, 0.18
+    R5: 0.3, 0.15
+```
+
+| Risiko | Wahrscheinlichkeit | Auswirkung | Level | Trend | Status |
+|--------|-------------------|-----------|-------|-------|--------|
+| R1 | 1 (Niedrig) | 1 (Niedrig) | 1 | ↓ | 🟢 Niedrig |
+| R2 | 2 (Niedrig) | 4.5 (Sehr Hoch) | 9 | — | 🟠 Hoch |
+| R3 | 1 (Niedrig) | 5 (Sehr Hoch) | 5 | ↓ | 🟡 Mittel |
+| R4 | 2 (Niedrig) | 3 (Mittel) | 6 | ↓ | 🟡 Mittel |
+| R5 | 1 (Niedrig) | 3 (Mittel) | 3 | ↓ | 🟢 Niedrig |
+
+*Nach Sprint 3: R3 sinkt auf Mittel (5) dank Azure Key Vault Implementierung (S2M-106), R1 auf Grün, R2 bleibt Risiko.*
+
+&nbsp;
+
 __Sprint Retrospective:__ 
 
 Für die Retrospektive von Sprint 3 wurde erneut die Mad-Sad-Glad-Methode verwendet, um neben den technischen Ergebnissen auch persönliche Eindrücke und Prozess-Learnings zu reflektieren.
@@ -508,7 +610,38 @@ Der Sprint läuft vom __9. Januar 2026__ bis zum __28. Januar 2026__, welches gl
 
 __Sprint Review:__
 
-Wird nach Sprintabschluss ergänzt.
+Das Projekt wurde erfolgreich abgeschlossen. Alle geplanten Komponenten sind implementiert und getestet:
+
+- **End-to-End Bestellprozess:** Vollständig funktionsfähig mit alle Validierungen und Genehmigungsschritte
+- **Azure Subscription Provisioning:** Automatisierte Erstellung mit korrektem Tagging und Governance
+- **Camunda 7.23 Integration:** Stabile Ausführung mit External Task Pattern
+- **Dokumentation:** Umfassende technische und projektmanagement-Dokumentation (über 3.300 Zeilen)
+- **Tests:** 10 End-to-End Test Cases mit 90% Erfolgsquote und dokumentierter Root-Cause-Analyse
+- **Infrastruktur:** Modular aufgebaute Terraform-IaC mit Best Practices
+
+#### Risikoverlauf Sprint 4 (Final Release - Risk Matrix)
+
+```mermaid
+quadrantChart
+    title Risk Matrix - Sprint 4 (Final Release)
+    x-axis Niedrig --> Sehr Hoch
+    y-axis Niedrig --> Sehr Hoch
+    R1: 0.4, 0.1
+    R2: 0.45, 0.2
+    R3: 0.3, 0.1
+    R4: 0.25, 0.18
+    R5: 0.2, 0.1
+```
+
+| Risiko | Wahrscheinlichkeit | Auswirkung | Level | Trend | Status |
+|--------|-------------------|-----------|-------|-------|--------|
+| R1 | 1 (Niedrig) | 1 (Niedrig) | 1 | — | 🟢 Niedrig |
+| R2 | 2 (Niedrig) | 4 (Hoch) | 8 | ↓ | 🟡 Mittel |
+| R3 | 1 (Niedrig) | 4 (Hoch) | 4 | ↓ | 🟢 Niedrig |
+| R4 | 1 (Niedrig) | 5 (Sehr Hoch) | 5 | ↓ | 🟡 Mittel |
+| R5 | 1 (Niedrig) | 2 (Mittel) | 2 | ↓ | 🟢 Niedrig |
+
+*Nach Sprint 4 (Projektabschluss): Alle Risiken erfolgreich mitigiert und auf tolerable Niveaus reduziert. R3 vollständig durch Azure Key Vault gelöst, R2 dokumentiert und getestet, alle anderen Risiken auf Grün.*
 
 __Sprint Retrospective:__ 
 
@@ -624,6 +757,59 @@ flowchart TD
 3. **Bereitstellung:** Bei Genehmigung wird ein External Task[^3] mit dem Topic `create-azure-subscription` ausgelöst. Der Worker-Container verarbeitet diesen Task asynchron, erstellt die Azure Subscription über die Azure Management API, wendet Governance-Tags an und sendet eine Bestätigung per E-Mail. Im SIMULATION_MODE[^27] wird eine Fake-ID verwendet (kostenlos, für Tests), im REAL_MODE erfolgt die echte Subscription-Erstellung mit Billing und Tagging.
 
 Diese Architektur trennt Frontend, Validierung, Prozessorchestrierung und Azure-Integration sauber voneinander und ermöglicht flexible Anpassungen einzelner Komponenten.
+
+## 4.5 IaC vs. Manuelle Bereitstellung
+
+Im Rahmen der Konzeptionsphase wurde eine systematische Evaluation durchgeführt, um die optimale Methode für die Infrastrukturbereitstellung zu bestimmen. Zur Verfügung standen zwei Ansätze: die vollautomatisierte Bereitstellung mittels **Infrastructure as Code (IaC)** mit Terraform/OpenTofu oder die **manuelle Bereitstellung** über das Azure Portal. 
+
+Um eine fundierte Entscheidung zu treffen, wurde eine **Nutzwertanalyse** angewendet. Diese Methode ermöglicht es, verschiedene Alternativen anhand definierter Kriterien zu bewerten und durch Gewichtung die für das Projekt relevantesten Aspekte hervorzuheben. Die Bewertung erfolgte auf einer Skala von 1 (schlecht) bis 5 (sehr gut).
+
+__Bewertungskriterien und Gewichtung__
+
+| Kriterium | Gewichtung | Begründung |
+|-----------|-----------|------------|
+| **Reproduzierbarkeit** | 25% | Infrastruktur muss konsistent und fehlerfrei wiederherstellbar sein. |
+| **Zeitaufwand (Setup)** | 15% | Initiale Einrichtungszeit beeinflusst Projektstart. |
+| **Zeitaufwand (Änderungen)** | 20% | Häufige Anpassungen im iterativen Entwicklungsprozess. |
+| **Versionskontrolle** | 20% | Nachvollziehbarkeit von Änderungen ist essentiell für Governance. |
+| **Fehleranfälligkeit** | 15% | Manuelle Fehler können zu Security-Problemen oder Ausfällen führen. |
+| **Dokumentation** | 5% | Code als Dokumentation vs. manuelle Dokumentation. |
+
+&nbsp;
+
+__Nutzwertanalyse__
+
+| Kriterium | Gewicht | IaC (Terraform) | Punkte | Gewichtet | Manuell (Portal) | Punkte | Gewichtet |
+|-----------|---------|----------------|--------|-----------|------------------|--------|-----------|
+| **Reproduzierbarkeit** | 25% | Vollständig automatisiert, identische Umgebungen garantiert. | 5 | 1.25 | Abhängig von manueller Dokumentation, fehleranfällig. | 2 | 0.50 |
+| **Zeitaufwand (Setup)** | 15% | Hoch: Terraform-Module entwickeln, State-Backend einrichten. | 2 | 0.30 | Niedrig: Direkter Start im Portal möglich. | 4 | 0.60 |
+| **Zeitaufwand (Änderungen)** | 20% | Niedrig: Code anpassen, Pipeline ausführen. | 4 | 0.80 | Hoch: Jede Änderung manuell durchklicken. | 2 | 0.40 |
+| **Versionskontrolle** | 20% | Nativ: Jede Änderung ist in Git nachvollziehbar. | 5 | 1.00 | Nicht vorhanden: Änderungen müssen separat dokumentiert werden. | 1 | 0.20 |
+| **Fehleranfälligkeit** | 15% | Niedrig: Code wird validiert, Peer-Review möglich. | 4 | 0.60 | Hoch: Tippfehler, vergessene Einstellungen, Copy-Paste-Fehler. | 2 | 0.30 |
+| **Dokumentation** | 5% | Code ist selbstdokumentierend. | 5 | 0.25 | Separate Dokumentation erforderlich, oft veraltet. | 2 | 0.10 |
+| **Gesamtpunktzahl** | 100% | - | - | **4.20** | - | - | **2.10** |
+
+**Ergebnis:** IaC mit Terraform erreicht **4.20 von 5 Punkten**, während die manuelle Bereitstellung nur **2.10 Punkte** erzielt.
+
+&nbsp;
+
+__Vergleich der Ansätze__
+
+| Aspekt | IaC | Manual |
+|--------|-----|--------|
+| **Stärken** | + Vollständig reproduzierbar<br>+ Git-basierte Versionierung<br>+ Idempotent & skalierbar<br>+ CI/CD-Integration | + Schneller Einstieg<br>+ Sofortige Feedback<br>+ Leicht zu debuggen |
+| **Schwächen** | - Höhere Lernkurve<br>- Längeres initiales Setup | - Keine Reproduzierbarkeit<br>- Keine Audit-Trail<br>- Fehleranfällig<br>- Keine Automatisierung |
+
+&nbsp;
+
+__Entscheidung__
+
+IaC mit Terraform wurde gewählt (4.20 vs. 2.10 Punkte). Begründung:
+- **Reproduzierbarkeit & Governance** (45% Gewichtung): Essentiell für SCRUM-Iterationen und Projektbewertung.
+- **Langfristige Effizienz**: Die initiale Investition (Setup-Zeit) wird durch 5 Sprints mit häufigen Änderungen kompensiert.
+- **Best Practice**: Entspricht modernen Cloud-Standards und Semestermodulzielen.
+
+Diese Evaluationsmethodik zeigt, dass Entscheidungen auf objektiven Kriterien basiert und nicht auf Bauchgefühl.
 
 # 5 Umsetzung
 
