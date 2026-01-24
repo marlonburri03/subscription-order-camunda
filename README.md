@@ -1,4 +1,4 @@
-# Azure[^1] Subscription Provisioning with Camunda[^3]
+# Azure Subscription Provisioning with Camunda
 
 ![Titelbild](./img/Titelbild.png)
 *Das Image wurde mit Microsoft Copilot erstellt.*
@@ -11,7 +11,7 @@
 
 ## 1 Einleitung
 
-In dieser Arbeit wird ein Bestellprozess für Azure Subscriptions entwickelt, der die automatisierte Bereitstellung von Subscriptions in Microsoft Azure mithilfe des BPMN-Tools Camunda abbildet. Es handelt sich dabei um den ersten von mir modellierten BPMN Prozess dieser Art. Die Lösung dient als proof of concept (POC) für die Contoso University und sofern sich das Konzept bewährt, wird dieser während meiner Arbeit weiterentwickelt.
+In dieser Arbeit wird ein Bestellprozess für Azure Subscriptions[^1] entwickelt, der die automatisierte Bereitstellung von Subscriptions in Microsoft Azure mithilfe des BPMN-Tools Camunda abbildet. Es handelt sich dabei um den ersten von mir modellierten BPMN Prozess dieser Art. Die Lösung dient als proof of concept (POC) für die Contoso University und sofern sich das Konzept bewährt, wird dieser während meiner Arbeit weiterentwickelt.
 
 Die Arbeit stützt sich auf das im zweiten Semester des Lehrgangs zum dipl. Informatiker HF mit Vertiefung in Cloud Native erarbeitete Fachwissen und wurde von Marlon Burri als Einzelarbeit konzipiert und umgesetzt.
 
@@ -57,7 +57,7 @@ Zur Umsetzung wird das BPMN-Tool Camunda eingesetzt, um den gesamten Bestell- un
 
 - Modellierung eines End-to-End-Bestellprozesses in Camunda (BPMN), der die Beantragung, Genehmigung und Erstellung von Azure Subscriptions abbildet
 - Technische Integration von Camunda mit Azure unter Verwendung der Azure‑REST‑API, der Azure CLI oder alternativ OpenTofu (Terraform). 
-- Aufbau einer SCRUM-basierten Projektstruktur mit Jira für Planung und Sprint-Tracking sowie GitLab für Code, Dokumentation und CI/CD. 
+- Aufbau einer SCRUM[^20]-basierten Projektstruktur mit Jira[^25] für Planung und Sprint[^21]-Tracking sowie GitLab für Code, Dokumentation und CI/CD. 
 - Erstellung einer vollständigen Projektdokumentation mit Prozessbeschreibung, Architekturübersicht und Lessons Learned. 
 
 ## 2.4 Sachmittel
@@ -80,7 +80,7 @@ Für die Umsetzung des Projekts wird SCRUM als agile Projektmanagementmethode ve
 
 __Projektmanagement:__  
 
-Für die Planung und Steuerung des Projekts wird Jira eingesetzt. Dort werden alle User Stories, Tasks und Sprints gepflegt, um eine klare Struktur und transparente Fortschrittskontrolle zu gewährleisten.
+Für die Planung und Steuerung des Projekts wird Jira eingesetzt. Dort werden alle User Stories[^22], Tasks und Sprints gepflegt, um eine klare Struktur und transparente Fortschrittskontrolle zu gewährleisten.
 
 __Versionsverwaltung und Dokumentation:__  
 
@@ -119,6 +119,7 @@ Das Risiko-Level wird in folgende Gruppen eingestuft:
 * 🟢 __Niedrig__ (1–4)
 
 ![RisikoMatrix](img/RisikoAnalyse.png)
+&nbsp;
 *Screenshot von meiner Risiko Matrix aus data/RisikoMatrix.xlsx.*
 
 &nbsp;
@@ -158,7 +159,7 @@ Für die Semesterarbeit wurde bewusst kein traditioneller Gantt-Projektplan als 
 
 &nbsp;
 
-Die folgende Gantt-Übersicht visualisiert die Sprint-Planung und die zugehörigen Releases (MVP, MLP, MMP). Das Diagramm wird direkt im README als Mermaid gepflegt und ist konsistent mit der obigen Tabelle.
+Die folgende Gantt-Übersicht visualisiert die Sprint-Planung und die zugehörigen Releases (MVP[^34], MLP[^35], MMP[^36]). Das Diagramm wird direkt im README als Mermaid gepflegt und ist konsistent mit der obigen Tabelle.
 
 ```mermaid
 gantt
@@ -221,7 +222,7 @@ __Übersicht der Releases:__
 
 ## 3.2 Definition of Ready (DoR)
 
-Die Definition of Ready legt fest, welche Voraussetzungen eine User Story erfüllen muss, damit sie ins Sprint Backlog aufgenommen werden kann. Die DoR Kriterien stellen sicher, dass die User Story technisch planbar, fachlich verstanden und innerhalb des Sprint-Zeitrahmens realistisch Umsetzbar ist. Im Rahmen der Semesterarbeit dient die DoR zudem als Qualitätssicherung für die korrekte Vorbereitung jeder User Story.
+Die Definition of Ready[^24] legt fest, welche Voraussetzungen eine User Story erfüllen muss, damit sie ins Sprint Backlog aufgenommen werden kann. Die DoR Kriterien stellen sicher, dass die User Story technisch planbar, fachlich verstanden und innerhalb des Sprint-Zeitrahmens realistisch Umsetzbar ist. Im Rahmen der Semesterarbeit dient die DoR zudem als Qualitätssicherung für die korrekte Vorbereitung jeder User Story.
 
 * __Inhaltliche Anforderungen:__ Die User Story enthält eine klare Beschreibung nach dem im Scrum Framework definierten Schema und beschreibt den fachlichen oder technischen Mehrwert für das Projekt. Die Akzeptanzkriterien wurden definiert und die User Story trägt messbar zu den übergeordneten Zielen der Semesterarbeit bei. 
 
@@ -235,7 +236,7 @@ Die Definition of Ready gilt einheitlich für alle User Storys im Projekt und wi
 
 ## 3.3 Definition of Done (DoD)
 
-Die Definition of Done beschreibt die Kriterien, die erfüllt sein müssen, damit eine User Story als vollständig abgeschlossen gilt. Sie stellt sicher, dass alle fachlichen, technischen und dokumentarischen Anforderungen erfüllt sind.
+Die Definition of Done[^23] beschreibt die Kriterien, die erfüllt sein müssen, damit eine User Story als vollständig abgeschlossen gilt. Sie stellt sicher, dass alle fachlichen, technischen und dokumentarischen Anforderungen erfüllt sind.
 
 * __Umsetzung der Anforderungen:__ Alle Akzeptanzkriterien der User Story wurden vollständig umgesetzt, die Funktionalität wurde getestet und erfüllt den definierten Zweck.
 
@@ -409,7 +410,7 @@ Besonders positiv hervorzuheben ist die erfolgreiche Integration des Frontends s
 
 Herausfordernd waren vor allem technische Details im Bereich CORS- und CSRF-Handling sowie die Einschränkungen durch GitLab Runner Limits, welche zeitweise die Arbeit behinderten.
 
-Rückblickend zeigte sich zudem, dass geplante Komponenten wie Azure Functions bewusst verworfen wurden und insbesondere das SMTP-Setup sowie das Credential-Management mehr Aufwand verursachten als ursprünglich angenommen. Diese Erkenntnisse liefern jedoch wertvolle Learnings für die kommenden Sprints, insbesondere im Hinblick auf Security, Integration und CI/CD-Planung.
+Rückblickend zeigte sich zudem, dass geplante Komponenten wie Azure Functions bewusst verworfen wurden und insbesondere das SMTP[^15]-Setup sowie das Credential-Management mehr Aufwand verursachten als ursprünglich angenommen. Diese Erkenntnisse liefern jedoch wertvolle Learnings für die kommenden Sprints, insbesondere im Hinblick auf Security, Integration und CI/CD-Planung.
 
 ![Sprint2Retro](img/Sprint2Retro.png)
 *Screenshot vom Miro Board für die Retrospektive des Sprint 2.*
@@ -529,7 +530,7 @@ Für diese Arbeit wurde der Prozessteckbrief grafisch angepasst, damit er sich i
 
 | Abschnitt | Inhalt |
 |----------|--------|
-| **Beschreibung / Zweck** | Der Prozess beschreibt die End-to-End-Bestellung einer Azure[^1]-Subscription[^2] durch einen Kunden. Er stellt sicher, dass alle notwendigen Metadaten erfasst, validiert und geprüft werden, bevor automatisiert eine neue Azure[^1]-Subscription[^2] erstellt wird. Der Prozess garantiert die Datenqualität (u. a. Kostenstelle, Institut) sowie die Governance-Vorgaben durch einen obligatorischen Approval-Schritt des Cloud-Teams. |
+| **Beschreibung / Zweck** | Der Prozess beschreibt die End-to-End-Bestellung einer Azure-Subscription durch einen Kunden. Er stellt sicher, dass alle notwendigen Metadaten erfasst, validiert und geprüft werden, bevor automatisiert eine neue Azure-Subscription erstellt wird. Der Prozess garantiert die Datenqualität (u. a. Kostenstelle, Institut) sowie die Governance-Vorgaben durch einen obligatorischen Approval-Schritt des Cloud-Teams. |
 | **Prozess-Ziele** | **1. Validierte und governance-konforme Bestellung:** Eine Azure-Subscription wird nur erstellt, wenn alle Pflichtdaten korrekt sind und die Anfrage vom Cloud-Team genehmigt wurde.<br><br> **2. Vollständige Automatisierung:** Die Subscription-Erstellung erfolgt vollständig automatisiert über eine REST‑API innerhalb von ein paar Minuten nach Approval.<br><br> **3. Minimierung von Fehlbestellungen:** Ungültige Eingaben werden vor Prozessfortschritt erkannt und führen zu einer Fehlermeldung innerhalb des Prozesses und zu einem Rollback.<br><br> **4. Einheitliches Tagging:** Jede Subscription enthält automatisch generierte Tags (responsible, orgunit, initial_costcenter, environment, category). |
 | **Start / Trigger** | Der Prozess startet, sobald ein Kunde das Online-Bestellformular absendet. |
 | **Ende / Event** | **Erfolgreich:** Subscription erstellt → Bestätigung versendet. <br> **Fehlerfall:** Validierungsfehler oder Ablehnung → Fehlermeldung per Mail. |
@@ -560,7 +561,7 @@ Das Formular wird als Camunda Embedded Form zusammen mit dem BPMN-Prozess deploy
 
 ## 4.2 Architektur
 
-Die Infrastruktur für die Camunda[^3]-Anwendung wird vollständig mit OpenTofu (Terraform)[^6] automatisiert aufgebaut und in Microsoft Azure[^1] bereitgestellt. Der gesamte Code ist modular aufgebaut und in diesem GitLab-Repository versioniert. Das Terraform State File wird zentral in einem Azure Blob Storage Container gespeichert, um eine konsistente und nachvollziehbare Verwaltung der Infrastruktur zu gewährleisten.
+Die Infrastruktur für die Camunda-Anwendung wird vollständig mit OpenTofu (Terraform)[^4] automatisiert aufgebaut und in Microsoft Azure bereitgestellt. Der gesamte Code ist modular[^32] aufgebaut und in diesem GitLab-Repository versioniert. Das Terraform State File wird zentral in einem Azure Blob Storage Container gespeichert, um eine konsistente und nachvollziehbare Verwaltung der Infrastruktur zu gewährleisten.
 
 Die Camunda Container Instance ist über eine öffentliche IP-Adresse direkt aus dem Internet erreichbar. Diese bewusste Architekturentscheidung für die Entwicklungs- und Testumgebung vereinfacht das Setup erheblich, da weder ein Application Gateway noch VNet-Peering oder Private DNS Zones erforderlich sind. Der Container ist über den FQDN `camunda-dev-marlob.northeurope.azurecontainer.io` auf Port 8080 zugänglich.
 
@@ -575,7 +576,7 @@ Für Entwicklungs- und Testzwecke wurde bewusst auf eine komplexere Private-IP-A
 
 ## 4.3 Technischer Prozessablauf
 
-Der automatisierte Bestellprozess für Azure[^1] Subscriptions[^2] ist als End-to-End-Workflow konzipiert, der verschiedene technische Komponenten nahtlos miteinander verbindet. Die folgende Darstellung dient als einfache visualisierung des Ablaufs aus Systemperspektive.
+Der automatisierte Bestellprozess für Azure Subscriptions ist als End-to-End-Workflow konzipiert, der verschiedene technische Komponenten nahtlos miteinander verbindet. Die folgende Darstellung dient als einfache visualisierung des Ablaufs aus Systemperspektive.
 
 ```mermaid
 flowchart TD
@@ -610,7 +611,7 @@ flowchart TD
     style End fill:#e0e0e0
 ```
 
-*Vereinfachter Ablauf des Azure[^1] Subscription[^2] Bestellprozesses.*
+*Vereinfachter Ablauf des Azure Subscription Bestellprozesses.*
 
 &nbsp;
 
@@ -620,7 +621,7 @@ flowchart TD
 
 2. **Genehmigung:** Nach erfolgreicher Validierung startet der Camunda-Prozess mit dem Prozess-Key `SubscriptionOrderProcess_Final`. Das Cloud-Team prüft die Anfrage und genehmigt oder lehnt sie ab. Dieser Schritt stellt sicher, dass nur berechtigte Subscriptions erstellt werden.
 
-3. **Bereitstellung:** Bei Genehmigung wird ein External Task[^5] mit dem Topic `create-azure-subscription` ausgelöst. Der Worker-Container verarbeitet diesen Task asynchron, erstellt die Azure[^1] Subscription[^2] über die Azure[^1] Management API, wendet Governance-Tags an und sendet eine Bestätigung per E-Mail. Im SIMULATION_MODE[^29] wird eine Fake-ID verwendet (kostenlos, für Tests), im REAL_MODE erfolgt die echte Subscription[^2]-Erstellung mit Billing und Tagging.
+3. **Bereitstellung:** Bei Genehmigung wird ein External Task[^3] mit dem Topic `create-azure-subscription` ausgelöst. Der Worker-Container verarbeitet diesen Task asynchron, erstellt die Azure Subscription über die Azure Management API, wendet Governance-Tags an und sendet eine Bestätigung per E-Mail. Im SIMULATION_MODE[^27] wird eine Fake-ID verwendet (kostenlos, für Tests), im REAL_MODE erfolgt die echte Subscription-Erstellung mit Billing und Tagging.
 
 Diese Architektur trennt Frontend, Validierung, Prozessorchestrierung und Azure-Integration sauber voneinander und ermöglicht flexible Anpassungen einzelner Komponenten.
 
@@ -698,23 +699,23 @@ Die folgende Übersicht zeigt die Kernkomponenten des Systems, deren technologis
 | Komponente | Technologie | Kernaufgabe | Dokumentation |
 |-----------|-------------|-------------|---------------|
 | **Bootstrap** | OpenTofu + Azure AD | Einmalige Einrichtung: Service Principal, Berechtigungen, State Backend | [bootstrap/README.md](bootstrap/README.md) |
-| **Infrastructure** | OpenTofu/Terraform[^6] | Automatisierte Bereitstellung aller Azure[^1]-Ressourcen (Container, Network, Storage, Security) | [infra/README.md](infra/README.md) |
-| **Camunda Engine** | Docker[^15] + Camunda[^3] 7.23 | Prozess-Orchestrierung, REST-API[^8], Tasklist usw. | [docker/README.md](docker/README.md) |
-| **BPMN Prozesse** | BPMN[^4] 2.0 | Geschäftslogik: Validierung[^30] → Genehmigung[^31] → Bereitstellung → Benachrichtigung | [processes/README.md](processes/README.md) |
-| **Python Worker** | FastAPI[^18] + Azure[^1] SDK | Asynchrone Task-Verarbeitung, Azure[^1]-Integration, Retry-Logik, E-Mail-Versand | [app/README.md](app/README.md) |
+| **Infrastructure** | OpenTofu/Terraform | Automatisierte Bereitstellung aller Azure-Ressourcen (Container, Network, Storage, Security) | [infra/README.md](infra/README.md) |
+| **Camunda Engine** | Docker[^13] + Camunda 7.23 | Prozess-Orchestrierung, REST-API[^6], Tasklist usw. | [docker/README.md](docker/README.md) |
+| **BPMN Prozesse** | BPMN[^2] 2.0 | Geschäftslogik: Validierung[^28] → Genehmigung[^29] → Bereitstellung → Benachrichtigung | [processes/README.md](processes/README.md) |
+| **Python Worker** | FastAPI[^16] + Azure SDK | Asynchrone Task-Verarbeitung, Azure-Integration, Retry-Logik, E-Mail-Versand | [app/README.md](app/README.md) |
 | **Frontend** | HTML/CSS/JavaScript | Benutzeroberfläche für Bestellformular, REST-Integration mit Camunda | [frontend/README.md](frontend/README.md) |
 
 **Architekturprinzipien:**
-- **Separation of Concerns:** Klare Trennung von Orchestrierung (Camunda[^3]), Ausführung (Worker[^9]) und Darstellung (Frontend).
-- **External Task Pattern[^5]:** Abtrennung zwischen Prozess-Engine und Ausführungslogik ermöglicht unabhängige Skalierung und Fehlerbehandlung.
-- **Infrastructure as Code[^7]:** Vollständig automatisiertes, versioniertes und reproduzierbares Infrastruktur-Management.
-- **Security by Design:** Secrets in Azure[^1] Key Vault[^10], Managed Identity[^11] für Authentifizierung, keine Credentials im Code.
+- **Separation of Concerns:** Klare Trennung von Orchestrierung (Camunda), Ausführung (Worker[^7]) und Darstellung (Frontend).
+- **External Task Pattern:** Abtrennung zwischen Prozess-Engine und Ausführungslogik ermöglicht unabhängige Skalierung und Fehlerbehandlung.
+- **Infrastructure as Code[^5]:** Vollständig automatisiertes, versioniertes und reproduzierbares Infrastruktur-Management.
+- **Security by Design:** Secrets in Azure Key Vault[^8], Managed Identity[^9] für Authentifizierung, keine Credentials im Code.
 
 &nbsp;
 
 ## 5.3 Deployment-Workflow
 
-Das System wird über eine vollautomatisierte GitLab[^28] CI/CD-Pipeline[^14] bereitgestellt. Der Deployment-Prozess folgt einer definierten Abfolge von Stages, die sicherstellt, dass Infrastruktur, Anwendungskomponenten und Prozessdefinitionen in der korrekten Reihenfolge deployed werden.
+Das System wird über eine vollautomatisierte GitLab CI/CD-Pipeline[^12] bereitgestellt. Der Deployment-Prozess folgt einer definierten Abfolge von Stages, die sicherstellt, dass Infrastruktur, Anwendungskomponenten und Prozessdefinitionen in der korrekten Reihenfolge deployed werden.
 
 **Deployment-Reihenfolge:**
 
@@ -728,7 +729,7 @@ Das System wird über eine vollautomatisierte GitLab[^28] CI/CD-Pipeline[^14] be
 
 5. **Health-Check:** Automatische Überprüfung der Systemverfügbarkeit und Konnektivität
 
-Die Pipeline wurde bewusst für manuelles Triggering konfiguriert und wird nicht automatisch bei Push auf den `main`-Branch ausgelöst. Durch die GitLab[^28]-Variable `TRIGGER_PIPELINE` kann die Pipeline gezielt über die GitLab[^28]-UI gestartet werden, wodurch eine kontrollierte Deployment-Steuerung ermöglicht und unnötige vollständige Pipeline-Durchläufe vermieden werden.
+Die Pipeline wurde bewusst für manuelles Triggering konfiguriert und wird nicht automatisch bei Push auf den `main`-Branch ausgelöst. Durch die GitLab[^26]-Variable `TRIGGER_PIPELINE` kann die Pipeline gezielt über die GitLab-UI gestartet werden, wodurch eine kontrollierte Deployment-Steuerung ermöglicht und unnötige vollständige Pipeline-Durchläufe vermieden werden.
 
 **Wichtige Pipeline-Stages:**
 
@@ -760,7 +761,7 @@ Der folgende Ablauf zeigt, wie eine Bestellung vom Benutzer durch das System fli
 9. Worker meldet Erfolg/Fehler an Camunda zurück und **versendet Bestätigungs-E-Mail**
 10. Prozessinstanz wird abgeschlossen und archiviert
 
-Dieser Ablauf nutzt das **External Task Pattern[^5]**, das eine robuste, fehlertolerante Verarbeitung mit automatischen Retries und Exponential Backoff[^32] ermöglicht. Technische Details zur Implementierung sind in [app/README.md](app/README.md) und [processes/README.md](processes/README.md) dokumentiert.
+Dieser Ablauf nutzt das **External Task Pattern**, das eine robuste, fehlertolerante Verarbeitung mit automatischen Retries und Exponential Backoff[^30] ermöglicht. Technische Details zur Implementierung sind in [app/README.md](app/README.md) und [processes/README.md](processes/README.md) dokumentiert.
 
 &nbsp;
 
@@ -768,7 +769,7 @@ Dieser Ablauf nutzt das **External Task Pattern[^5]**, das eine robuste, fehlert
 
 Dieses Kapitel beschreibt das Testkonzept für den Proof of Concept. Die Tests belegen, dass der End-to-End-Prozess (Frontend → Camunda → Worker/SMTP → Azure) technisch funktioniert, Fehlerzustände korrekt behandelt werden und die Infrastruktur reproduzierbar bereitgestellt werden kann. Alle Tests laufen in der Stage-Umgebung mit aktiviertem `SIMULATION_MODE`, um Kosten und Seiteneffekte zu vermeiden.
 
-**ℹ️ Hinweis:** In GitLab[^28] kann es vorkommen, dass GIFs nicht korrekt angezeigt werden oder pausiert wirken. Bitte die Seite neu laden oder alternativ einen anderen Browser verwenden.
+**ℹ️ Hinweis:** In GitLab kann es vorkommen, dass GIFs nicht korrekt angezeigt werden oder pausiert wirken. Bitte die Seite neu laden oder alternativ einen anderen Browser verwenden.
 
 &nbsp;
 
@@ -811,12 +812,12 @@ flowchart TD
 
 &nbsp;
 
-| Testfall 3 | CSRF[^13]-Schutz für Camunda[^3] REST API[^8] |
+| Testfall 3 | CSRF[^11]-Schutz für Camunda REST API |
 |------------------------|----------------------------------------------------------------------------------------------------------------------------------|
 | Voraussetzungen        | - Camunda REST API aktiv<br>- CORS & CSRF konfiguriert |
 | Erwartetes Ergebnis    | POST ohne CSRF-Token wird abgelehnt (403 Forbidden); mit Token funktioniert Prozessstart (200 OK). |
 | Testablauf             | 1. POST ohne Token<br>2. Token holen <br>3. Cookies prüfen<br>4. POST mit Token erneut versuchen |
-| Effektives Ergebnis    | POST ohne Token gab **200 OK** zurück (nicht 403), keine XSRF-TOKEN Cookies in Response, CSRF[^13]-Schutz nicht aktiv. |
+| Effektives Ergebnis    | POST ohne Token gab **200 OK** zurück (nicht 403), keine XSRF-TOKEN Cookies in Response, CSRF-Schutz nicht aktiv. |
 | Screenshot / Logfiles | ![Testcase3](img/Testcase3.gif)<br>*Negativtest: Post ohne Token* |
 | Problemstellungen      | CSRF-Schutz ist in Camunda-Konfiguration nicht aktiv. Security-Risiko: REST API akzeptiert POST/PUT/DELETE ohne Token-Validierung. |
 | Testergebnis           | ❌ Fehlgeschlagen |
@@ -938,26 +939,26 @@ __Erfolgreiche Testfälle:__
 
 __Kritischer Befund: CSRF-Schutz (Testfall 3)__
 
-**Sicherheitslücke entdeckt:** Die Camunda[^3] REST-API[^8] validiert CSRF[^13]-Tokens nicht korrekt. POST/PUT/DELETE-Requests werden ohne Token akzeptiert (HTTP 200 statt 403). Dies ermöglicht theoretisch Cross-Site Request Forgery Attacken.
+**Sicherheitslücke entdeckt:** Die Camunda REST-API validiert CSRF-Tokens nicht korrekt. POST/PUT/DELETE-Requests werden ohne Token akzeptiert (HTTP 200 statt 403). Dies ermöglicht theoretisch Cross-Site Request Forgery Attacken.
 
 __Fazit:__
 
-Das System ist funktionsfähig und stabil. Die Architektur (Separation of Concerns, External Task Pattern[^5], IaC[^7]) bewährt sich in der Praxis. Nach Behebung der CSRF[^13]-Sicherheitslücke sowie der Einrichtung einer HTTPS-Verbindung mit Zugriff ausschliesslich über ein Application Gateway[^19] mit entsprechender WAF[^20] ist das System soweit produktionsreif für den betrieblichen Einsatz.
+Das System ist funktionsfähig und stabil. Die Architektur (Separation of Concerns, External Task Pattern, IaC) bewährt sich in der Praxis. Nach Behebung der CSRF-Sicherheitslücke sowie der Einrichtung einer HTTPS-Verbindung mit Zugriff ausschliesslich über ein Application Gateway[^17] mit entsprechender WAF[^18] ist das System soweit produktionsreif für den betrieblichen Einsatz.
 
 
 # 7 Projektabschluss
 
 ## 7.1 Technisches Fazit
 
-Die technische Umsetzung des Projekts hat gezeigt, dass die gewählte Architektur und der Technologie-Stack für den Einsatz in einer produktiven Umgebung grundsätzlich geeignet sind. Die Entkopplung von Prozessorchestrierung (Camunda[^3]) und Ausführungslogik (Standalone‑Worker[^9]) durch das External‑Task‑Pattern[^5] hat sich als robuste und zukunftsfähige Lösung erwiesen. Dieses Pattern ermöglicht eine fehlertolerante Verarbeitung mit automatischen Retries, Exponential Backoff[^32] und klarer Fehlerbehandlung. Die asynchrone Verarbeitung durch den Python Worker[^9] erlaubt zudem eine unabhängige Skalierung und Wartung der einzelnen Komponenten, ohne dass die Prozess-Engine beeinträchtigt wird. 
+Die technische Umsetzung des Projekts hat gezeigt, dass die gewählte Architektur und der Technologie-Stack für den Einsatz in einer produktiven Umgebung grundsätzlich geeignet sind. Die Entkopplung von Prozessorchestrierung (Camunda) und Ausführungslogik (Standalone‑Worker) durch das External‑Task‑Pattern hat sich als robuste und zukunftsfähige Lösung erwiesen. Dieses Pattern ermöglicht eine fehlertolerante Verarbeitung mit automatischen Retries, Exponential Backoff und klarer Fehlerbehandlung. Die asynchrone Verarbeitung durch den Python Worker erlaubt zudem eine unabhängige Skalierung und Wartung der einzelnen Komponenten, ohne dass die Prozess-Engine beeinträchtigt wird. 
 
-Die vollständige Automatisierung der Infrastruktur mit OpenTofu (Terraform[^6]) hat sich auch wenn es lange gebraucht hat zu entwicklen, als äusserst Gewinnbringend herausgestellt. Die modulare Strukturierung in Bootstrap, Infrastruktur und Anwendungskomponenten ermöglicht eine klare Trennung der Verantwortlichkeiten und erhöht die Nachvollziehbarkeit erheblich. In kombination mit dem zentralen State-Management[^33] über den Azure[^1] Blob Storage werden Konflikte verhindert und eine konsistente Verwaltung des Infrastrukturstatus sichergestellt. Diese Kombination aus Infrastructure as Code[^7] und versionskontrolliertem Deployment bildet das Rückgrat der gesamten Lösung.
+Die vollständige Automatisierung der Infrastruktur mit OpenTofu (Terraform) hat sich auch wenn es lange gebraucht hat zu entwicklen, als äusserst Gewinnbringend herausgestellt. Die modulare Strukturierung in Bootstrap, Infrastruktur und Anwendungskomponenten ermöglicht eine klare Trennung der Verantwortlichkeiten und erhöht die Nachvollziehbarkeit erheblich. In kombination mit dem zentralen State-Management[^31] über den Azure Blob Storage werden Konflikte verhindert und eine konsistente Verwaltung des Infrastrukturstatus sichergestellt. Diese Kombination aus Infrastructure as Code und versionskontrolliertem Deployment bildet das Rückgrat der gesamten Lösung.
 
-Im Bereich Security und Secret-Management hat sich die Kombination aus Managed Identities[^11], Azure[^1] Key Vault[^10] und GitLab[^28] Secrets als sicheres Konzept bewährt. Durch den konsequenten Verzicht auf hartcodierte Credentials im Quellcode und die zentrale Verwaltung sämtlicher Secrets in Azure[^1] Key Vault[^10] wird das Sicherheitsrisiko minimiert. Die Authentifizierung über Managed Identity[^11] eliminiert die Notwendigkeit manueller Secret-Rotation und reduziert die Angriffsfläche erheblich.
+Im Bereich Security und Secret-Management hat sich die Kombination aus Managed Identities, Azure Key Vault und GitLab Secrets als sicheres Konzept bewährt. Durch den konsequenten Verzicht auf hartcodierte Credentials im Quellcode und die zentrale Verwaltung sämtlicher Secrets in Azure Key Vault wird das Sicherheitsrisiko minimiert. Die Authentifizierung über Managed Identity eliminiert die Notwendigkeit manueller Secret-Rotation und reduziert die Angriffsfläche erheblich.
 
-Die vollautomatisierte GitLab[^28] CI/CD-Pipeline[^14] stellt sicher, dass Infrastruktur, Container-Images und BPMN[^4]-Prozesse konsistent und nachvollziehbar bereitgestellt werden. Die definierten Stages (Validate, Apply, Build, Deploy, Health-Check) garantieren eine strukturierte Deployment-Reihenfolge und ermöglichen frühzeitige Fehlererkennnung. Der SIMULATION_MODE[^29] erwies sich dabei als besonders wertvoll für schnelle, kosteneffiziente End-to-End-Tests[^35], ohne dass echte Azure[^1]-Ressourcen provisioniert werden mussten. Die durchgeführten Tests belegen eine Testabschlussrate von 90%, wobei 9 von 10 Testfällen erfolgreich waren. Der einzige fehlgeschlagene Test betraf den CSRF[^13]-Schutz und wurde bereits identifiziert und dokumentiert.
+Die vollautomatisierte GitLab CI/CD-Pipeline stellt sicher, dass Infrastruktur, Container-Images und BPMN-Prozesse konsistent und nachvollziehbar bereitgestellt werden. Die definierten Stages (Validate, Apply, Build, Deploy, Health-Check) garantieren eine strukturierte Deployment-Reihenfolge und ermöglichen frühzeitige Fehlererkennnung. Der SIMULATION_MODE erwies sich dabei als besonders wertvoll für schnelle, kosteneffiziente End-to-End-Tests[^33], ohne dass echte Azure-Ressourcen provisioniert werden mussten. Die durchgeführten Tests belegen eine Testabschlussrate von 90%, wobei 9 von 10 Testfällen erfolgreich waren. Der einzige fehlgeschlagene Test betraf den CSRF-Schutz und wurde bereits identifiziert und dokumentiert.
 
-Während der Umsetzung haben sich einige technische Herausforderungen ergeben, die wertvolle Erkenntnisse lieferten. Die CORS[^12]- und CSRF[^13]-Konfiguration zwischen Frontend und Camunda[^3] erforderte eine präzise Abstimmung, was zu einem tieferen Verständnis der Security-Mechanismen führte. Die Umstellung von Docker[^15] Hub auf Azure[^1] Container Registry[^16] aufgrund von Rate Limits zeigte die Wichtigkeit der frühzeitigen Identifikation externer Abhängigkeiten. Die Balance zwischen Pipeline-Sicherheit und Development-Geschwindigkeit, also zwischen lokalem Testen und zentraler Pipeline-Ausführung, ist ein bewusster Trade-off, der dokumentiert und akzeptiert wurde.
+Während der Umsetzung haben sich einige technische Herausforderungen ergeben, die wertvolle Erkenntnisse lieferten. Die CORS[^10]- und CSRF-Konfiguration zwischen Frontend und Camunda erforderte eine präzise Abstimmung, was zu einem tieferen Verständnis der Security-Mechanismen führte. Die Umstellung von Docker Hub auf Azure Container Registry[^14] aufgrund von Rate Limits zeigte die Wichtigkeit der frühzeitigen Identifikation externer Abhängigkeiten. Die Balance zwischen Pipeline-Sicherheit und Development-Geschwindigkeit, also zwischen lokalem Testen und zentraler Pipeline-Ausführung, ist ein bewusster Trade-off, der dokumentiert und akzeptiert wurde.
 
 Die modulare Architektur mit klaren Schnittstellen ermöglicht eine flexible Erweiterung des Systems. Neue External Task Topics können problemlos hinzugefügt werden, zusätzliche Genehmigungsschritte lassen sich im BPMN-Modell integrieren, und die Infrastruktur kann durch Anpassung der Terraform-Module erweitert werden. Insgesamt demonstriert das Projekt erfolgreich, dass eine vollständig automatisierte, cloud-native Lösung für die Bereitstellung von Azure Subscriptions technisch umsetzbar ist. Die gewählte Architektur bietet eine solide Grundlage für den produktiven Einsatz und zukünftige Erweiterungen.
 
@@ -966,15 +967,15 @@ Die modulare Architektur mit klaren Schnittstellen ermöglicht eine flexible Erw
 
 Dieses Projekt war für mich technisch eine der grössten Herausforderungen, denen ich mich bisher gestellt habe. Es war das erste Mal, dass ich mich mit Frontend-Entwicklung, Prozessmodellierung mit BPMN und der Arbeit mit REST-APIs auseinandersetzte. Jeder dieser Bereiche brachte seine eigenen Komplexitäten mit sich, und die Kombination aller drei Aspekte in einem einzigen Projekt stellte mich wiederholt vor scheinbar unüberwindbare Hürden. Es gab Momente, in denen ich das Gefühl hatte, nicht mehr weiterzukommen und festzustecken. Doch gerade in diesen Situationen habe ich gelernt, wie wichtig es ist, nicht aufzugeben und bewusst einen oder zwei Schritte zurückzugehen, bevor man wieder einen nach vorne macht.
 
-Die iterative Vorgehensweise nach SCRUM[^22] hat mir dabei enorm geholfen. Sie zwang mich dazu, Risiken früh zu erkennen, mich auf ein funktionsfähiges MVP[^36] zu konzentrieren und nicht in Perfektionismus zu verfallen. Wenn ich merkte, dass ein technischer Ansatz in eine Sackgasse führte, habe ich gelernt, zurückzutreten, die Situation neu zu bewerten und einen alternativen Weg zu suchen. Diese Fähigkeit, flexibel zu bleiben und Rückschritte als Teil des Lernprozesses zu akzeptieren, hat mich persönlich stark weiterentwickelt.
+Die iterative Vorgehensweise nach SCRUM hat mir dabei enorm geholfen. Sie zwang mich dazu, Risiken früh zu erkennen, mich auf ein funktionsfähiges MVP zu konzentrieren und nicht in Perfektionismus zu verfallen. Wenn ich merkte, dass ein technischer Ansatz in eine Sackgasse führte, habe ich gelernt, zurückzutreten, die Situation neu zu bewerten und einen alternativen Weg zu suchen. Diese Fähigkeit, flexibel zu bleiben und Rückschritte als Teil des Lernprozesses zu akzeptieren, hat mich persönlich stark weiterentwickelt.
 
-Besonders herausfordernd war die Arbeit mit dem Frontend und der Integration über REST-APIs[^8]. Als jemand, der sich bisher hauptsächlich auf Backend-Technologien konzentriert hat, war es zunächst frustrierend, mit HTML, CSS, JavaScript und der Browser-Kommunikation zu kämpfen. Themen wie CORS[^12], CSRF[^13]-Token und asynchrone Requests waren für mich völlig neu. Ähnlich verhielt es sich mit der BPMN[^4]-Prozessmodellierung, die Logik eines Geschäftsprozesses in einem grafischen Modell abzubilden und dieses dann technisch mit Camunda[^3] umzusetzen, erforderte ein komplett neues Denkmuster. Doch gerade diese Herausforderungen haben mir gezeigt, wie wichtig es ist, aus der eigenen Komfortzone herauszutreten.
+Besonders herausfordernd war die Arbeit mit dem Frontend und der Integration über REST-APIs. Als jemand, der sich bisher hauptsächlich auf Backend-Technologien konzentriert hat, war es zunächst frustrierend, mit HTML, CSS, JavaScript und der Browser-Kommunikation zu kämpfen. Themen wie CORS, CSRF-Token und asynchrone Requests waren für mich völlig neu. Ähnlich verhielt es sich mit der BPMN-Prozessmodellierung, die Logik eines Geschäftsprozesses in einem grafischen Modell abzubilden und dieses dann technisch mit Camunda umzusetzen, erforderte ein komplett neues Denkmuster. Doch gerade diese Herausforderungen haben mir gezeigt, wie wichtig es ist, aus der eigenen Komfortzone herauszutreten.
 
 Rückblickend bin ich extrem dankbar, dass ich mich für dieses Projekt entschieden habe. Ich konnte unglaublich viel lernen, nicht nur technisch, sondern auch in Bezug auf Problemlösungskompetenz, Durchhaltevermögen und strukturiertes Arbeiten. Die Erkenntnis, dass klare Schnittstellen zwischen Frontend, Backend und Prozess-Engine sowie ein schlankes, verständliches BPMN-Modell entscheidend für Wartbarkeit und Erweiterbarkeit sind, werde ich in zukünftigen Projekten definitiv mitnehmen. Auch wenn es zeitweise sehr anstrengend war und ich oft an meine Grenzen gestossen bin, hat sich der Aufwand gelohnt. Dieses Projekt hat mich nicht nur fachlich, sondern auch persönlich ein grosses Stück vorangebracht.
 
 ## 7.3 Mögliche Weiterentwicklung
 
-Für eine produktive Bereitstellung stehen vor allem die Security und Betriebsstabilität im Vordergrund. Das Frontend sollte über strikte CSP-Header nur vertrauenswürdige JavaScript-Quellen zulassen, E-Mail-Adressen serverseitig validieren und Rate-Limiting gegen übermässige Requests pro Benutzer erzwingen. Jeglicher Traffic soll ausserdem ausschliesslich über HTTPS geführt werden. Zudem sollte für den produktiven Einsatz die Verbindung via Application Gateway mit entsprechender WAF abgesichert werden. Die aktuelle Konfiguration nutzt öffentliche IPs für den Container, das erhöht die Angriffsfläche (keine vorgelagerte WAF[^20], keine Private Endpoints, schwierigeres IP-Restricting) und ist daher für Produktion nicht empfehlenswert. Für den Webzugriff bietet sich eine Azure[^1] Static Web App mit erzwungenem HTTPS an, während die Camunda[^3]-Instanz durch einen aktiven CSRF[^13]-Filter abgesichert werden sollte. Zugriff auf das Frontend kann zusätzlich über Entra ID[^21] Gruppen eingeschränkt werden, sodass z. B. nur IT-Verantwortliche des jeweiligen Instituts Subscriptions[^2] bestellen dürfen. Auf Datenbankseite sind in Produktion mehrere Verfügbarkeitszonen vorzusehen. UX-seitig lohnen sich Formularoptimierungen mit der Möglichkeit, die Sprache zu wechseln (Englisch/Deutsch) sowie erweiterte Genehmigungswege (z. B. Institutsleitung, Kostenstellenverantwortliche usw.), um Governance-Anforderungen besser abzudecken. Ergänzend sollte eine Benachrichtigung für abgelehnte Bestellungen implementiert werden, damit Antragstellende auch im Rejection-Fall per E-Mail informiert werden.
+Für eine produktive Bereitstellung stehen vor allem die Security und Betriebsstabilität im Vordergrund. Das Frontend sollte über strikte CSP-Header nur vertrauenswürdige JavaScript-Quellen zulassen, E-Mail-Adressen serverseitig validieren und Rate-Limiting gegen übermässige Requests pro Benutzer erzwingen. Jeglicher Traffic soll ausserdem ausschliesslich über HTTPS geführt werden. Zudem sollte für den produktiven Einsatz die Verbindung via Application Gateway mit entsprechender WAF abgesichert werden. Die aktuelle Konfiguration nutzt öffentliche IPs für den Container, das erhöht die Angriffsfläche (keine vorgelagerte WAF, keine Private Endpoints, schwierigeres IP-Restricting) und ist daher für Produktion nicht empfehlenswert. Für den Webzugriff bietet sich eine Azure Static Web App mit erzwungenem HTTPS an, während die Camunda-Instanz durch einen aktiven CSRF-Filter abgesichert werden sollte. Zugriff auf das Frontend kann zusätzlich über Entra ID[^19] Gruppen eingeschränkt werden, sodass z. B. nur IT-Verantwortliche des jeweiligen Instituts Subscriptions bestellen dürfen. Auf Datenbankseite sind in Produktion mehrere Verfügbarkeitszonen vorzusehen. UX-seitig lohnen sich Formularoptimierungen mit der Möglichkeit, die Sprache zu wechseln (Englisch/Deutsch) sowie erweiterte Genehmigungswege (z. B. Institutsleitung, Kostenstellenverantwortliche usw.), um Governance-Anforderungen besser abzudecken. Ergänzend sollte eine Benachrichtigung für abgelehnte Bestellungen implementiert werden, damit Antragstellende auch im Rejection-Fall per E-Mail informiert werden.
 
 # 8 Schlusswort
 
@@ -998,78 +999,74 @@ Diese Arbeit ist mehr als nur ein technisches Projekt. Sie ist ein Beweis dafür
 
 ## 8.2 Glossar
 
-[^1]: __Azure__ ist die Cloud-Plattform von Microsoft, die Dienste wie Subscriptions, Virtual Machines, Container, Datenbanken und vieles mehr bereitstellt.
+[^1]: __Azure Subscription__ ist ein Abrechnungs- und Verwaltungscontainer in Azure. Sie enthält Ressourcen und definiert Grenzen für Kosten, RBAC und Governance.
 
-[^2]: __Azure Subscription__ ist ein Abrechnungs- und Verwaltungscontainer in Azure. Sie enthält Ressourcen und definiert Grenzen für Kosten, RBAC und Governance.
+[^2]: __BPMN (Business Process Model and Notation)__ ist ein Standard-Format zur grafischen Modellierung von Geschäftsprozessen. Es ermöglicht eine präzise Beschreibung von Prozessabläufen.
 
-[^3]: __Camunda__ ist eine Open-Source-Plattform zur Prozessautomatisierung und Workflow-Orchestrierung. Sie ermöglicht die Modellierung und Ausführung von BPMN-Prozessen.
+[^3]: __External Task Pattern__ ist ein Architekturmuster in Camunda, bei dem die Prozess-Engine (Camunda) und die Ausführungslogik (Worker) entkoppelt sind. Der Worker pollt asynchron nach Aufgaben.
 
-[^4]: __BPMN (Business Process Model and Notation)__ ist ein Standard-Format zur grafischen Modellierung von Geschäftsprozessen. Es ermöglicht eine präzise Beschreibung von Prozessabläufen.
+[^4]: __Terraform / OpenTofu__ ist ein Infrastructure as Code Tool zur automatisierten Bereitstellung und Verwaltung von Cloud-Infrastruktur. Code wird versioniert und reproduzierbar deployed.
 
-[^5]: __External Task Pattern__ ist ein Architekturmuster in Camunda, bei dem die Prozess-Engine (Camunda) und die Ausführungslogik (Worker) entkoppelt sind. Der Worker pollt asynchron nach Aufgaben.
+[^5]: __Infrastructure as Code (IaC)__ ist ein Konzept, bei dem Infrastruktur vollständig mit Code definiert, versioniert und automatisiert bereitgestellt wird.
 
-[^6]: __Terraform / OpenTofu__ ist ein Infrastructure as Code Tool zur automatisierten Bereitstellung und Verwaltung von Cloud-Infrastruktur. Code wird versioniert und reproduzierbar deployed.
+[^6]: __REST API (Representational State Transfer)__ ist eine webbasierte Schnittstelle, über die Systeme Daten austauschen können. Sie nutzt Standard-HTTP-Methoden (GET, POST, PUT, DELETE).
 
-[^7]: __Infrastructure as Code (IaC)__ ist ein Konzept, bei dem Infrastruktur vollständig mit Code definiert, versioniert und automatisiert bereitgestellt wird.
+[^7]: __Python Worker__ ist eine eigenständige Anwendung, die External Tasks von Camunda verarbeitet. Sie führt geschäftslogische Operationen wie Azure-Subscriptions-Erstellung oder Email-Versand durch.
 
-[^8]: __REST API (Representational State Transfer)__ ist eine webbasierte Schnittstelle, über die Systeme Daten austauschen können. Sie nutzt Standard-HTTP-Methoden (GET, POST, PUT, DELETE).
+[^8]: __Azure Key Vault__ ist ein Dienst zur sicheren Verwaltung von Secrets (Passwörter, API-Keys, Zertifikate). Er verhindert, dass Secrets im Code hardcodiert werden.
 
-[^9]: __Python Worker__ ist eine eigenständige Anwendung, die External Tasks von Camunda verarbeitet. Sie führt geschäftslogische Operationen wie Azure-Subscriptions-Erstellung oder Email-Versand durch.
+[^9]: __Managed Identity__ ist ein sicherer Authentifizierungsmechanismus in Azure, bei dem eine Anwendung ohne Passwort auf andere Azure-Ressourcen zugreift. Azure verwaltet die Credentials automatisch.
 
-[^10]: __Azure Key Vault__ ist ein Dienst zur sicheren Verwaltung von Secrets (Passwörter, API-Keys, Zertifikate). Er verhindert, dass Secrets im Code hardcodiert werden.
+[^10]: __CORS (Cross-Origin Resource Sharing)__ ist ein Sicherheitsmechanismus, der definiert, welche Webseiten JavaScript-Requests gegen ein Server-API machen dürfen.
 
-[^11]: __Managed Identity__ ist ein sicherer Authentifizierungsmechanismus in Azure, bei dem eine Anwendung ohne Passwort auf andere Azure-Ressourcen zugreift. Azure verwaltet die Credentials automatisch.
+[^11]: __CSRF (Cross-Site Request Forgery)__ ist ein Sicherheitsangriff, bei dem ein Angreifer dem Benutzer eine manipulierte Anfrage unterjubelt. CSRF-Token schützen davor.
 
-[^12]: __CORS (Cross-Origin Resource Sharing)__ ist ein Sicherheitsmechanismus, der definiert, welche Webseiten JavaScript-Requests gegen ein Server-API machen dürfen.
+[^12]: __GitLab CI/CD Pipeline__ ist ein automatisierter Workflow in GitLab, der bei Code-Changes automatisch Tests ausführt und Deployments durchführt.
 
-[^13]: __CSRF (Cross-Site Request Forgery)__ ist ein Sicherheitsangriff, bei dem ein Angreifer dem Benutzer eine manipulierte Anfrage unterjubelt. CSRF-Token schützen davor.
+[^13]: __Docker__ ist eine Container-Plattform, die Anwendungen mit allen Abhängigkeiten in isolierten Containern verpackt. Dies ermöglicht konsistente Ausführung in verschiedenen Umgebungen.
 
-[^14]: __GitLab CI/CD Pipeline__ ist ein automatisierter Workflow in GitLab, der bei Code-Changes automatisch Tests ausführt und Deployments durchführt.
+[^14]: __Azure Container Registry (ACR)__ ist ein privates Docker-Registrierungszentrum in Azure. Es speichert Container-Images und verwaltet deren Versionen.
 
-[^15]: __Docker__ ist eine Container-Plattform, die Anwendungen mit allen Abhängigkeiten in isolierten Containern verpackt. Dies ermöglicht konsistente Ausführung in verschiedenen Umgebungen.
+[^15]: __SMTP (Simple Mail Transfer Protocol)__ ist ein Protokoll zum Versand von E-Mails. Es wird vom Python Worker genutzt, um Benachrichtigungen zu versenden.
 
-[^16]: __Azure Container Registry (ACR)__ ist ein privates Docker-Registrierungszentrum in Azure. Es speichert Container-Images und verwaltet deren Versionen.
+[^16]: __FastAPI__ ist ein modernes Python-Framework zur Erstellung von REST-APIs. Es ist performant, typsicher und einfach zu verwenden.
 
-[^17]: __SMTP (Simple Mail Transfer Protocol)__ ist ein Protokoll zum Versand von E-Mails. Es wird vom Python Worker genutzt, um Benachrichtigungen zu versenden.
+[^17]: __Application Gateway__ ist ein Load Balancer und Reverse Proxy in Azure. Er verteilt Anfragen auf Backend-Systeme und kann WAF-Schutz bieten.
 
-[^18]: __FastAPI__ ist ein modernes Python-Framework zur Erstellung von REST-APIs. Es ist performant, typsicher und einfach zu verwenden.
+[^18]: __WAF (Web Application Firewall)__ ist ein Sicherheitsmechanismus, der HTTP-Requests analysiert und schädliche Anfragen blockiert (SQL Injection, XSS, DDoS etc.).
 
-[^19]: __Application Gateway__ ist ein Load Balancer und Reverse Proxy in Azure. Er verteilt Anfragen auf Backend-Systeme und kann WAF-Schutz bieten.
+[^19]: __Entra ID__ ist das Identity and Access Management System von Microsoft. Es verwaltet Benutzer, Gruppen und Zugriff auf Ressourcen.
 
-[^20]: __WAF (Web Application Firewall)__ ist ein Sicherheitsmechanismus, der HTTP-Requests analysiert und schädliche Anfragen blockiert (SQL Injection, XSS, DDoS etc.).
+[^20]: __SCRUM__ ist eine agile Projektmanagement-Methode, bei der Arbeit in kurzen, iterativen Zyklen (Sprints) von typischerweise 1-4 Wochen durchgeführt wird.
 
-[^21]: __Entra ID__ ist das Identity and Access Management System von Microsoft. Es verwaltet Benutzer, Gruppen und Zugriff auf Ressourcen.
+[^21]: __Sprint__ ist ein festes Zeitfenster im SCRUM (z.B. 2 Wochen), in dem ein Team an einem definierten Satz von User Stories arbeitet.
 
-[^22]: __SCRUM__ ist eine agile Projektmanagement-Methode, bei der Arbeit in kurzen, iterativen Zyklen (Sprints) von typischerweise 1-4 Wochen durchgeführt wird.
+[^22]: __User Story__ ist eine Anforderung, die aus Sicht eines Nutzers formuliert wird (z.B. "Als Mitarbeiter möchte ich eine Subscription bestellen...").
 
-[^23]: __Sprint__ ist ein festes Zeitfenster im SCRUM (z.B. 2 Wochen), in dem ein Team an einem definierten Satz von User Stories arbeitet.
+[^23]: __Definition of Done (DoD)__ sind festgelegte Kriterien, wann eine User Story als vollständig erledigt gilt (Tests geschrieben, Code-Review, dokumentiert etc.).
 
-[^24]: __User Story__ ist eine Anforderung, die aus Sicht eines Nutzers formuliert wird (z.B. "Als Mitarbeiter möchte ich eine Subscription bestellen...").
+[^24]: __Definition of Ready (DoR)__ sind Voraussetzungen, die erfüllt sein müssen, bevor eine User Story bearbeitet werden kann (Anforderung klar, akzeptanzkriterien definiert etc.).
 
-[^25]: __Definition of Done (DoD)__ sind festgelegte Kriterien, wann eine User Story als vollständig erledigt gilt (Tests geschrieben, Code-Review, dokumentiert etc.).
+[^25]: __Jira__ ist ein weit verbreitetes Projektmanagement-Tool, das zur Planung, Verfolgung und Visualisierung von Aufgaben und Sprints verwendet wird.
 
-[^26]: __Definition of Ready (DoR)__ sind Voraussetzungen, die erfüllt sein müssen, bevor eine User Story bearbeitet werden kann (Anforderung klar, akzeptanzkriterien definiert etc.).
+[^26]: __Git / GitLab__ sind ein Versionskontrollsystem (Git) und eine Plattform (GitLab) zur Verwaltung von Quellcode, Zusammenarbeit und Nachverfolgung von Änderungen.
 
-[^27]: __Jira__ ist ein weit verbreitetes Projektmanagement-Tool, das zur Planung, Verfolgung und Visualisierung von Aufgaben und Sprints verwendet wird.
+[^27]: __SIMULATION_MODE__ ist ein Betriebsmodus, bei dem der Worker keine echten Azure-Ressourcen erstellt, sondern Mock-Daten generiert. Dies ermöglicht kostenlose Tests.
 
-[^28]: __Git / GitLab__ sind ein Versionskontrollsystem (Git) und eine Plattform (GitLab) zur Verwaltung von Quellcode, Zusammenarbeit und Nachverfolgung von Änderungen.
+[^28]: __Validation__ ist die Überprüfung von Eingabedaten (z.B. Formularfelder) auf Gültigkeit und Vollständigkeit, bevor der Prozess fortgesetzt wird.
 
-[^29]: __SIMULATION_MODE__ ist ein Betriebsmodus, bei dem der Worker keine echten Azure-Ressourcen erstellt, sondern Mock-Daten generiert. Dies ermöglicht kostenlose Tests.
+[^29]: __Approval__ ist ein Genehmigungsschritt im Prozess, bei dem eine berechtigte Person die Anfrage prüft und genehmigt oder ablehnt.
 
-[^30]: __Validation__ ist die Überprüfung von Eingabedaten (z.B. Formularfelder) auf Gültigkeit und Vollständigkeit, bevor der Prozess fortgesetzt wird.
+[^30]: __Exponential Backoff__ ist eine Retry-Strategie, bei der der zeitliche Abstand zwischen Wiederholungen mit jedem Versuch exponentiell erhöht wird (z.B. 1s, 2s, 4s, 8s).
 
-[^31]: __Approval__ ist ein Genehmigungsschritt im Prozess, bei dem eine berechtigte Person die Anfrage prüft und genehmigt oder ablehnt.
+[^31]: __State-Management__ ist die zentrale Verwaltung des Infrastruktur-Status, typischerweise in einer Datei (Terraform State), um Konflikte und Inkonsistenzen zu vermeiden.
 
-[^32]: __Exponential Backoff__ ist eine Retry-Strategie, bei der der zeitliche Abstand zwischen Wiederholungen mit jedem Versuch exponentiell erhöht wird (z.B. 1s, 2s, 4s, 8s).
+[^32]: __Modularisierung__ beschreibt die Strukturierung des Codes und der Infrastruktur in eigenständige, wiederverwendbare Module mit klaren Verantwortlichkeiten.
 
-[^33]: __State-Management__ ist die zentrale Verwaltung des Infrastruktur-Status, typischerweise in einer Datei (Terraform State), um Konflikte und Inkonsistenzen zu vermeiden.
+[^33]: __End-to-End Test__ ist ein Test, der den kompletten Prozessdurchlauf von Anfang bis Ende durchläuft (Frontend → Camunda → Worker → Azure → Email).
 
-[^34]: __Modularisierung__ beschreibt die Strukturierung des Codes und der Infrastruktur in eigenständige, wiederverwendbare Module mit klaren Verantwortlichkeiten.
+[^34]: __MVP (Minimum Viable Product)__ ist das Minimum an Funktionalität, das notwendig ist, um ein Produkt den ersten Benutzern zu zeigen und Feedback zu erhalten.
 
-[^35]: __End-to-End Test__ ist ein Test, der den kompletten Prozessdurchlauf von Anfang bis Ende durchläuft (Frontend → Camunda → Worker → Azure → Email).
+[^35]: __MLP (Minimum Lovable Product)__ ist eine Weiterentwicklung des MVP, die zusätzlich zur Funktionalität auch eine gute Benutzer-Erfahrung bietet.
 
-[^36]: __MVP (Minimum Viable Product)__ ist das Minimum an Funktionalität, das notwendig ist, um ein Produkt den ersten Benutzern zu zeigen und Feedback zu erhalten.
-
-[^37]: __MLP (Minimum Lovable Product)__ ist eine Weiterentwicklung des MVP, die zusätzlich zur Funktionalität auch eine gute Benutzer-Erfahrung bietet.
-
-[^38]: __MMP (Minimum Marketable Product)__ ist ein Release-Stadium, bei dem das Produkt produktionsreif ist und einen stabilen, zuverlässigen End-to-End-Durchlauf bietet.
+[^36]: __MMP (Minimum Marketable Product)__ ist ein Release-Stadium, bei dem das Produkt produktionsreif ist und einen stabilen, zuverlässigen End-to-End-Durchlauf bietet.
