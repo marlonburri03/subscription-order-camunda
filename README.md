@@ -542,7 +542,7 @@ Für diese Arbeit wurde der Prozessteckbrief grafisch angepasst, damit er sich i
 
 &nbsp;
 
-__Bestellformular__
+## 4.2 Bestellformular
 
 Ein zentrales Element jedes Bestellprozesses ist das Bestellformular, über das die Prozess-Inputs strukturiert und vollständig aufgenommen werden. Das Bestellformular bildet die Schnittstelle zwischen dem Kunden und dem automatisierten Prozess und stellt sicher, dass alle im Prozessteckbrief definierten Eingabedaten korrekt erfasst werden.
 
@@ -559,7 +559,7 @@ Das Formular wird als Camunda Embedded Form zusammen mit dem BPMN-Prozess deploy
 ![Beispielformular](./img/Sample_Order_Form.png)
 *Ein Beispiel Bestellformular für den ersten Draft des Bestellprozesses.*
 
-## 4.2 Architektur
+## 4.3 Architektur
 
 Die Infrastruktur für die Camunda-Anwendung wird vollständig mit OpenTofu (Terraform)[^4] automatisiert aufgebaut und in Microsoft Azure bereitgestellt. Der gesamte Code ist modular[^32] aufgebaut und in diesem GitLab-Repository versioniert. Das Terraform State File wird zentral in einem Azure Blob Storage Container gespeichert, um eine konsistente und nachvollziehbare Verwaltung der Infrastruktur zu gewährleisten.
 
@@ -574,7 +574,7 @@ Für Entwicklungs- und Testzwecke wurde bewusst auf eine komplexere Private-IP-A
 ![Big_Picture](./img/Big_Picture.png)
 *Konzeptionelle Architekturübersicht der Camunda-Infrastruktur in Azure. Die Abbildung zeigt eine mögliche Private-IP-Architektur mit Application Gateway und VNet-Peering. Die tatsächlich implementierte Lösung nutzt eine vereinfachte Public-IP-Konfiguration ohne Gateway und Peering. Details zur tatsächlichen Architektur sind in [infra/README.md](infra/README.md) dokumentiert.*
 
-## 4.3 Technischer Prozessablauf
+## 4.4 Technischer Prozessablauf
 
 Der automatisierte Bestellprozess für Azure Subscriptions ist als End-to-End-Workflow konzipiert, der verschiedene technische Komponenten nahtlos miteinander verbindet. Die folgende Darstellung dient als einfache visualisierung des Ablaufs aus Systemperspektive.
 
@@ -645,7 +645,7 @@ graph TB
     end
     
     subgraph "Prozess-Orchestrierung"
-        C[🐳 Camunda Engine<br/>BPMN Prozesse]
+        C[Camunda Engine<br/>BPMN Prozesse]
     end
     
     subgraph "Ausführungsschicht"
@@ -659,7 +659,7 @@ graph TB
     end
     
     subgraph "Infrastruktur"
-        IaC[📦 OpenTofu/Terraform<br/>Infrastructure as Code]
+        IaC[OpenTofu/Terraform<br/>Infrastructure as Code]
     end
     
     U -->|Füllt aus| F
@@ -688,7 +688,7 @@ graph TB
     style IaC fill:#e8f5e9
 ```
 
-*Die Systemarchitektur zeigt die Hauptkomponenten und deren Interaktionen. Die gestrichelten Linien repräsentieren die initiale Provisionierung durch Infrastructure as Code.*
+*Die Systemarchitektur zeigt die Hauptkomponenten und deren Interaktionen.*
 
 &nbsp;
 
@@ -938,11 +938,9 @@ __Erfolgreiche Testfälle:__
 | 10 | End-to-End | Kompletter Prozessdurchlauf erfolgreich. |
 
 __Kritischer Befund: CSRF-Schutz (Testfall 3)__
-
 **Sicherheitslücke entdeckt:** Die Camunda REST-API validiert CSRF-Tokens nicht korrekt. POST/PUT/DELETE-Requests werden ohne Token akzeptiert (HTTP 200 statt 403). Dies ermöglicht theoretisch Cross-Site Request Forgery Attacken.
 
 __Fazit:__
-
 Das System ist funktionsfähig und stabil. Die Architektur (Separation of Concerns, External Task Pattern, IaC) bewährt sich in der Praxis. Nach Behebung der CSRF-Sicherheitslücke sowie der Einrichtung einer HTTPS-Verbindung mit Zugriff ausschliesslich über ein Application Gateway[^17] mit entsprechender WAF[^18] ist das System soweit produktionsreif für den betrieblichen Einsatz.
 
 
@@ -996,6 +994,15 @@ Diese Arbeit ist mehr als nur ein technisches Projekt. Sie ist ein Beweis dafür
 * Figma (2025, Dezember 15). *Azure Subscription Order Portal (UI Design)*. https://www.figma.com/make/qBXbr2Uz0nmhWWTgEZt1Ts/Azure-Subscription-Order-Portal?node-id=0-1&p=f&t=aRLXdBiggQmeQVb3-0
 * ChatGPT (2025, Dezember 28). *CORS-Web-Fragment-Konfiguration für Tomcat/Camunda*. ChatGPT: https://chatgpt.com
 * ChatGPT (2025, Dezember 28). *Startup-Script für automatisiertes BPMN-Deployment*. ChatGPT: https://chatgpt.com
+* Camunda (2025, Dezember 30). *Camunda 7.23 Documentation - External Tasks and Worker Pattern*. Camunda Official Documentation: https://docs.camunda.org/manual/7.23/user-guide/process-engine/external-tasks/
+* Microsoft Learn (2025, Dezember 30). *Azure Container Registry Documentation - Container Management and Best Practices*. https://learn.microsoft.com/en-us/azure/container-registry/
+* Microsoft Learn (2025, Dezember 30). *Azure Key Vault - Secure Secret Management*. https://learn.microsoft.com/en-us/azure/key-vault/
+* FastAPI Developers (2025, Januar 15). *FastAPI - Modern Python Web Framework for Building REST APIs*. FastAPI Official Documentation: https://fastapi.tiangolo.com/
+* OpenTofu Contributors (2025, Januar 15). *OpenTofu - Open-Source Infrastructure as Code Tool*. OpenTofu Official Documentation: https://opentofu.org/
+* GitLab (2025, Januar 15). *GitLab CI/CD - Continuous Integration and Deployment Documentation*. GitLab Official Documentation: https://docs.gitlab.com/ee/ci/
+* Docker (2025, Januar 15). *Docker Documentation - Container Platform and Container Runtime*. Docker Official Documentation: https://docs.docker.com/
+* Microsoft Learn (2025, Januar 15). *Azure CLI Documentation - Command-Line Interface for Azure Resource Management*. https://learn.microsoft.com/en-us/cli/azure/
+* Python Software Foundation (2025, Januar 15). *Azure SDK for Python - Python Library for Azure Services*. https://learn.microsoft.com/en-us/python/api/
 
 ## 8.2 Glossar
 
