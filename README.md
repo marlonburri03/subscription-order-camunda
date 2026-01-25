@@ -293,27 +293,11 @@ Abgeschlossene User Storys:
 ![Sprint0Review](img/Sprint0Review.png)  
 *Screenshot von meiner Timeline nach dem Sprint 0.*
 
-#### Risikoverlauf Sprint 0 (Baseline - Risk Matrix)
+__Risikoverlauf Sprint 0:__
 
-```mermaid
-quadrantChart
-    title Risk Matrix - Sprint 0 (Baseline)
-    x-axis Niedrig --> Sehr Hoch
-    y-axis Niedrig --> Sehr Hoch
-    R1: 0.4, 0.25
-    R2: 0.5, 0.2
-    R3: 0.5, 0.2
-    R4: 0.3, 0.2
-    R5: 0.3, 0.3
-```
-
-| Risiko | Wahrscheinlichkeit | Auswirkung | Level | Status |
-|--------|-------------------|-----------|-------|--------|
-| R1 | 1 (Niedrig) | 4 (Hoch) | 4 | 🟡 Mittel |
-| R2 | 2 (Niedrig) | 5 (Sehr Hoch) | 10 | 🟠 Hoch |
-| R3 | 2 (Niedrig) | 5 (Sehr Hoch) | 10 | 🟠 Hoch |
-| R4 | 2 (Niedrig) | 3 (Mittel) | 6 | 🟡 Mittel |
-| R5 | 3 (Mittel) | 3 (Mittel) | 9 | 🟡 Mittel |
+- Ausgangslage: R2/R3 hoch (Auth und Secret-Handling unklar), R4/R5 mittel, R1 mittel.
+- Massnahmen: Risikoanalyse erstellt, erste BPMN-Validierung geplant, Budget-Alerts und Testumgebung vorbereitet, Pufferzeiten im Plan berücksichtigt.
+- Score-Änderungen: keine, daher keine Tabelle.
 
 &nbsp;
 
@@ -375,29 +359,16 @@ Abgeschlossene User Storys:
 ![Sprint1Review](img/Sprint1Review.png)  
 *Screenshot von meiner Timeline nach dem Sprint 1.*
 
-#### Risikoverlauf Sprint 1 (MVP Release - Risk Matrix)
+__Risikoverlauf Sprint 1 (MVP Release):__
 
-```mermaid
-quadrantChart
-    title Risk Matrix - Sprint 1 (MVP Release)
-    x-axis Niedrig --> Sehr Hoch
-    y-axis Niedrig --> Sehr Hoch
-    R1: 0.4, 0.2
-    R2: 0.5, 0.2
-    R3: 0.5, 0.2
-    R4: 0.3, 0.2
-    R5: 0.3, 0.25
-```
+- Änderungen: R1 sinkt durch BPMN-Validierung, R5 sinkt dank realistischeren Schätzungen, R4 unverändert, R2/R3 bleiben hoch, da Azure-Auth noch ohne Managed Identity läuft.
+- Massnahmen: Validierungsregeln ins Modell aufgenommen, IaC-Pipelines mit Service Principal für GitLab etabliert, ACR-Zugriff über Managed Identity vorbereitet, Story-Point-Schätzungen angepasst.
+- Score (nur veränderte Risiken):
 
-| Risiko | Wahrscheinlichkeit | Auswirkung | Level | Trend | Status |
-|--------|-------------------|-----------|-------|-------|--------|
-| R1 | 1 (Niedrig) | 3 (Mittel-Hoch) | 3 | ↓ | 🟡 Mittel |
-| R2 | 2 (Niedrig) | 5 (Sehr Hoch) | 10 | — | 🟠 Hoch |
-| R3 | 2 (Niedrig) | 5 (Sehr Hoch) | 10 | — | 🟠 Hoch |
-| R4 | 2 (Niedrig) | 3 (Mittel) | 6 | ↓ | 🟡 Mittel |
-| R5 | 2 (Niedrig-Mittel) | 3 (Mittel) | 5 | ↓ | 🟡 Mittel |
-
-*Nach Sprint 1: R1 verbessert sich durch BPMN-Validierung, R2 und R3 bleiben kritisch hoch.*
+| Risiko | Score vorher | Score nachher | Status |
+|--------|--------------|---------------|--------|
+| R1 | 4 🟡 | 3 🟡 | ↓ |
+| R5 | 9 🟡 | 5 🟡 | ↓ |
 
 &nbsp;
 
@@ -452,29 +423,18 @@ Abgeschlossene User Storys:
 ![Sprint2Review](img/Sprint2Review.png)  
 *Screenshot von meiner Timeline nach dem Sprint 2.*
 
-#### Risikoverlauf Sprint 2 (MLP Release - Risk Matrix)
+__Risikoverlauf Sprint 2 (MLP Release):__
 
-```mermaid
-quadrantChart
-    title Risk Matrix - Sprint 2 (MLP Release)
-    x-axis Niedrig --> Sehr Hoch
-    y-axis Niedrig --> Sehr Hoch
-    R1: 0.4, 0.15
-    R2: 0.5, 0.2
-    R3: 0.45, 0.2
-    R4: 0.3, 0.2
-    R5: 0.3, 0.2
-```
+- Änderungen: R1 auf Grün nach vollständiger BPMN-Validierung, R3 sinkt dank verbessertem Credential-Management (ACR über Managed Identity), R5 sinkt durch stabilen E2E-Prozess, R2 reduziert leicht, bleibt aber erhöht, R4 bleibt mittel.
+- Massnahmen: External-Task-Pattern mit Fehlerhandling umgesetzt, ACR mit Managed Identity für sichere Container-Ausführung etabliert, Service Principal für Pipeline-Auth weiterhin in Nutzung, E2E-Tests und Docker-Hub-Workaround via ACR eingeführt.
+- Score (nur veränderte Risiken):
 
-| Risiko | Wahrscheinlichkeit | Auswirkung | Level | Trend | Status |
-|--------|-------------------|-----------|-------|-------|--------|
-| R1 | 1 (Niedrig) | 2 (Mittel) | 2 | ↓ | 🟢 Niedrig |
-| R2 | 2 (Niedrig) | 4.5 (Sehr Hoch) | 9 | ↓ | 🟠 Hoch |
-| R3 | 2 (Niedrig) | 4 (Hoch) | 8 | ↓ | 🟡 Mittel |
-| R4 | 2 (Niedrig) | 3 (Mittel) | 6 | ↓ | 🟡 Mittel |
-| R5 | 2 (Niedrig) | 2 (Mittel) | 4 | ↓ | 🟢 Niedrig |
-
-*Nach Sprint 2: R1 auf Grün (BPMN vollständig validiert), R3 verbessert sich durch Credential-Management, R2 bleibt erhöht.*
+| Risiko | Score vorher | Score nachher | Status |
+|--------|--------------|---------------|--------|
+| R1 | 3 🟡 | 2 🟢 | ↓ |
+| R2 | 10 🟠 | 9 🟠 | ↓ |
+| R3 | 10 🟠 | 8 🟡 | ↓ |
+| R5 | 5 🟡 | 4 🟢 | ↓ |
 
 &nbsp;
 
@@ -534,29 +494,17 @@ Nicht abgeschlossene User Storys:
 ![Sprint3Review](img/Sprint3Review.png)  
 *Screenshot von meiner Timeline nach dem Sprint 3.*
 
-#### Risikoverlauf Sprint 3 (MMP Release - Risk Matrix)
+__Risikoverlauf Sprint 3 (MMP Release):__
 
-```mermaid
-quadrantChart
-    title Risk Matrix - Sprint 3 (MMP Release)
-    x-axis Niedrig --> Sehr Hoch
-    y-axis Niedrig --> Sehr Hoch
-    R1: 0.4, 0.1
-    R2: 0.5, 0.2
-    R3: 0.35, 0.15
-    R4: 0.3, 0.18
-    R5: 0.3, 0.15
-```
+- Änderungen: R1 weiter gesunken und bleibt grün, R3 sinkt auf Mittel durch Azure Key Vault für Secret-Verwaltung (Managed Identity für Key Vault-Zugriff), R5 sinkt auf niedrig, R4 stabil mittel, R2 bleibt hoch durch Auth-Komplexität.
+- Massnahmen: Azure Key Vault end-to-end integriert mit Managed Identity für Zugriff, Service Principal weiterhin für GitLab-Pipeline in Verwendung, Python-Worker refactored und Logging/Retry verbessert, Terraform-Module gehärtet, lokale Testpfade ergänzt um Pipeline-Laufzeiten abzufangen.
+- Score (nur veränderte Risiken):
 
-| Risiko | Wahrscheinlichkeit | Auswirkung | Level | Trend | Status |
-|--------|-------------------|-----------|-------|-------|--------|
-| R1 | 1 (Niedrig) | 1 (Niedrig) | 1 | ↓ | 🟢 Niedrig |
-| R2 | 2 (Niedrig) | 4.5 (Sehr Hoch) | 9 | — | 🟠 Hoch |
-| R3 | 1 (Niedrig) | 5 (Sehr Hoch) | 5 | ↓ | 🟡 Mittel |
-| R4 | 2 (Niedrig) | 3 (Mittel) | 6 | ↓ | 🟡 Mittel |
-| R5 | 1 (Niedrig) | 3 (Mittel) | 3 | ↓ | 🟢 Niedrig |
-
-*Nach Sprint 3: R3 sinkt auf Mittel (5) dank Azure Key Vault Implementierung (S2M-106), R1 auf Grün, R2 bleibt Risiko.*
+| Risiko | Score vorher | Score nachher | Status |
+|--------|--------------|---------------|--------|
+| R1 | 2 🟢 | 1 🟢 | ↓ |
+| R3 | 8 🟡 | 5 🟡 | ↓ |
+| R5 | 4 🟢 | 3 🟢 | ↓ |
 
 &nbsp;
 
@@ -619,29 +567,18 @@ Das Projekt wurde erfolgreich abgeschlossen. Alle geplanten Komponenten sind imp
 - **Tests:** 10 End-to-End Test Cases mit 90% Erfolgsquote und dokumentierter Root-Cause-Analyse
 - **Infrastruktur:** Modular aufgebaute Terraform-IaC mit Best Practices
 
-#### Risikoverlauf Sprint 4 (Final Release - Risk Matrix)
+__Risikoverlauf Sprint 4:__
 
-```mermaid
-quadrantChart
-    title Risk Matrix - Sprint 4 (Final Release)
-    x-axis Niedrig --> Sehr Hoch
-    y-axis Niedrig --> Sehr Hoch
-    R1: 0.4, 0.1
-    R2: 0.45, 0.2
-    R3: 0.3, 0.1
-    R4: 0.25, 0.18
-    R5: 0.2, 0.1
-```
+- Änderungen: R2 sinkt auf Mittel nach vollständiger Auth-Härtung durch Service Principal (GitLab) und Managed Identity (ACR/Key Vault); R3 sinkt auf niedrig; R4 sinkt leicht durch aktive Kostenkontrollen; R5 sinkt weiter auf niedrig; R1 bleibt niedrig.
+- Massnahmen: Abschluss-E2E-Tests durchgeführt und dokumentiert, Governance-Tags und Budget-Alerts verifiziert, Service Principal und Managed Identity produktionsreif dokumentiert, Key Vault Zugriffskontrolle gehärtet, Präsentations- und Doku-Checks abgeschlossen.
+- Score (nur veränderte Risiken):
 
-| Risiko | Wahrscheinlichkeit | Auswirkung | Level | Trend | Status |
-|--------|-------------------|-----------|-------|-------|--------|
-| R1 | 1 (Niedrig) | 1 (Niedrig) | 1 | — | 🟢 Niedrig |
-| R2 | 2 (Niedrig) | 4 (Hoch) | 8 | ↓ | 🟡 Mittel |
-| R3 | 1 (Niedrig) | 4 (Hoch) | 4 | ↓ | 🟢 Niedrig |
-| R4 | 1 (Niedrig) | 5 (Sehr Hoch) | 5 | ↓ | 🟡 Mittel |
-| R5 | 1 (Niedrig) | 2 (Mittel) | 2 | ↓ | 🟢 Niedrig |
-
-*Nach Sprint 4 (Projektabschluss): Alle Risiken erfolgreich mitigiert und auf tolerable Niveaus reduziert. R3 vollständig durch Azure Key Vault gelöst, R2 dokumentiert und getestet, alle anderen Risiken auf Grün.*
+| Risiko | Score vorher | Score nachher | Status |
+|--------|--------------|---------------|--------|
+| R2 | 9 🟠 | 8 🟡 | ↓ |
+| R3 | 5 🟡 | 4 🟢 | ↓ |
+| R4 | 6 🟡 | 5 🟡 | ↓ |
+| R5 | 3 🟢 | 2 🟢 | ↓ |
 
 __Sprint Retrospective:__ 
 
@@ -1132,7 +1069,21 @@ Das System ist funktionsfähig und stabil. Die Architektur (Separation of Concer
 
 # 7 Projektabschluss
 
-## 7.1 Technisches Fazit
+## 7.1 Abschliessende Risikobilanz
+
+Die Risikoanalyse hat während des Projektverlaufs eine wertvolle Kontrollfunktion erfüllt. Alle fünf identifizierten Risiken wurden systematisch überwacht und durch gezielte Massnahmen mitigiert. Am Projektende präsentiert sich die Risikolage als deutlich entschärft:
+
+| Risiko | Final-Score | Status | Reduktion | Mitigation |
+|--------|-------------|--------|-----------|-----------|
+| R1: Fehlerhafte Modellierung | 1 🟢 | Niedrig | 4 → 1 (−75%) | BPMN-Validierung, Tests, Peer-Review |
+| R2: Authentifizierung Azure | 8 🟡 | Mittel | 10 → 8 (−20%) | Service Principal + Managed Identity |
+| R3: Unsichere Secrets | 4 🟢 | Niedrig | 10 → 4 (−60%) | Azure Key Vault + Managed Identity |
+| R4: Unerwartete Kosten | 5 🟡 | Mittel | 6 → 5 (−17%) | Governance-Tags, Budget-Alerts |
+| R5: Zeitverzug | 2 🟢 | Niedrig | 9 → 2 (−78%) | Realistische Planung, Pufferzeiten |
+
+**Ergebnis:** 3 Risiken auf **Niedrig** (🟢), 2 Risiken auf **Mittel** (🟡), **keine kritischen Risiken**. Die durchschnittliche Risiko-Score-Reduktion beträgt **50%** über alle Risiken. Das Projekt endet damit in einer kontrollierten Risikolage, in der alle identifizierten Gefahren durch konkrete Massnahmen adressiert und auf tolerierbare Niveaus reduziert wurden.
+
+## 7.2 Technisches Fazit
 
 Die technische Umsetzung des Projekts hat gezeigt, dass die gewählte Architektur und der Technologie-Stack für den Einsatz in einer produktiven Umgebung grundsätzlich geeignet sind. Die Entkopplung von Prozessorchestrierung (Camunda) und Ausführungslogik (Standalone‑Worker) durch das External‑Task‑Pattern hat sich als robuste und zukunftsfähige Lösung erwiesen. Dieses Pattern ermöglicht eine fehlertolerante Verarbeitung mit automatischen Retries, Exponential Backoff und klarer Fehlerbehandlung. Die asynchrone Verarbeitung durch den Python Worker erlaubt zudem eine unabhängige Skalierung und Wartung der einzelnen Komponenten, ohne dass die Prozess-Engine beeinträchtigt wird. 
 
@@ -1146,8 +1097,7 @@ Während der Umsetzung haben sich einige technische Herausforderungen ergeben, d
 
 Die modulare Architektur mit klaren Schnittstellen ermöglicht eine flexible Erweiterung des Systems. Neue External Task Topics können problemlos hinzugefügt werden, zusätzliche Genehmigungsschritte lassen sich im BPMN-Modell integrieren, und die Infrastruktur kann durch Anpassung der Terraform-Module erweitert werden. Insgesamt demonstriert das Projekt erfolgreich, dass eine vollständig automatisierte, cloud-native Lösung für die Bereitstellung von Azure Subscriptions technisch umsetzbar ist. Die gewählte Architektur bietet eine solide Grundlage für den produktiven Einsatz und zukünftige Erweiterungen.
 
-
-## 7.2 Persönliches Fazit
+## 7.3 Persönliches Fazit
 
 Dieses Projekt war für mich technisch eine der grössten Herausforderungen, denen ich mich bisher gestellt habe. Es war das erste Mal, dass ich mich mit Frontend-Entwicklung, Prozessmodellierung mit BPMN und der Arbeit mit REST-APIs auseinandersetzte. Jeder dieser Bereiche brachte seine eigenen Komplexitäten mit sich, und die Kombination aller drei Aspekte in einem einzigen Projekt stellte mich wiederholt vor scheinbar unüberwindbare Hürden. Es gab Momente, in denen ich das Gefühl hatte, nicht mehr weiterzukommen und festzustecken. Doch gerade in diesen Situationen habe ich gelernt, wie wichtig es ist, nicht aufzugeben und bewusst einen oder zwei Schritte zurückzugehen, bevor man wieder einen nach vorne macht.
 
@@ -1157,7 +1107,7 @@ Besonders herausfordernd war die Arbeit mit dem Frontend und der Integration üb
 
 Rückblickend bin ich extrem dankbar, dass ich mich für dieses Projekt entschieden habe. Ich konnte unglaublich viel lernen, nicht nur technisch, sondern auch in Bezug auf Problemlösungskompetenz, Durchhaltevermögen und strukturiertes Arbeiten. Die Erkenntnis, dass klare Schnittstellen zwischen Frontend, Backend und Prozess-Engine sowie ein schlankes, verständliches BPMN-Modell entscheidend für Wartbarkeit und Erweiterbarkeit sind, werde ich in zukünftigen Projekten definitiv mitnehmen. Auch wenn es zeitweise sehr anstrengend war und ich oft an meine Grenzen gestossen bin, hat sich der Aufwand gelohnt. Dieses Projekt hat mich nicht nur fachlich, sondern auch persönlich ein grosses Stück vorangebracht.
 
-## 7.3 Mögliche Weiterentwicklung
+## 7.4 Mögliche Weiterentwicklung
 
 Für eine produktive Bereitstellung stehen vor allem die Security und Betriebsstabilität im Vordergrund. Das Frontend sollte über strikte CSP-Header nur vertrauenswürdige JavaScript-Quellen zulassen, E-Mail-Adressen serverseitig validieren und Rate-Limiting gegen übermässige Requests pro Benutzer erzwingen. Jeglicher Traffic soll ausserdem ausschliesslich über HTTPS geführt werden. Zudem sollte für den produktiven Einsatz die Verbindung via Application Gateway mit entsprechender WAF abgesichert werden. Die aktuelle Konfiguration nutzt öffentliche IPs für den Container, das erhöht die Angriffsfläche (keine vorgelagerte WAF, keine Private Endpoints, schwierigeres IP-Restricting) und ist daher für Produktion nicht empfehlenswert. Für den Webzugriff bietet sich eine Azure Static Web App mit erzwungenem HTTPS an, während die Camunda-Instanz durch einen aktiven CSRF-Filter abgesichert werden sollte. Zugriff auf das Frontend kann zusätzlich über Entra ID[^19] Gruppen eingeschränkt werden, sodass z. B. nur IT-Verantwortliche des jeweiligen Instituts Subscriptions bestellen dürfen. Auf Datenbankseite sind in Produktion mehrere Verfügbarkeitszonen vorzusehen. UX-seitig lohnen sich Formularoptimierungen mit der Möglichkeit, die Sprache zu wechseln (Englisch/Deutsch) sowie erweiterte Genehmigungswege (z. B. Institutsleitung, Kostenstellenverantwortliche usw.), um Governance-Anforderungen besser abzudecken. Ergänzend sollte eine Benachrichtigung für abgelehnte Bestellungen implementiert werden, damit Antragstellende auch im Rejection-Fall per E-Mail informiert werden.
 
