@@ -11,7 +11,7 @@
 
 ## 1 Einleitung
 
-In dieser Arbeit wird ein Bestellprozess für Azure Subscriptions[^1] entwickelt, der die automatisierte Bereitstellung von Subscriptions in Microsoft Azure mithilfe des BPMN-Tools Camunda abbildet. Es handelt sich dabei um den ersten von mir modellierten BPMN Prozess dieser Art. Die Lösung dient als proof of concept (POC) für die Contoso University und sofern sich das Konzept bewährt, wird dieser während meiner Arbeit weiterentwickelt.
+In dieser Arbeit wird ein Bestellprozess für Azure Subscriptions[^1] entwickelt, der die automatisierte Bereitstellung von Subscriptions in Microsoft Azure mithilfe des BPMN-Tools Camunda abbildet. Es handelt sich dabei um den ersten von mir modellierten BPMN Prozess dieser Art. Die Lösung dient als proof of concept (POC) für die Contoso University und sofern sich das Konzept bewährt, ist eine Weiterentwicklung und produktive Einführung vorgesehen.
 
 Die Arbeit stützt sich auf das im zweiten Semester des Lehrgangs zum dipl. Informatiker HF mit Vertiefung in Cloud Native erarbeitete Fachwissen und wurde von Marlon Burri als Einzelarbeit konzipiert und umgesetzt.
 
@@ -100,7 +100,7 @@ Das Testing erfolgt während jedem Sprint. Nach der Implementierung einzelner Pr
 
 __Arbeitsumgebung:__
 
-Die Umsetzung des Projekts erfolgt vollständig lokal auf meinem Laptop. Dort entwickle ich den gesamten Terraform-Code und pushte ihn anschliessend in mein GitLab-Repository. Das Terraform-Statefile wird nicht lokal gespeichert, sondern liegt zentral in einem Azure Blob Storage Container. Dadurch spiegelt es jederzeit den aktuellen Stand der bereitgestellten Infrastruktur wider und ermöglicht eine saubere, versionskontrollierte Arbeitsweise. Als Code-Editor nutze ich Visual Studio Code, da er mir eine effiziente Entwicklungsumgebung mit nützlichen Erweiterungen für Terraform, Git und Azure bietet.
+Die Umsetzung des Projekts erfolgt vollständig lokal auf meinem Laptop. Dort entwickle ich den gesamten Code und pushte ihn anschliessend in mein GitLab-Repository. Das Terraform-Statefile wird nicht lokal gespeichert, sondern liegt zentral in einem Azure Blob Storage Container. Dadurch spiegelt es jederzeit den aktuellen Stand der bereitgestellten Infrastruktur wider und ermöglicht eine saubere, versionskontrollierte Arbeitsweise. Als Code-Editor nutze ich Visual Studio Code, da er mir eine effiziente Entwicklungsumgebung mit nützlichen Erweiterungen für Terraform, Git und Azure bietet. Sämtliche Azure-Ressourcen werden im Azure Dev Tenant der Contoso University erstellt.
 
 __Nicht Teil des Projektes:__  
 
@@ -216,7 +216,7 @@ __Übersicht der Releases:__
 |----------------------------------|-------------------|------------------------------|-----------------------------------------------------------------------------------------------------------------------|
 | MVP (Minimum Viable Product)     | Sprint 1          | Grundlegende Architektur und Funktionsfähigkeit des automatisierten Bestellprozesses mit Camunda. Einrichtung der Entwicklungsumgebung, Definition der Systemarchitektur und Umsetzung eines lauffähigen Prototyps zur automatisierten Erstellung von Azure Subscriptions. | Funktionsfähigkeit, Architektur, Basisprozess |
 | MLP (Minimum Lovable Product)    | Sprint 2          | Erweiterung des MVP um zusätzliche Funktionalitäten, wie erweiterte Governance-Tags, Prozessoptimierungen und Benutzerfreundlichkeit. Der Prozess soll robust und nachvollziehbar sein und sich leicht erweitern lassen. | Nutzerfreundlichkeit, Stabilität, Governance |
-| MMP (Minimum Marketable Product) | Sprint 3          | Fertigstellung des Projekts mit Fokus auf Einsatzfähigkeit im Betrieb. Finalisierung der Dokumentation, Tests, Optimierungen und Präsentation der Endlösung. | Produktionsreife, Präsentation, Abschluss           |
+| MMP (Minimum Marketable Product) | Sprint 3          | Fertigstellung des Projekts mit Fokus auf Einsatzfähigkeit im Betrieb. Finalisierung der Dokumentation, Tests, Optimierung der Endlösung. | Produktionsreife, Abschluss           |
 
 &nbsp;
 
@@ -230,7 +230,7 @@ Die Definition of Ready[^24] legt fest, welche Voraussetzungen eine User Story e
 
 * __Planbarkeit:__ Die User Story ist so zugeschnitten, dass sie innerhalb eines Sprints abgeschlossen werden kann. Sie wurde bei Bedarf in Tasks oder Subtasks unterteilt, der Aufwand wurde in Story Points geschätzt und die Priorität über das MVP/MLP/MMP-Label definiert. Die Story wurde im Sprint Planning besprochen.
 
-Die Definition of Ready gilt einheitlich für alle User Storys im Projekt und wird nicht individuell in die Beschreibung eingefügt.
+Die Definition of Ready gilt einheitlich für alle User Stories im Projekt und wird nicht individuell in die Beschreibung eingefügt.
 
 &nbsp;
 
@@ -261,9 +261,9 @@ __Sprint Planning:__
 
 Bevor das eigentliche Sprint Planning starten konnte, mussten zuerst die grundlegenden Tools eingerichtet werden. Dazu gehörten insbesondere Jira für die Sprintplanung und das Task-Management sowie GitLab für die Versionsverwaltung und Dokumentation. Erst nachdem diese Basis geschaffen war, konnte mit der eigentlichen Planung des Sprints begonnen werden.
 
-Im nächsten Schritt wurden die Sprints im Jira-Board definiert und das Product Backlog mit den erstellten User Storys befüllt. Einige dieser Stories wie beispielsweise [Jira Project Setup](https://marlon-burri.atlassian.net/issues?filter=-7&jql=status%20%3D%20Done%20ORDER%20BY%20updated%20DESC&selectedIssue=S2M-12) wurden direkt auf Done gesetzt, da sie bereits vor Beginn des Sprint Plannings abgeschlossen waren.
+Im nächsten Schritt wurden die Sprints im Jira-Board definiert und das Product Backlog mit den erstellten User Stories befüllt. Einige dieser Stories wie beispielsweise [Jira Project Setup](https://marlon-burri.atlassian.net/issues?filter=-7&jql=status%20%3D%20Done%20ORDER%20BY%20updated%20DESC&selectedIssue=S2M-12) wurden direkt auf Done gesetzt, da sie bereits vor Beginn des Sprint Plannings abgeschlossen waren.
 
-Da im Rahmen dieser Semesterarbeit nur eine Person das gesamte Scrum-Team bildet, entfällt ein separates Backlog Refinement. Stattdessen erfolgt die Schätzung der Story Points direkt im Sprint Planning. Zur Aufwandschätzung wurde die Fibonacci-Sequenz verwendet, um die Komplexität der einzelnen User Storys besser vergleichbar zu machen. Dies ist das erste Mal, dass ich diese Methode anwende, da ich im beruflichen Umfeld bisher mit Stundenschätzungen gearbeitet habe.
+Da im Rahmen dieser Semesterarbeit nur eine Person das gesamte Scrum-Team bildet, entfällt ein separates Backlog Refinement. Stattdessen erfolgt die Schätzung der Story Points direkt im Sprint Planning. Zur Aufwandschätzung wurde die Fibonacci-Sequenz verwendet, um die Komplexität der einzelnen User Stories besser vergleichbar zu machen. Dies ist das erste Mal, dass ich diese Methode anwende, da ich im beruflichen Umfeld bisher mit Stundenschätzungen gearbeitet habe.
 
 Der Sprint 0 wurde bewusst als kürzerer Sprint geplant und dauert eine Woche, vom __31. Oktober__ bis __6. November 2025__. In dieser Zeit werden sämtliche organisatorischen und technischen Vorbereitungen getroffen, damit in den folgenden zweiwöchigen Sprints nahtlos mit der eigentlichen Umsetzung des Projekts gestartet werden kann.
 
@@ -276,9 +276,9 @@ Von der Projektmanagement-Lehrperson Projektleiter wurde gewünscht, dass zu jed
 
 Zusammenfassend wurden im Sprint 0 alle notwendigen Vorbereitungen getroffen, damit im ersten produktiven Sprint unmittelbar mit der technischen Umsetzung begonnen werden konnte. Dazu gehörten insbesondere das Setup der benötigten Tools, die Einrichtung relevanter Automatismen und die Erstellung der grundlegenden Dokumentation. Zusätzlich wurde zu Projektbeginn eine Risikoanalyse durchgeführt, um potenzielle Risiken frühzeitig zu identifizieren und geeignete Gegenmassnahmen zu definieren.
 
-Insgesamt war der Sprint 0 jedoch sehr erfolgreich. Alle Sprintziele wurden erreicht, und sämtliche User Storys konnten termingerecht abgeschlossen werden. Mit dem Abschluss dieses ersten Sprints wurde eine stabile Grundlage für den weiteren Projektverlauf geschaffen. Ich bin gespannt, wie sich die Arbeit im weiteren Verlauf entwickelt und welche Herausforderungen und Lernmomente noch auf mich zukommen werden.
+Insgesamt war der Sprint 0 jedoch sehr erfolgreich. Alle Sprintziele wurden erreicht, und sämtliche User Stories konnten termingerecht abgeschlossen werden. Mit dem Abschluss dieses ersten Sprints wurde eine stabile Grundlage für den weiteren Projektverlauf geschaffen. Ich bin gespannt, wie sich die Arbeit im weiteren Verlauf entwickelt und welche Herausforderungen und Lernmomente noch auf mich zukommen werden.
 
-Abgeschlossene User Storys:  
+Abgeschlossene User Stories:  
 
 * [S2M-12, Jira Project Setup](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-12)✅-DONE
 * [S2M-6, Gitlab Repository Setup](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-6)✅-DONE
@@ -297,7 +297,7 @@ __Risikoverlauf Sprint 0:__
 
 - Ausgangslage: R2/R3 hoch (Auth und Secret-Handling unklar), R4/R5 mittel, R1 mittel.
 - Massnahmen: Risikoanalyse erstellt, erste BPMN-Validierung geplant, Budget-Alerts und Testumgebung vorbereitet, Pufferzeiten im Plan berücksichtigt.
-- Score-Änderungen: keine, daher keine Tabelle.
+- Score-Änderungen: keine.
 
 &nbsp;
 
@@ -318,8 +318,8 @@ __Lessons Learned:__
 - **Automatisierung spart Zeit:** Die Jira Automation Rule für User Story Struktur hat sich als wertvoll erwiesen und reduziert manuelle Verwaltungsaufgaben erheblich.
 - **Definition of Ready und Definition of Done sind essentiell:** Klare Kriterien für Story-Aufnahme und -Abschluss führen zu besseren Ergebnissen und weniger Nachbearbeitung.
 - **Dokumentation parallel zur Umsetzung planen:** Screenshots sollten bereits bei der Umsetzung entstehen, nicht erst nachträglich. Dies erspart Fehler in Burndown-Charts und ist weniger zeitaufwändig.
-- **Risikoanalyse und SWOT-Analyse early:** Diese Tools helfen, Herausforderungen frühzeitig zu erkennen und präventive Massnahmen zu planen.
 
+&nbsp;
 
 ### 3.4.2 Sprint 1
 
@@ -329,7 +329,7 @@ Das Hauptziel dieses Sprints besteht darin, die Camunda-Umgebung erfolgreich ber
 
 __Sprint Planning:__
 
-Wie vor jedem Sprint mussten zunächst die User Storys aufbereitet werden, damit sie die DoR-Kriterien erfüllen und offiziell in den Sprint aufgenommen werden dürfen. Dazu gehört auch die Schätzung der Story Points anhand der Fibonacci-Zahlen. Dieses Mal wurde die User Story [Gantt-Chart](https://marlon-burri.atlassian.net/browse/S2M-53) als mittelmässig eingestuft und mit zwei Story Points bewertet. Im Gegensatz zum vorherigen Sprint vergebe ich nun 2 statt 5 Story Points für eine mittelgrosse Story, da mir die Gesamtzahl der Story Points im Sprint 0 rückblickend etwas zu hoch und dadurch unrealistisch erschien.
+Wie vor jedem Sprint mussten zunächst die User Stories aufbereitet werden, damit sie die DoR-Kriterien erfüllen und offiziell in den Sprint aufgenommen werden dürfen. Dazu gehört auch die Schätzung der Story Points anhand der Fibonacci-Zahlen. Dieses Mal wurde die User Story [Gantt-Chart](https://marlon-burri.atlassian.net/browse/S2M-53) als mittelmässig eingestuft und mit zwei Story Points bewertet. Im Gegensatz zum vorherigen Sprint vergebe ich nun 2 statt 5 Story Points für eine mittelgrosse Story, da mir die Gesamtzahl der Story Points im Sprint 0 rückblickend etwas zu hoch und dadurch unrealistisch erschien.
 
 Letztlich werden Story Points hauptsächlich dazu genutzt, um die Velocity zu messen, also wie viele Story Points ein Team durchschnittlich pro Sprint bewältigt. Für meine Semesterarbeit ist eine Anpassung dieses Wertes nicht kritisch, sondern eher ein hilfreicher Lernprozess, da ich mich dadurch schrittweise an realistische Schätzmethoden im agilen Arbeiten herantaste.
 
@@ -342,11 +342,11 @@ __Sprint Review:__
 
 Im Sprint Review Video wurde gezeigt, welche Arbeiten im Verlauf des Sprints umgesetzt wurden und ob die zu Beginn definierten Ziele erreicht werden konnten. Das Sprint Ziel konnte vollständig erfüllt werden. Das Grundkonzept des Bestellprozesses wurde erfolgreich modelliert und anschliessend in der mit Terraform bereitgestellten Infrastruktur auf Azure deployed. Dadurch steht nun ein lauffähiger Prozess zur Verfügung, der als solide Basis für weitere Ausbaustufen dient.
 
-Alle für diesen Sprint geplanten User Storys konnten erfolgreich abgeschlossen werden. Die gewählte Schätzung der Story Points erwies sich im Rückblick als angemessen, da der tatsächliche Aufwand in einem guten Verhältnis zur geplanten Komplexität stand. Besonders die Reduktion der Story Points im Vergleich zu Sprint 0 hat sich klar bewährt. Sie führte zu einer realistischeren Planung und verbesserte gleichzeitig die Übersichtlichkeit über den Sprintumfang.
+Alle für diesen Sprint geplanten User Stories konnten erfolgreich abgeschlossen werden. Die gewählte Schätzung der Story Points erwies sich im Rückblick als angemessen, da der tatsächliche Aufwand in einem guten Verhältnis zur geplanten Komplexität stand. Besonders die Reduktion der Story Points im Vergleich zu Sprint 0 hat sich klar bewährt. Sie führte zu einer realistischeren Planung und verbesserte gleichzeitig die Übersichtlichkeit über den Sprintumfang.
 
 Zusammenfassend konnte Sprint 1 erfolgreich abgeschlossen werden. Das entwickelte MVP bildet eine robuste Grundlage für die kommenden Iterationen, und die gesammelten Erfahrungen im Bereich Aufwandsschätzung und Backlog-Qualität tragen wesentlich zur kontinuierlichen Verbesserung des gesamten Entwicklungsprozesses bei.
 
-Abgeschlossene User Storys:  
+Abgeschlossene User Stories:  
 
 * [S2M-21, Camunda Setup](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-21)✅-DONE
 * [S2M-39, Solution Design and Concept Draft](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-39)✅-DONE
@@ -365,10 +365,10 @@ __Risikoverlauf Sprint 1 (MVP Release):__
 - Massnahmen: Validierungsregeln ins Modell aufgenommen, IaC-Pipelines mit Service Principal für GitLab etabliert, ACR-Zugriff über Managed Identity vorbereitet, Story-Point-Schätzungen angepasst.
 - Score (nur veränderte Risiken):
 
-| Risiko | Score vorher | Score nachher | Status |
-|--------|--------------|---------------|--------|
-| R1 | 4 🟡 | 3 🟡 | ↓ |
-| R5 | 9 🟡 | 5 🟡 | ↓ |
+| Risiko | Beschreibung | Score vorher | Score nachher | Status |
+|--------|--------------|--------------|---------------|--------|
+| R1 | Fehlerhafte Modellierung oder Automatisierung im Camunda-Prozess führt zu falscher Ausführung | 4 🟡 | 3 🟡 | ↓ |
+| R5 | Zeitverzug durch technische Komplexität oder externe Abhängigkeiten | 9 🟡 | 5 🟡 | ↓ |
 
 &nbsp;
 
@@ -376,7 +376,7 @@ __Sprint Retrospective:__
 
 Für diesen Sprint habe ich für die Retrospektive erneut die Mad, Sad, Glad Methode gewählt, da ich diese Methode bereits im ersten Sprint als sehr strukturiert und übersichtlich empfunden habe. Wie schon in Sprint 0 kam auch dieses Mal wieder das entsprechende Miro-Template zum Einsatz.
 
-Ein Punkt, der mich etwas geärgert hat war, dass ich es erneut nicht geschafft habe, die notwendigen Screenshots für die Dokumentation bereits vor der Umsetzung der einzelnen User Storys zu erstellen. Das ist ein Prozessschritt, den ich künftig definitiv verbessern muss, auch wenn mir die technischen Aufgaben deutlich mehr Freude bereiten, gehört eine saubere Dokumentation nun einmal genauso dazu. Zusätzlich stellte sich die Bereitstellung des Docker Containers in Azure als mühsamer heraus als erwartet. Die neu eingeführten Rate Limits von Docker Hub führten zu Problemen beim Deployen der Container, sodass ich auf einen Workaround zurückgreifen musste, was zusätzliche Zeit kostete.
+Ein Punkt, der mich etwas geärgert hat war, dass ich es erneut nicht geschafft habe, die notwendigen Screenshots für die Dokumentation bereits vor der Umsetzung der einzelnen User Stories zu erstellen. Das ist ein Prozessschritt, den ich künftig definitiv verbessern muss, auch wenn mir die technischen Aufgaben deutlich mehr Freude bereiten, gehört eine saubere Dokumentation nun einmal genauso dazu. Zusätzlich stellte sich die Bereitstellung des Docker Containers in Azure als mühsamer heraus als erwartet. Die neu eingeführten Rate Limits von Docker Hub führten zu Problemen beim Deployen der Container, sodass ich auf einen Workaround zurückgreifen musste, was zusätzliche Zeit kostete.
 
 Trotz dieser Herausforderungen gab es jedoch mehrere Glad-Momente, die den Sprint sehr positiv geprägt haben. Besonders erfreulich war die vollständige Umsetzung der gesamten Infrastruktur als Code, was einen wichtigen Meilenstein im Projekt darstellt und die Zukunftsfähigkeit der Lösung deutlich erhöht. Ein weiterer grosser Erfolg war die Fertigstellung des MVP, das nun als funktionierender Grundbaustein des Bestellprozesses dient. Zudem zeigte sich, dass die Schätzung der Story Points dieses Mal deutlich realistischer und präziser war, was meinen Lernfortschritt im agilen Arbeiten klar widerspiegelt.
 
@@ -393,6 +393,8 @@ __Lessons Learned:__
 - **MVP-Definition schärft den Fokus:** Eine klare Definition des Minimum Viable Products hilft dabei, sich auf essenzielle Features zu konzentrieren und Overengineering zu vermeiden.
 - **Dokumentation sollte parallel erfolgen:** Nachträgliche Screenshot-Erstellung ist fehleranfällig. Screenshots sollten während der Umsetzung erstellt werden.
 
+&nbsp;
+
 ### 3.4.3 Sprint 2
 
 Im Sprint 2 liegt der Fokus auf der technischen Integration zwischen der Camunda-Instanz und Azure. Dabei werden die vorhandenen Schnittstellen geprüft, sowohl für das Frontend in Form eines Bestellformulars als auch für die automatisierte Bereitstellung einer Subscription über Camunda. 
@@ -401,7 +403,7 @@ Ziel ist es, bis zum Ende des Sprints ein vollständig funktionsfähiges Minimum
 
 __Sprint Planning:__
 
-Wie üblich wurden die User Storys zu Beginn des Sprints gemäss den DoD-Kriterien aufbereitet, sodass sie ins Sprint Backlog aufgenommen werden konnten. Die Story Points wurden erneut anhand der Fibonacci-Skala geschätzt. Insgesamt umfasst der Sprint 15 Story Points, was in etwa der Planung der vorherigen Sprints entspricht. Sprint 2 läuft vom __28. November__ bis zum __18. Dezember 2025__ und dauert somit rund drei Wochen. Ziel ist es, bis zum Sprintende ein Minimum Lovable Product (MLP) fertigzustellen.
+Wie üblich wurden die User Stories zu Beginn des Sprints gemäss den DoD-Kriterien aufbereitet, sodass sie ins Sprint Backlog aufgenommen werden konnten. Die Story Points wurden erneut anhand der Fibonacci-Skala geschätzt. Insgesamt umfasst der Sprint 15 Story Points, was in etwa der Planung der vorherigen Sprints entspricht. Sprint 2 läuft vom __28. November__ bis zum __18. Dezember 2025__ und dauert somit rund drei Wochen. Ziel ist es, bis zum Sprintende ein Minimum Lovable Product (MLP) fertigzustellen.
 
 ![Sprint2Planning](./img/Sprint2Planning.png)
 *Screenshot von meinem Sprint 2 Backlog in Jira.*
@@ -412,7 +414,7 @@ Im zweiten Sprint lag der Fokus auf der technischen Integration zwischen Camunda
 
 Alle geplanten User Stories konnten erfolgreich abgeschlossen werden. Das Schätzen der Story Points fällt mir zunehmend leichter, was sich positiv auf die Planung auswirkt. Insgesamt bin ich sehr zufrieden mit dem bisherigen Projektfortschritt. Es gibt nun etwas Greifbares, das man sehen, testen und weiterentwickeln kann.
 
-Abgeschlossene User Storys:  
+Abgeschlossene User Stories:  
 
 * [S2M-74, Test provisioning of Azure subscriptions with CLI](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-74)✅-DONE
 * [S2M-75, Implement REST API integration between Camunda and Azure](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-75)✅-DONE
@@ -429,12 +431,12 @@ __Risikoverlauf Sprint 2 (MLP Release):__
 - Massnahmen: External-Task-Pattern mit Fehlerhandling umgesetzt, ACR mit Managed Identity für sichere Container-Ausführung etabliert, Service Principal für Pipeline-Auth weiterhin in Nutzung, E2E-Tests und Docker-Hub-Workaround via ACR eingeführt.
 - Score (nur veränderte Risiken):
 
-| Risiko | Score vorher | Score nachher | Status |
-|--------|--------------|---------------|--------|
-| R1 | 3 🟡 | 2 🟢 | ↓ |
-| R2 | 10 🟠 | 9 🟠 | ↓ |
-| R3 | 10 🟠 | 8 🟡 | ↓ |
-| R5 | 5 🟡 | 4 🟢 | ↓ |
+| Risiko | Beschreibung | Score vorher | Score nachher | Status |
+|--------|--------------|--------------|---------------|--------|
+| R1 | Fehlerhafte Modellierung oder Automatisierung im Camunda-Prozess führt zu falscher Ausführung | 3 🟡 | 2 🟢 | ↓ |
+| R2 | Fehlende oder fehlerhafte Authentifizierung gegenüber Azure | 10 🟠 | 9 🟠 | ↓ |
+| R3 | Unsichere Speicherung von Zugangsdaten oder Secrets | 10 🟠 | 8 🟡 | ↓ |
+| R5 | Zeitverzug durch technische Komplexität oder externe Abhängigkeiten | 5 🟡 | 4 🟢 | ↓ |
 
 &nbsp;
 
@@ -459,13 +461,15 @@ __Lessons Learned:__
 - **End-to-End-Tests validieren die Architektur:** Erst durch E2E-Tests (Validierung → Prozess → Approval → Subscription-Erstellung → Email) werden Schnittstellen-Probleme erkannt und können gelöst werden.
 - **External Task Pattern ist zuverlässig:** Die Entkopplung von Prozess-Engine (Camunda) und Ausführungs-Logik (Worker) ermöglicht robuste, fehlertolerante Verarbeitung mit klaren Retry-Mechanismen.
 
+&nbsp;
+
 ### 3.4.4 Sprint 3
 
 Im Sprint 3 steht die Stabilisierung des Bestellprozesses im Vordergrund. Nach den erfolgreichen Releases von MVP (Sprint 1) und MLP (Sprint 2) liegt der Fokus nun auf der Produktionsreife. Der Prozess soll durch Refactoring, Security-Verbesserungen und UI-Optimierungen auf ein Niveau gebracht werden, das einen zuverlässigen End-to-End-Durchlauf ohne kritische Fehler ermöglicht. Damit wird die Grundlage für das Minimum Marketable Product (MMP) geschaffen, das grundsätzlich für den Betriebseinsatz geeignet ist.
 
 __Sprint Planning:__
 
-Wie in den vorherigen Sprints wurden zunächst alle User Storys gemäss den DoR-Kriterien aufbereitet, sodass sie ins Sprint Backlog aufgenommen werden konnten. Die Story Points wurden erneut anhand der Fibonacci-Skala geschätzt. Für Sprint 3 wurden insgesamt vier User Stories eingeteilt, die gemeinsam zur Erreichung des Sprintziels beitragen.
+Wie in den vorherigen Sprints wurden zunächst alle User Stories gemäss den DoR-Kriterien aufbereitet, sodass sie ins Sprint Backlog aufgenommen werden konnten. Die Story Points wurden erneut anhand der Fibonacci-Skala geschätzt. Für Sprint 3 wurden insgesamt vier User Stories eingeteilt, die gemeinsam zur Erreichung des Sprintziels beitragen.
 
 Die User Stories umfassen die Verfeinerung des Bestellformulars mit erweiterter Validierung, das Refactoring der Python Worker-Struktur für bessere Wartbarkeit, die Optimierung der Terraform-Module sowie die vollständige Integration von Azure Key Vault für alle Secrets. Besonders die letztgenannte Story ist essentiell für die Produktionsreife, da sie die Sicherheitsanforderungen (siehe Risikoanalyse R2 und R3) adressiert und eine governance-konforme Secret-Verwaltung etabliert.
 
@@ -478,16 +482,16 @@ __Sprint Review:__
 
 Der dritte Sprint befasste sich mit der Stabilisierung des Bestellprozesses. Ziel war es, die User Experience sowie die Handhabung des Bestellprozesses zu verbessern, um das Produkt möglichst betriebsnah und realistisch umzusetzen. Mit dem Ende des dritten Sprints wurde zudem das MMP (Minimum Marketable Product) released. Dieses stellt den letzten funktionalen Release dieser Arbeit dar. Nach diesem Release sollten keine grundlegenden oder schwerwiegenden Änderungen am Produkt mehr vorgenommen werden.
 
-Die für den Sprint geplanten User Stories konnten bis auf eine abgeschlossen werden. Der Grund dafür lag jedoch nicht in technischen Schwierigkeiten oder unerwarteten Hindernissen, sondern darin, dass ich während des Sprints in den Ferien war und mir rückblickend entweder zu wenig Zeit genommen oder insgesamt zu viel eingeplant habe, je nach Betrachtungsweise. Dies ist jedoch nicht weiter tragisch, da es durchaus vorkommen kann, dass am Ende eines Sprints nicht alle User Stories abgeschlossen sind. Mir war es wichtig, dies transparent festzuhalten. Die nicht abgeschlossene User Story wurde daher automatisch in den nächsten und gleichzeitig letzten Sprint übernommen.
+Die für den Sprint geplanten User Stories konnten bis auf eine abgeschlossen werden. Der Grund dafür lag jedoch nicht in technischen Schwierigkeiten oder unerwarteten Hindernissen, sondern darin, dass ich während des Sprints in den Ferien war und mir rückblickend zu wenig Zeit genommen habe. Dies ist jedoch nicht weiter tragisch, da es durchaus vorkommen kann, dass am Ende eines Sprints nicht alle User Stories abgeschlossen sind. Mir war es wichtig, dies transparent festzuhalten. Die nicht abgeschlossene User Story wurde daher automatisch in den nächsten und gleichzeitig letzten Sprint übernommen.
 
-Abgeschlossene User Storys:
+Abgeschlossene User Stories:
 
 * [S2M-104, Refactor Python External Task Worker Structure](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-104)✅-DONE
 * [S2M-105, Improve Infrastructure Modules and Variable Structure](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-105)✅-DONE
 * [S2M-106, Use Azure Key Vault for all Secrets](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-106)✅-DONE
 
 
-Nicht abgeschlossene User Storys:
+Nicht abgeschlossene User Stories:
 
 * [S2M-103, Refine Subscription Order Form UI and Validation](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-103)❌-INCOMPLETE
 
@@ -500,11 +504,11 @@ __Risikoverlauf Sprint 3 (MMP Release):__
 - Massnahmen: Azure Key Vault end-to-end integriert mit Managed Identity für Zugriff, Service Principal weiterhin für GitLab-Pipeline in Verwendung, Python-Worker refactored und Logging/Retry verbessert, Terraform-Module gehärtet, lokale Testpfade ergänzt um Pipeline-Laufzeiten abzufangen.
 - Score (nur veränderte Risiken):
 
-| Risiko | Score vorher | Score nachher | Status |
-|--------|--------------|---------------|--------|
-| R1 | 2 🟢 | 1 🟢 | ↓ |
-| R3 | 8 🟡 | 5 🟡 | ↓ |
-| R5 | 4 🟢 | 3 🟢 | ↓ |
+| Risiko | Beschreibung | Score vorher | Score nachher | Status |
+|--------|--------------|--------------|---------------|--------|
+| R1 | Fehlerhafte Modellierung oder Automatisierung im Camunda-Prozess führt zu falscher Ausführung | 2 🟢 | 1 🟢 | ↓ |
+| R3 | Unsichere Speicherung von Zugangsdaten oder Secrets | 8 🟡 | 5 🟡 | ↓ |
+| R5 | Zeitverzug durch technische Komplexität oder externe Abhängigkeiten | 4 🟢 | 3 🟢 | ↓ |
 
 &nbsp;
 
@@ -516,7 +520,7 @@ Positiv hervorzuheben ist, dass der End-to-End-Bestellprozess in diesem Sprint s
 
 Als weniger optimal wurde empfunden, dass die geplanten UI-Verbesserungen nicht vollständig abgeschlossen werden konnten. Dies lag nicht an technischen Problemen, sondern hauptsächlich an der verfügbaren Zeit während der Ferien. Rückblickend muss ich ehrlich sagen, dass ich mich teilweise stark motivieren musste, überhaupt an der Arbeit weiterzuarbeiten. Das würde ich bei einem nächsten Projekt definitiv anders angehen und Ferienzeiten entweder klar als abwesend blockieren oder gar nicht erst in einen Sprint einplanen. Dadurch blieb weniger Raum für Detailverbesserungen und Feinschliff an der Benutzeroberfläche.
 
-Weitere Frustrationspunkte ergaben sich insbesondere durch die Runtime der GitLab-Pipeline. Grundsätzlich ist die Pipeline sehr sinnvoll, da sie sicherstellt, dass die gesamte Infrastruktur stets über Code definiert ist und manuelle Änderungen im Azure-Portal automatisch wieder vom Terraform-Code überschrieben werden. Für kleinere Tests oder schnelle Anpassungen erwies sich dieser Ansatz jedoch als zeitintensiv, da stets auf den vollständigen Pipeline-Durchlauf gewartet werden musste. Gegen Ende des Sprints begann ich deshalb, den Camunda-Container sowie den Python-Worker lokal zu bauen, um bestimmte Änderungen schneller testen zu können.
+Weitere Frustrationspunkte ergaben sich insbesondere durch die Runtime der GitLab-Pipeline. Grundsätzlich ist die Pipeline sehr sinnvoll, da sie sicherstellt, dass die gesamte Infrastruktur stets über Code definiert ist und manuelle Änderungen im Azure-Portal automatisch wieder vom Terraform-Code überschrieben werden. Für kleinere Tests oder schnelle Anpassungen erwies sich dieser Ansatz jedoch als zeitintensiv, da immer auf den vollständigen Pipeline-Durchlauf gewartet werden musste. Gegen Ende des Sprints begann ich deshalb, den Camunda-Container sowie den Python-Worker lokal zu bauen, um bestimmte Änderungen schneller testen zu können.
 
 Dies wurde jedoch durch das zentrale Secret-Handling über GitLab Secrets und Azure Key Vault zusätzlich erschwert. Da der Zugriff auf diese Secrets über Managed Identities und die Pipeline geregelt ist, war ich faktisch stark auf die Pipeline angewiesen. Aus sicherheitstechnischer Sicht ist dieser Ansatz korrekt und sinnvoll, kostete in der Praxis jedoch viel Zeit und verlangsamte die Entwicklungszyklen spürbar.
 
@@ -573,12 +577,12 @@ __Risikoverlauf Sprint 4:__
 - Massnahmen: Abschluss-E2E-Tests durchgeführt und dokumentiert, Governance-Tags und Budget-Alerts verifiziert, Service Principal und Managed Identity produktionsreif dokumentiert, Key Vault Zugriffskontrolle gehärtet, Präsentations- und Doku-Checks abgeschlossen.
 - Score (nur veränderte Risiken):
 
-| Risiko | Score vorher | Score nachher | Status |
-|--------|--------------|---------------|--------|
-| R2 | 9 🟠 | 8 🟡 | ↓ |
-| R3 | 5 🟡 | 4 🟢 | ↓ |
-| R4 | 6 🟡 | 5 🟡 | ↓ |
-| R5 | 3 🟢 | 2 🟢 | ↓ |
+| Risiko | Beschreibung | Score vorher | Score nachher | Status |
+|--------|--------------|--------------|---------------|--------|
+| R2 | Fehlende oder fehlerhafte Authentifizierung gegenüber Azure | 9 🟠 | 8 🟡 | ↓ |
+| R3 | Unsichere Speicherung von Zugangsdaten oder Secrets | 5 🟡 | 4 🟢 | ↓ |
+| R4 | Unerwartete Kosten durch fehlerhafte oder unkontrollierte Ressourcenerstellung | 6 🟡 | 5 🟡 | ↓ |
+| R5 | Zeitverzug durch technische Komplexität oder externe Abhängigkeiten | 3 🟢 | 2 🟢 | ↓ |
 
 __Sprint Retrospective:__ 
 
@@ -588,11 +592,11 @@ Wird nach Sprintabschluss ergänzt.
 
 # 4 Lösungsdesign
 
-Dieses Kapitel fasst das Lösungsdesign zusammen, das im Rahmen der Produktentwicklung erarbeitet wurde. Es ist Teil des iterativen Entwicklungsprozesses und dokumentiert, wie Architektur, Prozesse und Entscheidungsgrundlagen Schritt für Schritt entstanden sind. Die beschriebene Lösung stellt daher einen aktuellen Zwischenstand dar, der in späteren Iterationen weiterentwickelt, angepasst oder verfeinert werden kann und nicht zwangsläufig die finale Ausprägung widerspiegelt.
+Dieses Kapitel fasst das Lösungsdesign zusammen, das im Rahmen der Produktentwicklung erarbeitet wurde. Es ist Teil des iterativen Entwicklungsprozesses und dokumentiert, wie Architektur, Prozesse und Entscheidungsgrundlagen Schritt für Schritt entstanden sind. Die beschriebene Lösung stellt daher einen aktuellen Zwischenstand dar, der in späteren Iterationen weiterentwickelt, angepasst oder verfeinert werden kann und nicht zwangsläufig die finale Umsetzung widerspiegelt.
 
 ## 4.1 Prozessteckbrief
 
-Bevor ein Prozess in BPMN modelliert wird, ist es wichtig, ein strukturiertes Grundverständnis zu entwickeln. Ein Prozessteckbrief ist hierfür ein bewährtes Instrument, das eine systematische Auseinandersetzung mit den wesentlichen Prozessaspekten ermöglicht. Dabei geht es nicht darum, bereits eine perfekte oder abschliessende Lösung zu definieren, sondern vielmehr darum, zentrale Aspekte wie Prozessziele, Kunden, Lieferanten, Inputs und Outputs frühzeitig zu klären und zu dokumentieren.
+Bevor ein Prozess in BPMN modelliert wird, ist es wichtig, ein strukturiertes Grundverständnis zu entwickeln. Ein Prozessteckbrief ist hierfür ein bewährtes Instrument das eine systematische Auseinandersetzung mit den wesentlichen Prozessaspekten ermöglicht. Dabei geht es nicht darum, bereits eine perfekte oder abschliessende Lösung zu definieren, sondern vielmehr darum, zentrale Aspekte wie Prozessziele, Kunden, Lieferanten, Inputs und Outputs frühzeitig zu klären und zu dokumentieren.
 
 Diese strukturierte Erfassung schafft Klarheit über den Prozessumfang und macht mögliche Abhängigkeiten, Grenzen oder Herausforderungen bereits vor Beginn der technischen Modellierung sichtbar. Dadurch werden spätere Anpassungen minimiert und es wird sichergestellt, dass der Prozess sowohl fachlich als auch organisatorisch sauber eingeordnet ist. Dieses Vorgehen entspricht auch der Praxis in meinem Betrieb, wo vor jeder Prozessmodellierung ein solches Template-Formular ausgefüllt wird, um ein gemeinsames Grundverständnis im Team zu schaffen.
 
@@ -637,12 +641,14 @@ Die Camunda Container Instance ist über eine öffentliche IP-Adresse direkt aus
 
 Die Authentifizierung der Container Instance gegenüber der Azure Container Registry erfolgt über eine Managed Identity mit der Rolle `AcrPull`, wodurch keine Passwörter oder Secrets im Code hinterlegt werden müssen.
 
-Für Entwicklungs- und Testzwecke wurde bewusst auf eine komplexere Private-IP-Architektur mit Application Gateway verzichtet. Diese Entscheidung reduziert Kosten, vereinfacht das Deployment und beschleunigt Iterationszyklen während der Entwicklung. In einem produktiven Szenario könnte die Architektur um ein Application Gateway mit WAF, Private Endpoints und zusätzliche Security-Layer erweitert werden.
+Für Entwicklungs- und Testzwecke wurde bewusst auf eine komplexere Private-IP-Architektur mit Application Gateway verzichtet. Diese Entscheidung reduziert Kosten, vereinfacht das Deployment und beschleunigt Iterationszyklen während der Entwicklung. In einem produktiven Szenario könnte die Architektur um ein Application Gateway mit WAF, Private Endpoints und zusätzliche Security-Layer erweitert werden, wie in der nachfolgenden Grafik ersichtlich:
 
 &nbsp;
 
 ![Big_Picture](./img/Big_Picture.png)
 *Konzeptionelle Architekturübersicht der Camunda-Infrastruktur in Azure. Die Abbildung zeigt eine mögliche Private-IP-Architektur mit Application Gateway und VNet-Peering. Die tatsächlich implementierte Lösung nutzt eine vereinfachte Public-IP-Konfiguration ohne Gateway und Peering. Details zur tatsächlichen Architektur sind in [infra/README.md](infra/README.md) dokumentiert.*
+
+&nbsp;
 
 ## 4.4 Technischer Prozessablauf
 
@@ -842,15 +848,15 @@ Das System wird über eine vollautomatisierte GitLab CI/CD-Pipeline[^12] bereitg
 
 **Deployment-Reihenfolge:**
 
-1. **Infrastruktur-Provisionierung:** OpenTofu erstellt alle benötigten Azure-Ressourcen (Container Registry, Container Instances, PostgreSQL, Key Vault, Networking)
+1. **Infrastruktur-Provisionierung:** OpenTofu erstellt alle benötigten Azure-Ressourcen (Container Registry, Container Instances, Key Vault usw.).
 
-2. **Container-Build:** Docker-Images für Camunda und Worker werden gebaut und in die Azure Container Registry gepusht
+2. **Container-Build:** Docker-Images für Camunda und Worker werden gebaut und in die Azure Container Registry gepusht.
 
-3. **BPMN-Deployment:** Prozessdefinitionen werden in die laufende Camunda-Instanz deployed
+3. **BPMN-Deployment:** Prozessdefinitionen werden in die laufende Camunda-Instanz deployed.
 
-4. **Worker-Start:** Python-Worker-Container wird gestartet und beginnt mit dem Polling von External Tasks
+4. **Worker-Start:** Python-Worker-Container wird gestartet und beginnt mit dem Polling von External Tasks.
 
-5. **Health-Check:** Automatische Überprüfung der Systemverfügbarkeit und Konnektivität
+5. **Health-Check:** Automatische Überprüfung der Systemverfügbarkeit und Konnektivität.
 
 Die Pipeline wurde bewusst für manuelles Triggering konfiguriert und wird nicht automatisch bei Push auf den `main`-Branch ausgelöst. Durch die GitLab[^26]-Variable `TRIGGER_PIPELINE` kann die Pipeline gezielt über die GitLab-UI gestartet werden, wodurch eine kontrollierte Deployment-Steuerung ermöglicht und unnötige vollständige Pipeline-Durchläufe vermieden werden.
 
@@ -858,12 +864,12 @@ Die Pipeline wurde bewusst für manuelles Triggering konfiguriert und wird nicht
 
 | Stage | Zweck | Ergebnis |
 |-------|-------|----------|
-| `validate-plan` | Terraform-Code validieren, Änderungen simulieren | Plan-Output für Review |
-| `apply` | Infrastruktur provisionieren/aktualisieren | Live-Infrastruktur in Azure |
-| `build-container` | Container-Images bauen und registrieren | Images in ACR verfügbar |
-| `deploy-bpmn` | Prozesse in Camunda deployen | Prozess startbereit |
-| `deploy-function` | Worker-Container starten | Worker pollt Tasks |
-| `health-check` | System-Readiness überprüfen | Statusbericht |
+| `validate-plan` | Terraform-Code validieren, Änderungen simulieren. | Plan-Output für Review |
+| `apply` | Infrastruktur provisionieren/aktualisieren. | Live-Infrastruktur in Azure |
+| `build-container` | Container-Images bauen und registrieren | Images in ACR verfügbar. |
+| `deploy-bpmn` | Prozesse in Camunda deployen. | Prozess startbereit |
+| `deploy-function` | Worker-Container starten. | Worker pollt Tasks |
+| `health-check` | System-Readiness überprüfen. | Statusbericht |
 
 Für detaillierte Konfiguration, Umgebungsvariablen und Fehlerbehandlung siehe [.gitlab-ci.yml](.gitlab-ci.yml).
 
@@ -871,18 +877,18 @@ Für detaillierte Konfiguration, Umgebungsvariablen und Fehlerbehandlung siehe [
 
 ## 5.4 Datenfluss im Bestellprozess
 
-Der folgende Ablauf zeigt, wie eine Bestellung vom Benutzer durch das System fliesst:
+Der folgende Ablauf beschreibt stichwortartig, wie eine Bestellung vom Benutzer durch das System fliesst:
 
-1. **Benutzer** füllt das Frontend-Formular aus und sendet die Bestellung ab
-2. **Frontend** ruft die Camunda REST-API auf und startet eine Prozessinstanz
-3. **Camunda** führt die serverseitige **Validierung** der Eingabedaten durch
-4. Bei gültigen Daten wird ein **Approval-Task** erstellt und dem Genehmiger zugewiesen
-5. **Genehmiger** prüft die Anfrage und genehmigt oder lehnt sie über die Tasklist ab
-6. Bei Genehmigung erstellt Camunda einen **External Task** mit dem Topic `create-azure-subscription`
-7. **Python Worker** pollt kontinuierlich (alle 5 Sekunden) nach neuen External Tasks
-8. Worker verarbeitet den Task: Ruft Azure Management API auf, erstellt Subscription, setzt Tags
+1. **Benutzer** füllt das Frontend-Formular aus und sendet die Bestellung ab.
+2. **Frontend** ruft die Camunda REST-API auf und startet eine Prozessinstanz.
+3. **Camunda** führt die serverseitige **Validierung** der Eingabedaten durch.
+4. Bei gültigen Daten wird ein **Approval-Task** erstellt und dem Genehmiger zugewiesen.
+5. **Genehmiger** prüft die Anfrage und genehmigt oder lehnt sie über die Tasklist ab.
+6. Bei Genehmigung erstellt Camunda einen **External Task** mit dem Topic `create-azure-subscription`.
+7. **Python Worker** pollt kontinuierlich (alle 5 Sekunden) nach neuen External Tasks.
+8. Worker verarbeitet den Task: Ruft Azure Management API auf, erstellt Subscription, setzt Tags.
 9. Worker meldet Erfolg/Fehler an Camunda zurück und **versendet Bestätigungs-E-Mail**
-10. Prozessinstanz wird abgeschlossen und archiviert
+10. Prozessinstanz wird abgeschlossen und archiviert.
 
 Dieser Ablauf nutzt das **External Task Pattern**, das eine robuste, fehlertolerante Verarbeitung mit automatischen Retries und Exponential Backoff[^30] ermöglicht. Technische Details zur Implementierung sind in [app/README.md](app/README.md) und [processes/README.md](processes/README.md) dokumentiert.
 
@@ -902,9 +908,7 @@ flowchart TD
     B --> C[Ausführung der Testfälle]
     C --> D{Test erfolgreich?}
     D -->|Ja| E[Dokumentation + Evidenz]
-    D -->|Nein| F[Fehleranalyse]
-    F --> G[Bugfix / Konfig-Anpassung]
-    G --> C
+    D -->|Nein| F[Fehleranalyse + Dokumentation]
 ```
 
 &nbsp;
@@ -1089,9 +1093,9 @@ Die technische Umsetzung des Projekts hat gezeigt, dass die gewählte Architektu
 
 Die vollständige Automatisierung der Infrastruktur mit OpenTofu (Terraform) hat sich auch wenn es lange gebraucht hat zu entwicklen, als äusserst Gewinnbringend herausgestellt. Die modulare Strukturierung in Bootstrap, Infrastruktur und Anwendungskomponenten ermöglicht eine klare Trennung der Verantwortlichkeiten und erhöht die Nachvollziehbarkeit erheblich. In kombination mit dem zentralen State-Management[^31] über den Azure Blob Storage werden Konflikte verhindert und eine konsistente Verwaltung des Infrastrukturstatus sichergestellt. Diese Kombination aus Infrastructure as Code und versionskontrolliertem Deployment bildet das Rückgrat der gesamten Lösung.
 
-Im Bereich Security und Secret-Management hat sich die Kombination aus Managed Identities, Azure Key Vault und GitLab Secrets als sicheres Konzept bewährt. Durch den konsequenten Verzicht auf hartcodierte Credentials im Quellcode und die zentrale Verwaltung sämtlicher Secrets in Azure Key Vault wird das Sicherheitsrisiko minimiert. Die Authentifizierung über Managed Identity eliminiert die Notwendigkeit manueller Secret-Rotation und reduziert die Angriffsfläche erheblich.
+Im Bereich Security und Secret-Management hat sich die Kombination aus Managed Identities, Azure Key Vault und GitLab Secrets als sicheres Konzept bewährt. Durch den konsequenten Verzicht auf hartcodierte Credentials im Quellcode und die zentrale Verwaltung sämtlicher Secrets in Azure Key Vault wurde das Sicherheitsrisiko minimiert. Die Authentifizierung über Managed Identity eliminierte die Notwendigkeit manueller Secret-Rotation und reduziert die Angriffsfläche erheblich.
 
-Die vollautomatisierte GitLab CI/CD-Pipeline stellt sicher, dass Infrastruktur, Container-Images und BPMN-Prozesse konsistent und nachvollziehbar bereitgestellt werden. Die definierten Stages (Validate, Apply, Build, Deploy, Health-Check) garantieren eine strukturierte Deployment-Reihenfolge und ermöglichen frühzeitige Fehlererkennnung. Der SIMULATION_MODE erwies sich dabei als besonders wertvoll für schnelle, kosteneffiziente End-to-End-Tests[^33], ohne dass echte Azure-Ressourcen provisioniert werden mussten. Die durchgeführten Tests belegen eine Testabschlussrate von 90%, wobei 9 von 10 Testfällen erfolgreich waren. Der einzige fehlgeschlagene Test betraf den CSRF-Schutz und wurde bereits identifiziert und dokumentiert.
+Die vollautomatisierte GitLab CI/CD-Pipeline stellt sicher, dass Infrastruktur, Container-Images und BPMN-Prozesse konsistent und nachvollziehbar bereitgestellt werden. Die definierten Stages garantieren eine strukturierte Deployment-Reihenfolge und ermöglichen frühzeitige Fehlererkennnung. Der SIMULATION_MODE erwies sich dabei als besonders wertvoll für schnelle, kosteneffiziente End-to-End-Tests[^33], ohne dass echte Azure-Ressourcen provisioniert werden mussten.
 
 Während der Umsetzung haben sich einige technische Herausforderungen ergeben, die wertvolle Erkenntnisse lieferten. Die CORS[^10]- und CSRF-Konfiguration zwischen Frontend und Camunda erforderte eine präzise Abstimmung, was zu einem tieferen Verständnis der Security-Mechanismen führte. Die Umstellung von Docker Hub auf Azure Container Registry[^14] aufgrund von Rate Limits zeigte die Wichtigkeit der frühzeitigen Identifikation externer Abhängigkeiten. Die Balance zwischen Pipeline-Sicherheit und Development-Geschwindigkeit, also zwischen lokalem Testen und zentraler Pipeline-Ausführung, ist ein bewusster Trade-off, der dokumentiert und akzeptiert wurde.
 
