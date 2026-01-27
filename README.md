@@ -434,7 +434,7 @@ __Risikoverlauf Sprint 2 (MLP Release):__
 | Risiko | Beschreibung | Score vorher | Score nachher | Status |
 |--------|--------------|--------------|---------------|--------|
 | R1 | Fehlerhafte Modellierung oder Automatisierung im Camunda-Prozess führt zu falscher Ausführung | 3 🟡 | 2 🟢 | ↓ |
-| R2 | Fehlende oder fehlerhafte Authentifizierung gegenüber Azure | 10 🟠 | 9 🟠 | ↓ |
+| R2 | Fehlende oder fehlerhafte Authentifizierung gegenüber Azure | 10 🟠 | 8 🟠 | ↓ |
 | R3 | Unsichere Speicherung von Zugangsdaten oder Secrets | 10 🟠 | 8 🟡 | ↓ |
 | R5 | Zeitverzug durch technische Komplexität oder externe Abhängigkeiten | 5 🟡 | 4 🟢 | ↓ |
 
@@ -562,31 +562,47 @@ Der Sprint läuft vom __9. Januar 2026__ bis zum __28. Januar 2026__, welches gl
 
 __Sprint Review:__
 
-Das Projekt wurde erfolgreich abgeschlossen. Alle geplanten Komponenten sind implementiert und getestet:
+Im vierten und letzten Sprint lag der Fokus auf dem erfolgreichen Abschluss des Projekts, dem finalen End-to-End-Testing sowie der Fertigstellung und Überprüfung der gesamten Dokumentation. Alle geplanten User Stories wurden erfolgreich abgeschlossen, inklusive der Vorbereitung und Finalisierung der Präsentation.
 
-- **End-to-End Bestellprozess:** Vollständig funktionsfähig mit alle Validierungen und Genehmigungsschritte
-- **Azure Subscription Provisioning:** Automatisierte Erstellung mit korrektem Tagging und Governance
-- **Camunda 7.23 Integration:** Stabile Ausführung mit External Task Pattern
-- **Dokumentation:** Umfassende technische und projektmanagement-Dokumentation (über 3.300 Zeilen)
-- **Tests:** 10 End-to-End Test Cases mit 90% Erfolgsquote und dokumentierter Root-Cause-Analyse
-- **Infrastruktur:** Modular aufgebaute Terraform-IaC mit Best Practices
+Der Bestellprozess ist nun vollständig implementiert und durchläuft alle Validierungen und Genehmigungsschritte zuverlässig. Insgesamt wurden 10 End-to-End-Testfälle mit einer Erfolgsquote von 90% durchgeführt, wobei alle Fehlerursachen dokumentiert wurden. Die Infrastruktur ist modular aufgebaut und folgt Best Practices für Infrastructure as Code mit Terraform.
+
+Die Präsentation ist fertiggestellt und bereit für die Vorstellung. Das Projekt kann somit als voller Erfolg gewertet werden. Alle Ziele wurden erreicht, die Lösung ist stabil, dokumentiert und produktionsreif.
+Ein Sprint-Review-Video wurde dieses Mal nicht aufgenommen, da die finale Präsentation bereits am Folgetag stattfindet und alle Ergebnisse dort live vorgestellt werden.
+
+Abgeschlossene User Stories:
+
+* [S2M-103, Refine Subscription Order Form UI and Validation](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-103)✅-DONE
+* [S2M-107, Document Architecture](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-107)✅-DONE
+* [S2M-108, Clean Up and Align Configuration Across Components](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-108)✅-DONE
+* [S2M-109, Execute End-to-End Process Testing](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-109)✅-DONE
+* [S2M-110, Complete and Proofread Project Documentation](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-110)✅-DONE
+* [S2M-111, Write Technical and Personal Reflection](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-111)✅-DONE
+* [S2M-112, Prepare Final Presentation](https://marlon-burri.atlassian.net/jira/software/projects/S2M/boards/67?selectedIssue=S2M-112)✅-DONE
 
 __Risikoverlauf Sprint 4:__
 
-- Änderungen: R2 sinkt auf Mittel nach vollständiger Auth-Härtung durch Service Principal (GitLab) und Managed Identity (ACR/Key Vault); R3 sinkt auf niedrig; R4 sinkt leicht durch aktive Kostenkontrollen; R5 sinkt weiter auf niedrig; R1 bleibt niedrig.
+- Änderungen: R2 sinkt auf niedrig nach vollständiger Auth-Härtung durch Service Principal (GitLab) und Managed Identity (ACR/Key Vault), R3 sinkt auf niedrig, R4 sinkt leicht durch aktive Kostenkontrollen, R5 sinkt weiter auf niedrig, R1 bleibt niedrig.
 - Massnahmen: Abschluss-E2E-Tests durchgeführt und dokumentiert, Governance-Tags und Budget-Alerts verifiziert, Service Principal und Managed Identity produktionsreif dokumentiert, Key Vault Zugriffskontrolle gehärtet, Präsentations- und Doku-Checks abgeschlossen.
 - Score (nur veränderte Risiken):
 
 | Risiko | Beschreibung | Score vorher | Score nachher | Status |
 |--------|--------------|--------------|---------------|--------|
-| R2 | Fehlende oder fehlerhafte Authentifizierung gegenüber Azure | 9 🟠 | 8 🟡 | ↓ |
+| R2 | Fehlende oder fehlerhafte Authentifizierung gegenüber Azure | 8 🟠 | 4 🟢 | ↓ |
 | R3 | Unsichere Speicherung von Zugangsdaten oder Secrets | 5 🟡 | 4 🟢 | ↓ |
 | R4 | Unerwartete Kosten durch fehlerhafte oder unkontrollierte Ressourcenerstellung | 6 🟡 | 5 🟡 | ↓ |
 | R5 | Zeitverzug durch technische Komplexität oder externe Abhängigkeiten | 3 🟢 | 2 🟢 | ↓ |
 
 __Sprint Retrospective:__ 
 
-Wird nach Sprintabschluss ergänzt.
+Die finale Phase des Projekts war von einigen Herausforderungen geprägt. Die Dokumentationsarbeit erwies sich als deutlich aufwändiger als erwartet. Besonders die Präsentationsvorbereitung und die Abschlussarbeiten parallel zum Testing zu koordinieren, war zeitlich sehr fordernd. Umso erfreulicher ist es, dass das Projekt insgesamt sehr erfolgreich abgeschlossen wurde. Alle Ziele wurden erreicht, die Lösung ist stabil, dokumentiert und produktionsreif. Die End-to-End-Tests verliefen erfolgreich und die gesamte Infrastruktur ist vollständig als Code abgebildet. Besonders stolz bin ich darauf, dass ich im Verlauf des Projekts viele neue Kompetenzen in den Bereichen CI/CD, Cloud Automation und agiles Arbeiten aufbauen konnte.
+
+![Sprint4Retro](img/Sprint4Retro.png)
+*Screenshot vom Miro Board für die Retrospektive des Sprint 4.*
+
+**Lessons Learned:**
+- Eine kontinuierliche, parallele Dokumentation während der Entwicklung spart am Ende viel Zeit und Stress.
+- Die enge Verzahnung von Testing, Infrastruktur und Prozessmodellierung ist entscheidend für eine stabile Lösung.
+- Präsentationsvorbereitung und Abschlussarbeiten sollten frühzeitig begonnen werden, um unnötigen Zeitdruck zu vermeiden.
 
 ---
 
@@ -1080,12 +1096,12 @@ Die Risikoanalyse hat während des Projektverlaufs eine wertvolle Kontrollfunkti
 | Risiko | Final-Score | Status | Reduktion | Mitigation |
 |--------|-------------|--------|-----------|-----------|
 | R1: Fehlerhafte Modellierung | 1 🟢 | Niedrig | 4 → 1 (−75%) | BPMN-Validierung, Tests, Peer-Review |
-| R2: Authentifizierung Azure | 8 🟡 | Mittel | 10 → 8 (−20%) | Service Principal + Managed Identity |
+| R2: Authentifizierung Azure | 4 🟢 | Mittel | 10 → 4 (−60%) | Service Principal + Managed Identity |
 | R3: Unsichere Secrets | 4 🟢 | Niedrig | 10 → 4 (−60%) | Azure Key Vault + Managed Identity |
 | R4: Unerwartete Kosten | 5 🟡 | Mittel | 6 → 5 (−17%) | Governance-Tags, Budget-Alerts |
 | R5: Zeitverzug | 2 🟢 | Niedrig | 9 → 2 (−78%) | Realistische Planung, Pufferzeiten |
 
-**Ergebnis:** 3 Risiken auf **Niedrig** (🟢), 2 Risiken auf **Mittel** (🟡), **keine kritischen Risiken**. Die durchschnittliche Risiko-Score-Reduktion beträgt **50%** über alle Risiken. Das Projekt endet damit in einer kontrollierten Risikolage, in der alle identifizierten Gefahren durch konkrete Massnahmen adressiert und auf tolerierbare Niveaus reduziert wurden.
+**Ergebnis:** 4 Risiken auf **Niedrig** (🟢), 1 Risiken auf **Mittel** (🟡), **keine kritischen Risiken**. Die durchschnittliche Risiko-Score-Reduktion beträgt **60%** über alle Risiken. Das Projekt endet damit in einer kontrollierten Risikolage, in der alle identifizierten Gefahren durch konkrete Massnahmen adressiert und auf tolerierbare Niveaus reduziert wurden.
 
 ## 7.2 Technisches Fazit
 
