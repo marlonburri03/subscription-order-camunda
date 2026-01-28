@@ -9,6 +9,8 @@
 
 &nbsp;
 
+---
+
 ## 1 Einleitung
 
 In dieser Arbeit wird ein Bestellprozess für Azure Subscriptions[^1] entwickelt, der die automatisierte Bereitstellung von Subscriptions in Microsoft Azure mithilfe des BPMN-Tools Camunda abbildet. Es handelt sich dabei um den ersten von mir modellierten BPMN Prozess dieser Art. Die Lösung dient als proof of concept (POC) für die Contoso University und sofern sich das Konzept bewährt, ist eine Weiterentwicklung und produktive Einführung vorgesehen.
@@ -21,6 +23,8 @@ Die Arbeit stützt sich auf das im zweiten Semester des Lehrgangs zum dipl. Info
 - Microsoft Azure Cloud
 - Projektmanagement
 - Function as a Service (Python)
+
+---
 
 # 2 Projektorganisation
 
@@ -127,7 +131,7 @@ Das Risiko-Level wird in folgende Gruppen eingestuft:
 
 | Risiko-ID | Beschreibung                                                                                  | Wahrscheinlichkeit | Auswirkung   | Risiko-Level | Farbe            | Massnahmen                                                                                 |
 |-----------|-----------------------------------------------------------------------------------------------|--------------------|--------------|--------------|------------------|--------------------------------------------------------------------------------------------|
-| R1        | Fehlerhafte Modellierung oder Automatisierung im Camunda-Prozess führt zu falscher Ausführung | 1 (niedrig)         | 4 (hoch)     | 4           | 🟡 Mittel          | Sorgfältige Modellierung, Peer-Review, Tests und Simulationen vor Produktivsetzung         |
+| R1        | Fehlerhafte Modellierung oder Automatisierung im Camunda-Prozess führt zu falscher Ausführung | 1 (niedrig)         | 4 (hoch)     | 4           | 🟢 Niedrig         | Sorgfältige Modellierung, Peer-Review, Tests und Simulationen vor Produktivsetzung         |
 | R2        | Fehlende oder fehlerhafte Authentifizierung gegenüber Azure                                   | 2 (niedrig)        | 5 (sehr hoch)| 10           | 🟠 Hoch          | Einsatz von Service Principals, Secrets sicher speichern, Authentifizierung testen         |
 | R3        | Unsichere Speicherung von Zugangsdaten oder Secrets                                           | 2 (niedrig)        | 5 (sehr hoch)| 10           | 🟠 Hoch          | Verwendung von Azure Key Vault, keine Klartext-Speicherung, Zugriffsbeschränkungen         |
 | R4        | Unerwartete Kosten durch fehlerhafte oder unkontrollierte Ressourcenerstellung                | 2 (niedrig)        | 3 (mittel)     | 6            | 🟡 Mittel        | Ressourcen mit Tags versehen, Budget-Alerts setzen, Testumgebung nutzen                   |
@@ -142,6 +146,7 @@ Im Rahmen der Konzeptionsphase wurde eine SWOT-Analyse durchgeführt, um die St�
 ![SWOTAnalyse](img/SWOTAnalyse.png)  
 *Screenshot von meiner SWOT-Analyse aus data/SWOT_Analyse.xlsx.*
 
+---
 
 # 3 Projektplan
 
@@ -363,11 +368,14 @@ __Risikoverlauf Sprint 1 (MVP Release):__
 
 - Änderungen: R1 sinkt durch BPMN-Validierung, R5 sinkt dank realistischeren Schätzungen, R4 unverändert, R2/R3 bleiben hoch, da Azure-Auth noch ohne Managed Identity läuft.
 - Massnahmen: Validierungsregeln ins Modell aufgenommen, IaC-Pipelines mit Service Principal für GitLab etabliert, ACR-Zugriff über Managed Identity vorbereitet, Story-Point-Schätzungen angepasst.
-- Score (nur veränderte Risiken):
+- Score (alle Risiken):
 
 | Risiko | Beschreibung | Score vorher | Score nachher | Status |
 |--------|--------------|--------------|---------------|--------|
-| R1 | Fehlerhafte Modellierung oder Automatisierung im Camunda-Prozess führt zu falscher Ausführung | 4 🟡 | 3 🟡 | ↓ |
+| R1 | Fehlerhafte Modellierung oder Automatisierung im Camunda-Prozess führt zu falscher Ausführung | 4 🟢 | 3 🟢 | ↓ |
+| R2 | Fehlende oder fehlerhafte Authentifizierung gegenüber Azure | 10 🟠 | 10 🟠 | → |
+| R3 | Unsichere Speicherung von Zugangsdaten oder Secrets | 10 🟠 | 10 🟠 | → |
+| R4 | Unerwartete Kosten durch fehlerhafte oder unkontrollierte Ressourcenerstellung | 6 🟡 | 6 🟡 | → |
 | R5 | Zeitverzug durch technische Komplexität oder externe Abhängigkeiten | 9 🟡 | 5 🟡 | ↓ |
 
 &nbsp;
@@ -427,15 +435,16 @@ Abgeschlossene User Stories:
 
 __Risikoverlauf Sprint 2 (MLP Release):__
 
-- Änderungen: R1 auf Grün nach vollständiger BPMN-Validierung, R3 sinkt dank verbessertem Credential-Management (ACR über Managed Identity), R5 sinkt durch stabilen E2E-Prozess, R2 reduziert leicht, bleibt aber erhöht, R4 bleibt mittel.
+- Änderungen: R1 erreicht grün durch vollständige BPMN-Validierung und External-Task-Pattern, R2 sinkt leicht aber bleibt erhöht durch mehrschichtige Auth-Anforderungen, R3 sinkt dank verbessertem Credential-Management (ACR über Managed Identity), R4 bleibt unverändert mittel, R5 sinkt deutlich durch stabilen E2E-Prozess.
 - Massnahmen: External-Task-Pattern mit Fehlerhandling umgesetzt, ACR mit Managed Identity für sichere Container-Ausführung etabliert, Service Principal für Pipeline-Auth weiterhin in Nutzung, E2E-Tests und Docker-Hub-Workaround via ACR eingeführt.
-- Score (nur veränderte Risiken):
+- Score (alle Risiken):
 
 | Risiko | Beschreibung | Score vorher | Score nachher | Status |
 |--------|--------------|--------------|---------------|--------|
-| R1 | Fehlerhafte Modellierung oder Automatisierung im Camunda-Prozess führt zu falscher Ausführung | 3 🟡 | 2 🟢 | ↓ |
-| R2 | Fehlende oder fehlerhafte Authentifizierung gegenüber Azure | 10 🟠 | 8 🟠 | ↓ |
+| R1 | Fehlerhafte Modellierung oder Automatisierung im Camunda-Prozess führt zu falscher Ausführung | 3 🟢 | 2 🟢 | ↓ |
+| R2 | Fehlende oder fehlerhafte Authentifizierung gegenüber Azure | 10 🟠 | 8 🟡 | ↓ |
 | R3 | Unsichere Speicherung von Zugangsdaten oder Secrets | 10 🟠 | 8 🟡 | ↓ |
+| R4 | Unerwartete Kosten durch fehlerhafte oder unkontrollierte Ressourcenerstellung | 6 🟡 | 6 🟡 | → |
 | R5 | Zeitverzug durch technische Komplexität oder externe Abhängigkeiten | 5 🟡 | 4 🟢 | ↓ |
 
 &nbsp;
@@ -500,14 +509,16 @@ Nicht abgeschlossene User Stories:
 
 __Risikoverlauf Sprint 3 (MMP Release):__
 
-- Änderungen: R1 weiter gesunken und bleibt grün, R3 sinkt auf Mittel durch Azure Key Vault für Secret-Verwaltung (Managed Identity für Key Vault-Zugriff), R5 sinkt auf niedrig, R4 stabil mittel, R2 bleibt hoch durch Auth-Komplexität.
+- Änderungen: R1 weiter gesunken und bleibt grün, R2 bleibt erhöht durch Mehrschicht-Auth-Komplexität, R3 sinkt deutlich auf Mittel durch Azure Key Vault Integration, R4 bleibt stabil mittel durch laufende Budget-Kontrolle, R5 sinkt auf niedrig durch bewährte Prozesse.
 - Massnahmen: Azure Key Vault end-to-end integriert mit Managed Identity für Zugriff, Service Principal weiterhin für GitLab-Pipeline in Verwendung, Python-Worker refactored und Logging/Retry verbessert, Terraform-Module gehärtet, lokale Testpfade ergänzt um Pipeline-Laufzeiten abzufangen.
-- Score (nur veränderte Risiken):
+- Score (alle Risiken):
 
 | Risiko | Beschreibung | Score vorher | Score nachher | Status |
 |--------|--------------|--------------|---------------|--------|
 | R1 | Fehlerhafte Modellierung oder Automatisierung im Camunda-Prozess führt zu falscher Ausführung | 2 🟢 | 1 🟢 | ↓ |
+| R2 | Fehlende oder fehlerhafte Authentifizierung gegenüber Azure | 8 🟠 | 8 🟠 | → |
 | R3 | Unsichere Speicherung von Zugangsdaten oder Secrets | 8 🟡 | 5 🟡 | ↓ |
+| R4 | Unerwartete Kosten durch fehlerhafte oder unkontrollierte Ressourcenerstellung | 6 🟡 | 6 🟡 | → |
 | R5 | Zeitverzug durch technische Komplexität oder externe Abhängigkeiten | 4 🟢 | 3 🟢 | ↓ |
 
 &nbsp;
@@ -581,16 +592,19 @@ Abgeschlossene User Stories:
 
 __Risikoverlauf Sprint 4:__
 
-- Änderungen: R2 sinkt auf niedrig nach vollständiger Auth-Härtung durch Service Principal (GitLab) und Managed Identity (ACR/Key Vault), R3 sinkt auf niedrig, R4 sinkt leicht durch aktive Kostenkontrollen, R5 sinkt weiter auf niedrig, R1 bleibt niedrig.
+- Änderungen: R1 bleibt niedrig durch stabile und bewährte Lösung, R2 sinkt deutlich auf niedrig nach vollständiger Auth-Härtung durch Service Principal (GitLab) und Managed Identity (ACR/Key Vault), R3 erreicht niedrig nach finaler Key Vault Zugriffskontrolle-Härtung, R4 sinkt leicht durch aktive Kostenkontrollen und Governance-Tags, R5 sinkt weiter auf niedrig durch erfolgreich dokumentierte E2E-Tests.
 - Massnahmen: Abschluss-E2E-Tests durchgeführt und dokumentiert, Governance-Tags und Budget-Alerts verifiziert, Service Principal und Managed Identity produktionsreif dokumentiert, Key Vault Zugriffskontrolle gehärtet, Präsentations- und Doku-Checks abgeschlossen.
-- Score (nur veränderte Risiken):
+- Score (alle Risiken):
 
 | Risiko | Beschreibung | Score vorher | Score nachher | Status |
 |--------|--------------|--------------|---------------|--------|
+| R1 | Fehlerhafte Modellierung oder Automatisierung im Camunda-Prozess führt zu falscher Ausführung | 1 🟢 | 1 🟢 | → |
 | R2 | Fehlende oder fehlerhafte Authentifizierung gegenüber Azure | 8 🟠 | 4 🟢 | ↓ |
 | R3 | Unsichere Speicherung von Zugangsdaten oder Secrets | 5 🟡 | 4 🟢 | ↓ |
 | R4 | Unerwartete Kosten durch fehlerhafte oder unkontrollierte Ressourcenerstellung | 6 🟡 | 5 🟡 | ↓ |
 | R5 | Zeitverzug durch technische Komplexität oder externe Abhängigkeiten | 3 🟢 | 2 🟢 | ↓ |
+
+&nbsp;
 
 __Sprint Retrospective:__ 
 
@@ -603,6 +617,8 @@ Die finale Phase des Projekts war von einigen Herausforderungen geprägt. Die Do
 - Eine kontinuierliche, parallele Dokumentation während der Entwicklung spart am Ende viel Zeit und Stress.
 - Die enge Verzahnung von Testing, Infrastruktur und Prozessmodellierung ist entscheidend für eine stabile Lösung.
 - Präsentationsvorbereitung und Abschlussarbeiten sollten frühzeitig begonnen werden, um unnötigen Zeitdruck zu vermeiden.
+
+&nbsp;
 
 ---
 
@@ -770,6 +786,10 @@ IaC mit Terraform wurde gewählt (4.20 vs. 2.10 Punkte). Begründung:
 
 Diese Evaluationsmethodik zeigt, dass Entscheidungen auf objektiven Kriterien basiert und nicht auf Bauchgefühl.
 
+&nbsp;
+
+---
+
 # 5 Umsetzung
 
 Dieser Abschnitt bietet eine strukturierte Übersicht über die technische Umsetzung der Lösung. Es beschreibt das Zusammenspiel der einzelnen Komponenten, erklärt den Deployment-Ablauf und zeigt, wie die verschiedenen Teile des Systems ineinandergreifen. Detaillierte technische Informationen zu jeder Komponente sind in den verlinkten README-Dateien der jeweiligen Verzeichnisse dokumentiert.
@@ -909,6 +929,8 @@ Der folgende Ablauf beschreibt stichwortartig, wie eine Bestellung vom Benutzer 
 Dieser Ablauf nutzt das **External Task Pattern**, das eine robuste, fehlertolerante Verarbeitung mit automatischen Retries und Exponential Backoff[^30] ermöglicht. Technische Details zur Implementierung sind in [app/README.md](app/README.md) und [processes/README.md](processes/README.md) dokumentiert.
 
 &nbsp;
+
+---
 
 # 6 Testverfahren
 
@@ -1086,6 +1108,9 @@ __Kritischer Befund: CSRF-Schutz (Testfall 3)__
 __Fazit:__
 Das System ist funktionsfähig und stabil. Die Architektur (Separation of Concerns, External Task Pattern, IaC) bewährt sich in der Praxis. Nach Behebung der CSRF-Sicherheitslücke sowie der Einrichtung einer HTTPS-Verbindung mit Zugriff ausschliesslich über ein Application Gateway[^17] mit entsprechender WAF[^18] ist das System soweit produktionsreif für den betrieblichen Einsatz.
 
+&nbsp;
+
+---
 
 # 7 Projektabschluss
 
@@ -1133,9 +1158,9 @@ Für eine produktive Bereitstellung stehen vor allem die Security und Betriebsst
 
 # 8 Schlusswort
 
-Diese Semesterarbeit war eine Reise voller neuer Erfahrungen, Herausforderungen und Lernmomente. Vom ersten Gedanken, einen automatisierten Bestellprozess für Azure Subscriptions zu entwickeln, bis zur finalen Umsetzung und Dokumentation. Jeder Schritt hat mich als Entwickler und Person vorangebracht. Das Projekt hat mir nicht nur Einblick in modernste Cloud-Technologien gegeben, sondern mich auch gelehrt, mit Frustration umzugehen und in schwierigen Momenten beharrlich zu bleiben.
+Diese Semesterarbeit war eine Reise voller neuer Erfahrungen, Herausforderungen und Lernmomente. Vom ersten Gedanken, einen automatisierten Bestellprozess für Azure Subscriptions zu entwickeln, bis zur finalen Umsetzung und Dokumentation. Jeder Schritt hat mich als Entwickler und Person weitergebracht. Das Projekt hat mir nicht nur Einblick in modernste Cloud-Technologien gegeben, sondern mich auch gelehrt, mit Frustration umzugehen und in schwierigen Momenten beharrlich zu bleiben.
 
-Ich möchte an dieser Stelle zwei Menschen danken, die mich während dieser Arbeit massgeblich unterstützt haben. Zunächst danke ich **Projektleiter** für seine Unterstützung im Projektmanagement und seine Offenheit, verschiedene Ansätze und Probleme mit mir zu diskutieren. Seine konstruktiven Rückmeldungen und die Bereitschaft, meine Ideen zu hinterfragen und gemeinsam bessere Lösungen zu finden, waren wertvoll für den Erfolg dieses Projekts. Gleichermassen danke ich **Fachdozent** für seine Geduld beim Beantworten meiner Fragen und für die praktischen Beispiele, die er mir gezeigt hat, insbesondere beim Thema E-Mail-Versand, wo sein Wissen mir geholfen hat, diese Komponente elegant und zuverlässig umzusetzen. Seine fachliche Kompetenz und die Bereitschaft, sich Zeit für Erklärungen zu nehmen, haben mir vieles vereinfacht.
+Ich möchte an dieser Stelle zwei Menschen danken, die mich während dieser Arbeit massgeblich unterstützt haben. Zunächst danke ich **Projektleiter** für seine Unterstützung im Projektmanagement und seine Offenheit, verschiedene Ansätze und Probleme mit mir zu diskutieren. Seine konstruktiven Rückmeldungen und die Bereitschaft, meine Ideen zu hinterfragen und gemeinsam bessere Lösungen zu finden, waren wertvoll für den Erfolg dieses Projekts. Gleichermassen danke ich **Fachdozent** für seine Geduld beim Beantworten meiner Fragen und für die praktischen Beispiele, die er mir gezeigt hat, insbesondere beim Thema E-Mail-Versand, wo sein Wissen mir geholfen hat, die Lösung elegant und zuverlässig umzusetzen. Seine fachliche Kompetenz und die Bereitschaft, sich Zeit für Erklärungen zu nehmen, haben mir vieles vereinfacht.
 
 Diese Arbeit ist mehr als nur ein technisches Projekt. Sie ist ein Beweis dafür, dass man auch als unerfahrener Entwickler komplexe Aufgaben bewältigen kann, wenn man bereit ist zu lernen, Rückschläge zu akzeptieren und nicht aufzugeben. Ich freue mich auf zukünftige Projekte, in denen ich die in dieser Arbeit erworbenen Fähigkeiten und Erkenntnisse weiterentwickeln und vertiefen kann.
 

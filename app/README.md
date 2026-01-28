@@ -91,7 +91,7 @@ app/
 
 Der Worker besteht aus **drei Azure Functions**:
 
-### 1 Subscription Worker
+### 1. Subscription Worker
 **Trigger:** Azure Functions Timer (`@app.timer_trigger`, 5s Intervall)  
 **Topic:** `create-azure-subscription`
 
@@ -126,7 +126,7 @@ sequenceDiagram
     end
 ```
 
-### 2 Order Received Email Worker
+### 2. Order Received Email Worker
 **Trigger:** Azure Functions Timer (`@app.timer_trigger`, 5s Intervall)  
 **Topic:** `send-order-received-email`
 
@@ -135,7 +135,7 @@ sequenceDiagram
 - Versendet "Bestellung eingegangen" Benachrichtigung
 - Bestätigt Empfang an Besteller
 
-### 3 Health Check Function
+### 3. Health Check Function
 **Trigger:** Azure Functions HTTP (`@app.route`, GET `/health`)  
 **Auth:** Anonymous (für Liveness/Readiness Probes)
 
@@ -271,51 +271,7 @@ Siehe `infra/modules/container/` für die vollständige IaC-Definition.
 - Camunda versucht Task automatisch erneut
 - Retry Timeout: exponentiell steigend
 
-### Idempotenz
-
-**Problem:** Doppelte Requests bei Netzwerkfehlern  
-**Lösung:** In-Memory Cache (SHA256 Hash)
-
-```python
-# Cache Key: responsible:email:date
-key = sha256("John Doe:john@example.com:2026-01-19")
-ttl = 3600  # 1 Stunde
-```
-
-**Produktionshinweis:** Für Multi-Instance Deployments Azure Table Storage oder Redis verwenden.
-
 ---
-
-## Monitoring & Logs
-
-### Logging
-```python
-import logging
-logger = logging.getLogger(__name__)
-logger.info("Task completed successfully")
-```
-
-**Log Levels:**
-- `INFO`: Normaler Ablauf (Task Start, Complete)
-- `WARNING`: Nicht-kritische Probleme (SMTP nicht konfiguriert)
-- `ERROR`: Fehler mit Stack Trace
-
-### Health Monitoring
-Die **containerisierte Functions-Runtime** überwacht (konfiguriert via `host.json`):
-- Health Check Interval: 10s
-- Health Check Window: 2 Minuten
-- Threshold: 6 fehlgeschlagene Checks
-
----
-
-Nach erfolgreicher Subscription-Erstellung wird eine Bestätigung versendet:
-
-**Klasse:** `send_email()`
-**Parameter:**
-- recipient: E-Mail-Adresse des Requesters
-- subscription_id: Erstellte Subscription-ID
-- subscription_name: Name der Subscription
-- responsible: Verantwortliche Person
 
 ### Authentifizierung gegenüber Camunda
 
