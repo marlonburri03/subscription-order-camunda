@@ -1,115 +1,67 @@
-# Bootstrap – Service Principal Setup
+# Bootstrap: service principal
 
-Einmaliger Terraform-Run, der den Service Principal für die gesamte Pipeline anlegt. Ziel: minimale, klar abgegrenzte Rechte und ein separater State, der nur von Admins verwaltet wird.
-
----
-
-## Architektur auf einen Blick
+One-off OpenTofu run that creates the service principal used by the pipeline, with minimal, clearly scoped roles and a separate state managed by administrators.
 
 ```mermaid
 flowchart LR
-	Admin["Admin<br/>az login"] --> Init["tofu init/plan/apply"]
-	Init --> App["Azure AD Application"]
-	App --> SP["Service Principal"]
-	SP --> Secret["Client Secret"]
-	SP --> MGRole["Role: Contributor<br/>Mgmt Subscription"]
-	SP --> StateRole["Role: Storage Blob Data Contributor<br/>State Storage"]
-	SP --> TargetRole["Role: Contributor<br/>Camunda-Dev Subscription"]
-	SP --> UAA["Role: User Access Administrator<br/>Target Subscription"]
-	Outputs["Outputs (ID, Secret, Tenant)"] --> GitLab["GitLab CI/CD Secrets"]
-	SP --> Outputs
-	style Outputs fill:#e8f5e9
-	style SP fill:#e3f2fd
+    Admin["Administrator<br/>az login"] --> Init["tofu init / plan / apply"]
+    Init --> App["Entra ID application"]
+    App --> SP["Service principal"]
+    SP --> Secret["Client secret"]
+    SP --> R1["Contributor<br/>management subscription"]
+    SP --> R2["Storage Blob Data Contributor<br/>state storage"]
+    SP --> R3["Contributor<br/>target subscription"]
+    SP --> R4["User Access Administrator<br/>target subscription"]
+    SP --> Outputs["Outputs"] --> CI["GitLab CI/CD variables"]
 ```
 
-**Prinzipien:**
-- Admin führt einmalig aus → volle Kontrolle über Berechtigungen.
-- Service Principal hat nur die minimal nötigen Rollen (kein Owner).
-- Bootstrap-State bleibt getrennt. CI/CD Pipeline (infrastructure) verwendet eigenes State.
+**Principles:** an administrator runs it once and keeps full control over permissions; the service principal only gets the roles it needs (no Owner); the bootstrap state is separate from the infrastructure state.
 
----
+## Files
 
-## Struktur
+| File | Purpose |
+|---|---|
+| `backend.tf` | Remote state in Azure Blob Storage (`camunda-bootstrap.tfstate`) |
+| `main.tf` | Provider setup and module call |
+| `variables.tf`, `terraform.tfvars` | Inputs |
+| `modules/service_principal` | Application, service principal, secret and role assignments |
+| `outputs.tf` | Client ID, secret, tenant and object IDs for the pipeline |
 
-| Datei/Ordner | Zweck |
-|--------------|-------|
-| `backend.tf` | Backend auf Azure Blob Storage (`camunda-bootstrap.tfstate`). |
-| `main.tf` | Provider-Setup + Modulaufruf für Service Principal. |
-| `variables.tf` | Benötigte Eingangsvariablen. |
-| `terraform.tfvars` | Zentrale Variablen. |
-| `modules/service_principal` | Erstellt App, SP, Secret und Rollen. |
-| `outputs.tf` | Liefert Client ID, Secret, Tenant/Object IDs für GitLab Secrets. |
+## Roles
 
----
+| Scope | Role | Reason |
+|---|---|---|
+| Management subscription | Contributor | In case resources are needed there |
+| State storage | Storage Blob Data Contributor | Access to the state container |
+| Target subscription | Contributor | Deploy the infrastructure |
+| Target subscription | User Access Administrator | Role assignments for managed identities, e.g. `AcrPull` |
 
-## Rollen & Rechte
+## Run (once, locally, as administrator)
 
-| Scope | Rolle | Grund |
-|-------|-------|-------|
-| Management Subscription | `Contributor` | Falls das erstellen von Ressourcen dort nötig wäre. |
-| Management Subscription (State) | `Storage Blob Data Contributor` | Zugriff auf Terraform-State-Container. |
-| Target Subscription (Camunda-Dev) | `Contributor` | Infrastruktur bereitstellen. |
-| Target Subscription (Camunda-Dev) | `User Access Administrator` | RBAC-Zuweisungen für Managed Identities (z. B. ACR Pull). |
-
----
-
-## Ausführung (einmalig, lokal, Admin)
-
-1) **Login als Admin**
 ```bash
 az login
-az account set --subscription 00000000-0000-0000-0000-000000000013  # Mgmt-Sub
-```
+az account set --subscription <management-subscription-id>
 
-2) **Bootstrap laufen lassen**
-```bash
 cd bootstrap
 tofu init
 tofu plan
 tofu apply
-```
 
-3) **Outputs für GitLab Secrets**
-```bash
 tofu output service_principal_client_id
 tofu output -raw service_principal_client_secret
 tofu output service_principal_tenant_id
 ```
 
-> Hinweis: Secret läuft am 31.12.2026 ab.
+Store the values as `ARM_CLIENT_ID`, `ARM_CLIENT_SECRET` (masked) and `ARM_TENANT_ID` in GitLab. The secret has a fixed expiry date and must be rotated.
 
----
+## State
 
-## Outputs
+The state lives in a storage account in the management subscription, separate from the infrastructure state and owned by administrators:
 
-| Output | Verwendung |
-|--------|------------|
-| `service_principal_client_id` | In GitLab als `ARM_CLIENT_ID`. |
-| `service_principal_client_secret` | In GitLab als `ARM_CLIENT_SECRET` (sensitiv). |
-| `service_principal_tenant_id` | In GitLab als `ARM_TENANT_ID`. |
-| `service_principal_object_id` | Referenz für weitere RBAC-Zuweisungen. |
-| `service_principal_application_id` | Alias für Client ID. |
-| `service_principal_display_name` | Lesbarer Name. |
-
----
-
-## Terraform State
-
-Das Terraform Statefile wird in der Management Subscription gespeichert. Dort befindet sich eine eigene Resource Group, in der ein Storage Account mit dem entsprechenden Container und dem Statefile liegt.
-
+```text
+Management subscription
+└── rg-tfstate-prod-ne-01
+    └── sttfstatene01
+        └── cnt-camunda-dev-ne-01
+            └── camunda-bootstrap.tfstate
 ```
-Management Subscription
-└── Resource Group
-    └── Storage Account
-        └── Container
-            └── Statefile
-```
-
-- **Resource Group:** `rg-tfstate-prod-ne-01`
-- **Storage Account:** `sttfstatene01`
-- **Container:** `cnt-camunda-dev-ne-01`
-- **Statefile:** `camunda-bootstrap.tfstate`
-
-State ist bewusst getrennt vom Main-State und bleibt in Verantwortung der Admin-Accounts.
-
-> [⇧ **Back to main page**](../README.md)

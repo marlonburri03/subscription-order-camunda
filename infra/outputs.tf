@@ -19,7 +19,7 @@ output "container_group_id" {
 }
 
 output "vnet_id" {
-  description = "Die ID des VNets für VNet Peering"
+  description = "ID of the VNet, used for VNet peering"
   value       = module.vnet.vnet_id
 }
 
@@ -34,7 +34,7 @@ output "vnet_address_space" {
 }
 
 output "aci_subnet_id" {
-  description = "Die Subnet-ID wo die Container Instance deployed ist"
+  description = "ID of the subnet the container instance is deployed to"
   value       = module.vnet.aci_subnet_id
 }
 
@@ -44,23 +44,23 @@ output "aci_subnet_address_prefix" {
 }
 
 output "container_ip_type" {
-  description = "Der IP-Adress-Typ der Container Instance"
+  description = "IP address type of the container instance"
   value       = var.container_ip_address_type
 }
 
 // private dns outputs
 output "private_dns_zone_name" {
-  description = "Der Name der Private DNS Zone"
+  description = "Name of the private DNS zone"
   value       = var.container_ip_address_type == "Private" ? module.private_dns[0].private_dns_zone_name : null
 }
 
 output "container_fqdn_internal" {
-  description = "Der interne FQDN für das Application Gateway Backend Pool (z.B. app.camunda.internal)"
+  description = "Internal FQDN for an Application Gateway backend pool (e.g. app.camunda.internal)"
   value       = var.container_ip_address_type == "Private" ? module.private_dns[0].container_fqdn : module.container.container_fqdn
 }
 
 output "container_ip_address" {
-  description = "Die IP-Adresse der Container Instance"
+  description = "IP address of the container instance"
   value       = module.container.container_ip_address
 }
 
@@ -77,7 +77,7 @@ output "service_principal_client_secret" {
 }
 
 output "service_principal_tenant_id" {
-  description = "Die Tenant ID für den Service Principal"
+  description = "Tenant ID of the service principal"
   value       = data.terraform_remote_state.bootstrap.outputs.service_principal_tenant_id
 }
 

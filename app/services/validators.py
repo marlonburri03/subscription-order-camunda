@@ -6,7 +6,7 @@ from typing import Dict, Any, List
 
 
 class ValidationError(Exception):
-    """Custom exception für Validierungsfehler"""
+    """Raised when the order input is invalid."""
     pass
 
 
@@ -60,31 +60,31 @@ class SubscriptionInputValidator:
             if field not in data:
                 errors.append(f"Erforderliches Feld fehlt: {field}")
             elif data[field] is None or data[field] == "":
-                errors.append(f"Feld '{field}' darf nicht leer sein")
+                errors.append(f"Field '{field}' must not be empty")
         
         if errors:
             return errors
         
         if not SubscriptionInputValidator._is_valid_email(data.get('responsibleEmail', '')):
-            errors.append("Ungültiges Email-Format")
+            errors.append("Invalid e-mail format")
         
         sub_type = data.get('subscriptionType', '').lower()
         if sub_type not in SubscriptionInputValidator.VALID_SUBSCRIPTION_TYPES:
-            errors.append(f"Ungültiger subscriptionType: {sub_type}")
+            errors.append(f"Invalid subscriptionType: {sub_type}")
         
         workload = data.get('workload', '').lower()
         if workload not in SubscriptionInputValidator.VALID_WORKLOADS:
-            errors.append(f"Ungültiger workload: {workload}")
+            errors.append(f"Invalid workload: {workload}")
         
         environments_str = data.get('environments', '')
         if environments_str:
             env_list = [e.strip().lower() for e in environments_str.split(',')]
             invalid_envs = [e for e in env_list if e not in SubscriptionInputValidator.VALID_ENVIRONMENTS]
             if invalid_envs:
-                errors.append(f"Ungültige environments: {', '.join(invalid_envs)}")
+                errors.append(f"Invalid environments: {', '.join(invalid_envs)}")
         
         if not data.get('termsAgreed', False):
-            errors.append("Bedingungen müssen akzeptiert werden")
+            errors.append("The terms must be accepted")
         
         if len(data.get('responsible', '')) > 100:
             errors.append("Name 'responsible' darf max. 100 Zeichen sein")
@@ -96,6 +96,6 @@ class SubscriptionInputValidator:
     
     @staticmethod
     def _is_valid_email(email: str) -> bool:
-        """Prüfe ob Email-Adresse gültig ist"""
+        """Check whether the e-mail address is valid."""
         pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
         return re.match(pattern, email) is not None

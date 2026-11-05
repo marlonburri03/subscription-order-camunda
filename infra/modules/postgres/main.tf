@@ -21,7 +21,7 @@ resource "azurerm_postgresql_flexible_server_database" "camunda" {
   charset   = "UTF8"
 }
 
-// firewall rule für azure services
+// firewall rule for azure services
 resource "azurerm_postgresql_flexible_server_firewall_rule" "azure_services" {
   name             = "allow-azure-services"
   server_id        = azurerm_postgresql_flexible_server.camunda.id

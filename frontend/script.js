@@ -71,7 +71,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         // Validate Billing Information
-        if (!validateField('institute', 'Bitte Institut auswählen')) {
+        if (!validateField('institute', 'Please select an organisational unit')) {
             isValid = false;
         }
         if (!validateField('projectName', 'Bitte Projekt-Name eingeben')) {
@@ -84,21 +84,21 @@ document.addEventListener('DOMContentLoaded', function() {
         // Validate Subscription Type
         const subscriptionType = document.querySelector('input[name="subscriptionType"]:checked');
         if (!subscriptionType) {
-            showError('subscriptionType', 'Bitte Subscription-Typ auswählen');
+            showError('subscriptionType', 'Please select a subscription type');
             isValid = false;
         }
 
         // Validate Environments (at least one must be selected)
         const selectedEnvironments = getSelectedEnvironments();
         if (selectedEnvironments.length === 0) {
-            showError('environments', 'Bitte mindestens eine Umgebung auswählen');
+            showError('environments', 'Please select at least one environment');
             isValid = false;
         }
 
         // Validate Terms Agreement
         const termsAgreed = document.getElementById('termsAgreed');
         if (!termsAgreed.checked) {
-            showError('termsAgreed', 'Sie müssen den Bedingungen zustimmen');
+            showError('termsAgreed', 'You must accept the terms');
             isValid = false;
         }
 
@@ -124,7 +124,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         if (!emailRegex.test(field.value)) {
-            showError(fieldId, 'Ungültige E-Mail-Adresse');
+            showError(fieldId, 'Invalid e-mail address');
             return false;
         }
         
@@ -172,7 +172,7 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Validate that at least one environment is selected
         if (selectedEnvironments.length === 0) {
-            showError('formErrors', 'Bitte mindestens eine Umgebung auswählen');
+            showError('formErrors', 'Please select at least one environment');
             submitButton.disabled = false;
             buttonText.textContent = originalText;
             return;
@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Create a process instance for each selected environment
         const processPromises = selectedEnvironments.map(async environment => {
-            // Generate subscription name: sub-projekt-environment (mit dev, prod, test)
+            // generate subscription name: sub-<unit>-<environment>-<project> (dev, test, prod)
             // Map environment names to short forms if needed
             const envMap = {
                 'production': 'prod',
@@ -327,7 +327,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     const successValues = successful.map(r => r.value);
                     showMultiSuccess(successValues);
 
-                    // Repräsentativen Namen bestimmen (erster Erfolg oder deterministischer Fallback)
+                    // pick a representative name: first success or a deterministic fallback
                     const firstEnv = selectedEnvironments[0];
                     const envMapRep = {
                         'production': 'prod',
@@ -412,7 +412,7 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Update success message with process instance ID
         const messageElement = successBanner.querySelector('.success-message') || successBanner;
-        const baseMessage = 'Ihre Bestellung wurde erfolgreich übermittelt!';
+        const baseMessage = 'Your order has been submitted successfully!';
         
         if (processInstanceId && processInstanceId !== 'N/A') {
             if (SIMULATION_MODE) {
@@ -454,7 +454,7 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Update success message with all process instance IDs
         const messageElement = successBanner.querySelector('.success-message') || successBanner;
-        const baseMessage = 'Ihre Bestellungen wurden erfolgreich übermittelt!';
+        const baseMessage = 'Your orders have been submitted successfully!';
         
         // Build list of environments and their process IDs
         const envDetails = results

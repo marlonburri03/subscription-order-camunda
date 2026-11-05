@@ -111,7 +111,7 @@ validate-and-plan:
   - tofu fmt -recursive
   - cd ${TF_ROOT}
   - |
-    # tofu init mit Retry-Logik (GitHub Provider-Downloads sind anfällig für 504 Timeouts)
+    # retry tofu init because provider downloads from github occasionally time out with 504
     MAX_RETRIES=5
     RETRY_COUNT=0
     RETRY_DELAY=15
@@ -119,13 +119,13 @@ validate-and-plan:
       tofu init && break
       RETRY_COUNT=$((RETRY_COUNT + 1))
       if [ $RETRY_COUNT -lt $MAX_RETRIES ]; then
-        echo "tofu init fehlgeschlagen (versuch $RETRY_COUNT/$MAX_RETRIES), warte ${RETRY_DELAY}s..."
+        echo "tofu init failed (attempt $RETRY_COUNT/$MAX_RETRIES), waiting ${RETRY_DELAY}s..."
         sleep $RETRY_DELAY
         RETRY_DELAY=$((RETRY_DELAY + 5))  # Exponentielles Backoff: 15s, 20s, 25s, 30s, 35s
       fi
     done
     if [ $RETRY_COUNT -ge $MAX_RETRIES ]; then
-      echo "tofu init fehlgeschlagen nach $MAX_RETRIES Versuchen - GitHub Provider-Registry möglicherweise nicht erreichbar"
+      echo "tofu init failed after $MAX_RETRIES attempts - provider registry may be unreachable"
       exit 1
     fi
   - echo "=== Validating configuration ==="
@@ -165,7 +165,7 @@ apply:
   - if ! command -v tofu >/dev/null 2>&1; then echo "tofu not found"; exit 1; fi
   - cd ${TF_ROOT}
   - |
-    # tofu init mit Retry-Logik (GitHub Provider-Downloads sind anfällig für 504 Timeouts)
+    # retry tofu init because provider downloads from github occasionally time out with 504
     MAX_RETRIES=5
     RETRY_COUNT=0
     RETRY_DELAY=15
@@ -173,13 +173,13 @@ apply:
       tofu init && break
       RETRY_COUNT=$((RETRY_COUNT + 1))
       if [ $RETRY_COUNT -lt $MAX_RETRIES ]; then
-        echo "tofu init fehlgeschlagen (versuch $RETRY_COUNT/$MAX_RETRIES), warte ${RETRY_DELAY}s..."
+        echo "tofu init failed (attempt $RETRY_COUNT/$MAX_RETRIES), waiting ${RETRY_DELAY}s..."
         sleep $RETRY_DELAY
         RETRY_DELAY=$((RETRY_DELAY + 5))  # Exponentielles Backoff: 15s, 20s, 25s, 30s, 35s
       fi
     done
     if [ $RETRY_COUNT -ge $MAX_RETRIES ]; then
-      echo "tofu init fehlgeschlagen nach $MAX_RETRIES Versuchen - GitHub Provider-Registry möglicherweise nicht erreichbar"
+      echo "tofu init failed after $MAX_RETRIES attempts - provider registry may be unreachable"
       exit 1
     fi
   - tofu apply -auto-approve -var="postgres_admin_password=${POSTGRES_ADMIN_PASSWORD}" -var="camunda_password=${CAMUNDA_PASSWORD}"
@@ -546,7 +546,7 @@ health-check:
   - sleep 60
   - echo "1. Checking Camunda Engine availability..."
   - |
-    # Retry-Logik: Bis zu 10 Versuche mit 15 Sekunden Pause
+    # retry up to 10 times with a 15 second pause
     MAX_ATTEMPTS=10
     ATTEMPT=1
     CAMUNDA_READY=false
