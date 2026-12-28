@@ -83,6 +83,10 @@ docs/        documentation, diagrams and test recordings
 
 Individual semester project (2nd semester) of the Higher Diploma in Computer Science, specialisation Cloud Native, winter 2025/26, built as a proof of concept for a university IT department. Delivered in five Scrum sprints with MVP, MLP and MMP releases; 9 of 10 end-to-end tests passed, and the failed test revealed a missing CSRF protection that is documented with a fix. Organisation names, domains and IDs in this repository are pseudonymised (*Contoso University*).
 
+## License
+
+[MIT](LICENSE)
+
 ## Author
 
 Marlon Burri, [github.com/marlonburri03](https://github.com/marlonburri03)
